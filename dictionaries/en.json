@@ -12,28 +12,20 @@
   },
   "home": {
     "meta": {
-      "title": "dirty-geometry — The Pattern Guy",
-      "description": "Portfolio of dirty-geometry, a creative pattern designer based in Switzerland."
+      "title": "dirty-geometry — 2D geometry libraries and demos",
+      "description": "dirty-geometry: small TypeScript geometry libraries, with interactive demos and a playground, from Switzerland."
     },
     "hero": {
-      "eyebrow": "Pattern Designer",
+      "eyebrow": "Computational Geometry",
       "heading": "dirty-geometry",
-      "tagline": "Messing about",
-      "cta": "View Work"
+      "tagline": "Messing about"
     },
-    "problems": {
-      "entries": "Entries",
-      "how-to-define-a-frame": {
+    "entries": {
+      "heading": "Entries",
+      "read": "Read",
+      "frame": {
         "title": "a Frame in Space",
         "desc": "How one goes about defining a frame in 3D space."
-      },
-      "item2": {
-        "title": "Surface Design",
-        "desc": "Bold repeating motifs for print & digital media."
-      },
-      "item3": {
-        "title": "Brand Patterns",
-        "desc": "Signature patterns that define identity systems."
       }
     },
     "contact": {
@@ -43,10 +35,10 @@
   },
   "about": {
     "meta": {
-      "description": "About dirty-geometry, a creative pattern designer based in Switzerland."
+      "description": "About dirty-geometry: small geometry libraries and demos from Switzerland."
     },
     "heading": "About dirty-geometry",
-    "subheading": "Based in Switzerland, I create patterns that bridge tradition and contemporary design. Find me at <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
+    "subheading": "Based in Switzerland, I write small geometry libraries and the demos that go with them. Find me at <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
   },
   "notFound": {
     "meta": {

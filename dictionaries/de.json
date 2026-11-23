@@ -12,28 +12,20 @@
   },
   "home": {
     "meta": {
-      "title": "dirty-geometry — Der Muster Man",
-      "description": "Portfolio von dirty-geometry, einem kreativen Musterdesigner aus der Schweiz."
+      "title": "dirty-geometry — 2D-Geometriebibliotheken und Demos",
+      "description": "dirty-geometry: kleine Geometriebibliotheken in TypeScript, mit interaktiven Demos und einem Playground, aus der Schweiz."
     },
     "hero": {
-      "eyebrow": "Musterdesigner",
+      "eyebrow": "Computergeometrie",
       "heading": "dirty-geometry",
-      "tagline": "Am Rumprobieren",
-      "cta": "Arbeiten ansehen"
+      "tagline": "Am Rumprobieren"
     },
-    "problems": {
-      "entries": "Ausgewählte Einträge",
-      "how-to-define-a-frame": {
+    "entries": {
+      "heading": "Einträge",
+      "read": "Lesen",
+      "frame": {
         "title": "ein Rahmen im Raum",
         "desc": "Wie man einen Rahmen im 3D-Raum definiert."
-      },
-      "item2": {
-        "title": "Oberflächendesign",
-        "desc": "Einprägsame Wiederholungsmotive für Druck und digitale Medien."
-      },
-      "item3": {
-        "title": "Markenmuster",
-        "desc": "Charakteristische Muster für Identitätssysteme."
       }
     },
     "contact": {
@@ -43,10 +35,10 @@
   },
   "about": {
     "meta": {
-      "description": "Über dirty-geometry, einen kreativen Musterdesigner aus der Schweiz."
+      "description": "Über dirty-geometry: kleine Geometriebibliotheken und Demos aus der Schweiz."
     },
     "heading": "Über dirty-geometry",
-    "subheading": "Aus der Schweiz heraus schaffe ich Muster, die Tradition und zeitgenössisches Design verbinden. Besuche mich auf <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
+    "subheading": "Aus der Schweiz schreibe ich kleine Geometriebibliotheken und die Demos dazu. Besuche mich auf <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
   },
   "notFound": {
     "meta": {

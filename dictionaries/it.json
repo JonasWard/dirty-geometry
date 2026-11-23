@@ -12,28 +12,20 @@
   },
   "home": {
     "meta": {
-      "title": "dirty-geometry — L'uomo dei motivi",
-      "description": "Portfolio di dirty-geometry, un designer di motivi con sede in Svizzera."
+      "title": "dirty-geometry — librerie e demo di geometria 2D",
+      "description": "dirty-geometry: piccole librerie di geometria in TypeScript, con demo interattive e un playground, dalla Svizzera."
     },
     "hero": {
-      "eyebrow": "Designer di motivi",
+      "eyebrow": "Geometria computazionale",
       "heading": "dirty-geometry",
-      "tagline": "A pasticciare",
-      "cta": "Vedi i lavori"
+      "tagline": "A pasticciare"
     },
-    "problems": {
-      "entries": "Voci selezionate",
-      "how-to-define-a-frame": {
+    "entries": {
+      "heading": "Voci",
+      "read": "Leggi",
+      "frame": {
         "title": "un riferimento nello spazio",
         "desc": "Come si definisce un riferimento nello spazio."
-      },
-      "item2": {
-        "title": "Design di superficie",
-        "desc": "Motivi ripetitivi audaci per stampa e media digitali."
-      },
-      "item3": {
-        "title": "Motivi di brand",
-        "desc": "Motivi distintivi che definiscono i sistemi di identità."
       }
     },
     "contact": {
@@ -43,10 +35,10 @@
   },
   "about": {
     "meta": {
-      "description": "Chi è dirty-geometry, designer di motivi con sede in Svizzera."
+      "description": "Chi è dirty-geometry: piccole librerie di geometria e demo dalla Svizzera."
     },
     "heading": "Chi è dirty-geometry",
-    "subheading": "Con sede in Svizzera, creo motivi che uniscono tradizione e design contemporaneo. Trovami su <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
+    "subheading": "Dalla Svizzera scrivo piccole librerie di geometria e le demo che le accompagnano. Trovami su <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
   },
   "notFound": {
     "meta": {

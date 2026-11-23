@@ -12,28 +12,20 @@
   },
   "home": {
     "meta": {
-      "title": "dirty-geometry — L'homme aux motifs",
-      "description": "Portfolio de dirty-geometry, un créateur de motifs basé en Suisse."
+      "title": "dirty-geometry — bibliothèques et démos de géométrie 2D",
+      "description": "dirty-geometry : de petites bibliothèques de géométrie en TypeScript, avec des démos interactives et un playground, depuis la Suisse."
     },
     "hero": {
-      "eyebrow": "Créateur de motifs",
+      "eyebrow": "Géométrie algorithmique",
       "heading": "dirty-geometry",
-      "tagline": "En train de bidouiller",
-      "cta": "Voir les créations"
+      "tagline": "En train de bidouiller"
     },
-    "problems": {
-      "entries": "Entrées sélectionnées",
-      "how-to-define-a-frame": {
+    "entries": {
+      "heading": "Entrées",
+      "read": "Lire",
+      "frame": {
         "title": "un repère dans l'espace",
         "desc": "Comment définir un repère dans l'espace."
-      },
-      "item2": {
-        "title": "Design de surface",
-        "desc": "Motifs répétitifs pour l'impression et le numérique."
-      },
-      "item3": {
-        "title": "Motifs de marque",
-        "desc": "Motifs signatures qui définissent les systèmes d'identité."
       }
     },
     "contact": {
@@ -43,10 +35,10 @@
   },
   "about": {
     "meta": {
-      "description": "À propos de dirty-geometry, créateur de motifs basé en Suisse."
+      "description": "À propos de dirty-geometry : petites bibliothèques de géométrie et démos, depuis la Suisse."
     },
     "heading": "À propos de dirty-geometry",
-    "subheading": "Basé en Suisse, je crée des motifs qui allient tradition et design contemporain. Retrouvez-moi sur <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
+    "subheading": "Basé en Suisse, j'écris de petites bibliothèques de géométrie et les démos qui vont avec. Retrouvez-moi sur <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
   },
   "notFound": {
     "meta": {

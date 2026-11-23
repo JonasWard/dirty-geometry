@@ -16,9 +16,101 @@
       "description": "dirty-geometry: kleine Geometriebibliotheken in TypeScript, mit interaktiven Demos und einem Playground, aus der Schweiz."
     },
     "hero": {
-      "eyebrow": "Computergeometrie",
+      "eyebrow": "Forschung · Computergeometrie",
       "heading": "dirty-geometry",
-      "tagline": "Am Rumprobieren"
+      "tagline": "Am Rumprobieren",
+      "lede": "Ein Forschungsprojekt darüber, wie man Geometrie beschreibt: als Koordinaten, als Operationen und als kurze Definitionen, die eine Form neu aufbauen. Die Bibliotheken sind, was dabei abfällt."
+    },
+    "sketches": {
+      "heading": "Vom Einfachen zum Komplexen",
+      "intro": "Acht Algorithmen, ungefähr in der Reihenfolge, in der sie aufeinander aufbauen. Jedes Bild wird beim Bauen der Seite von den Bibliotheken berechnet, nicht gezeichnet.",
+      "demo": "Demo",
+      "items": {
+        "crossings": {
+          "title": "Schnittpunkte",
+          "caption": "Wo sich Strecken kreuzen. Alles Spätere hängt davon ab, dass das exakt stimmt, deshalb sind die Orientierungstests dahinter exakt."
+        },
+        "arcs": {
+          "title": "Bögen",
+          "caption": "Kurven als Ketten von Bögen, jeder eine Sehne und eine Wölbung, damit Offsets und Schnitte exakt bleiben statt abgetastet."
+        },
+        "containment": {
+          "title": "Innen oder aussen",
+          "caption": "Punkt im Polygon über die Windungszahl: die Frage, die jede Boolesche Operation und jede Triangulierung immer wieder stellt."
+        },
+        "triangulation": {
+          "title": "Constrained Delaunay",
+          "caption": "Eine Triangulierung, die die Kanten der Eingabe behält. Das Arbeitspferd, auf dem die nächsten drei aufbauen."
+        },
+        "booleans": {
+          "title": "Boolesche Operationen",
+          "caption": "Vereinigung und Differenz: alle Kanten gemeinsam triangulieren, dann die Regionen behalten, die die Windungszahl verlangt."
+        },
+        "convexPieces": {
+          "title": "Konvexe Teile",
+          "caption": "Dreiecke, wieder zu konvexen Teilen verschmolzen, über jede Kante, deren Wegfall keine Delle hinterlässt."
+        },
+        "minkowski": {
+          "title": "Minkowski-Summe",
+          "caption": "Eine Form entlang einer anderen geführt: einfach für konvexe Teile, also zerlegen, paarweise summieren, dann vereinigen."
+        },
+        "pathSearch": {
+          "title": "Pfadsuche",
+          "caption": "A* über einen Graphen mit Lücken. Die Graph-Bibliothek überträgt dieselben Ideen auf Netze und Meshes."
+        }
+      }
+    },
+    "overview": {
+      "heading": "Wie alles zusammenhängt",
+      "intro": "Die Bibliothek ist geschichtet: Jede Schicht verwendet nur die darunter, und ein Test stellt das sicher. Die höheren Algorithmen setzen sich aus den tieferen zusammen, statt neue Wege zu gehen.",
+      "graph": "Daneben die Graph-Bibliothek: ungerichtete Graphen und Half-Edge-Meshes auf denselben Vektoren.",
+      "layers": [
+        {
+          "title": "Exakte Prädikate und Toleranzen",
+          "body": "Orientierungs- und Inkreistests werden exakt berechnet, und eine explizite Toleranz wird überall mitgegeben, wo es eine braucht. Keine im Code versteckten magischen Zahlen."
+        },
+        {
+          "title": "Grundelemente",
+          "body": "Vektoren, Strecken, Bögen, Strahlen und Geraden. Unveränderliche Werte: Jede Methode gibt einen neuen zurück."
+        },
+        {
+          "title": "Kurven und Regionen",
+          "body": "Polylinien, Polygone, Kreise und Meshes. Bögen sind vollwertig, gespeichert als Sehne und Wölbung statt als abgetastete Punkte."
+        },
+        {
+          "title": "Kernoperationen",
+          "body": "Schnitt, Enthaltensein, Überlappung und Constrained-Triangulierung: die Fragen, die alles darüber immer wieder stellt."
+        },
+        {
+          "title": "Zusammengesetzte Operationen",
+          "body": "Boolesche Operationen sind Triangulierung plus Windungszahlen; die konvexe Zerlegung ist Triangulierung plus Verschmelzen; Minkowski-Summen sind Zerlegung, konvexe Summen und eine Vereinigung. Wird eine tiefere Schicht besser, wird alles darüber besser."
+        },
+        {
+          "title": "Definitionen",
+          "body": "Geometrie, aufgezeichnet als Zellen von Ausdrücken über den Operationen der Bibliothek und in einen Link gepackt. Der Playground bearbeitet sie, und ein Sprachmodell kann sie schreiben, geprüft bevor sie laufen."
+        }
+      ]
+    },
+    "why": {
+      "heading": "Warum das Ganze?",
+      "points": [
+        {
+          "title": "Eine Beschreibung reicht nie",
+          "body": "Dieselbe Form kann eine Liste von Koordinaten sein, eine Folge von Operationen oder eine kurze Definition, die sie neu aufbaut. Jede kann etwas anderes gut; im Projekt geht es darum, zwischen ihnen zu wechseln, ohne etwas zu verlieren."
+        },
+        {
+          "title": "Robust vor schnell",
+          "body": "Geometriecode scheitert meist an den Sonderfällen: kollineare Punkte, sich berührende Formen, Splitter. Exakte Prädikate und explizite Toleranzen machen diese Fälle zum Ausgangspunkt statt zum Nachgedanken."
+        },
+        {
+          "title": "Wenige Algorithmen, zusammengesetzt",
+          "body": "Boolesche Operationen, Zerlegung und Minkowski-Summen verwenden alle dieselbe Triangulierung. Weniger Codepfade, die stimmen müssen, und jede Korrektur wirkt nach oben."
+        },
+        {
+          "title": "Sehen, um zu vertrauen",
+          "body": "Geometriefehler sind sichtbar. Jeder Algorithmus hat eine Demo seiner schwierigen Fälle, und die Skizzen auf dieser Seite sind berechnet, nicht gezeichnet."
+        }
+      ]
     },
     "entries": {
       "heading": "Einträge",

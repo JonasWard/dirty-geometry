@@ -16,9 +16,101 @@
       "description": "dirty-geometry: piccole librerie di geometria in TypeScript, con demo interattive e un playground, dalla Svizzera."
     },
     "hero": {
-      "eyebrow": "Geometria computazionale",
+      "eyebrow": "Ricerca · Geometria computazionale",
       "heading": "dirty-geometry",
-      "tagline": "A pasticciare"
+      "tagline": "A pasticciare",
+      "lede": "Un progetto di ricerca su come descrivere la geometria: come coordinate, come operazioni e come brevi definizioni che ricostruiscono una forma. Le librerie sono ciò che ne viene fuori lungo la strada."
+    },
+    "sketches": {
+      "heading": "Dal semplice al complesso",
+      "intro": "Otto algoritmi, più o meno nell'ordine in cui si appoggiano l'uno sull'altro. Ogni immagine è calcolata dalle librerie quando il sito viene generato, non disegnata.",
+      "demo": "Demo",
+      "items": {
+        "crossings": {
+          "title": "Incroci",
+          "caption": "Dove i segmenti si incrociano. Tutto il resto dipende da questo, quindi i test di orientamento dietro sono esatti."
+        },
+        "arcs": {
+          "title": "Archi",
+          "caption": "Curve come catene di archi, ognuno una corda e una freccia, così offset e intersezioni restano esatti invece che campionati."
+        },
+        "containment": {
+          "title": "Dentro o fuori",
+          "caption": "Punto nel poligono tramite il numero di avvolgimento: la domanda che ogni operazione booleana e ogni triangolazione continua a porre."
+        },
+        "triangulation": {
+          "title": "Delaunay vincolata",
+          "caption": "Una triangolazione che mantiene gli spigoli dell'input. Il cavallo da tiro su cui si basano i tre successivi."
+        },
+        "booleans": {
+          "title": "Operazioni booleane",
+          "caption": "Unione e sottrazione: triangolare tutti gli spigoli insieme, poi tenere le regioni indicate dal numero di avvolgimento."
+        },
+        "convexPieces": {
+          "title": "Pezzi convessi",
+          "caption": "Triangoli fusi di nuovo in pezzi convessi, attraverso ogni spigolo la cui rimozione non lascia rientranze."
+        },
+        "minkowski": {
+          "title": "Somma di Minkowski",
+          "caption": "Una forma trascinata lungo un'altra: facile per pezzi convessi, quindi scomporre, sommare a coppie, poi unire."
+        },
+        "pathSearch": {
+          "title": "Ricerca di percorsi",
+          "caption": "A* attraverso un grafo con lacune. La libreria dei grafi porta le stesse idee su reti e mesh."
+        }
+      }
+    },
+    "overview": {
+      "heading": "Come si incastra tutto",
+      "intro": "La libreria è a strati: ogni strato usa solo quelli sottostanti, e un test lo garantisce. Gli algoritmi più alti sono composizioni di quelli più bassi, non nuovi percorsi di codice.",
+      "graph": "Accanto, la libreria dei grafi: grafi non orientati e mesh half-edge sugli stessi vettori.",
+      "layers": [
+        {
+          "title": "Predicati esatti e tolleranze",
+          "body": "Test di orientamento e di cerchio circoscritto calcolati in modo esatto, e una tolleranza esplicita passata ovunque ne serva una. Nessun numero magico nascosto nel codice."
+        },
+        {
+          "title": "Primitive",
+          "body": "Vettori, segmenti, archi, raggi e rette. Valori immutabili: ogni metodo ne restituisce uno nuovo."
+        },
+        {
+          "title": "Curve e regioni",
+          "body": "Polilinee, poligoni, cerchi e mesh. Gli archi sono di prima classe, memorizzati come corda e freccia invece che come punti campionati."
+        },
+        {
+          "title": "Operazioni di base",
+          "body": "Intersezione, contenimento, sovrapposizione e triangolazione vincolata: le domande che tutto ciò che sta sopra continua a porre."
+        },
+        {
+          "title": "Operazioni composte",
+          "body": "Le booleane sono triangolazione più numeri di avvolgimento; la scomposizione convessa è triangolazione più fusione; le somme di Minkowski sono scomposizione, somme convesse e un'unione. Migliora uno strato basso e migliora tutto ciò che sta sopra."
+        },
+        {
+          "title": "Definizioni",
+          "body": "Geometria registrata come celle di espressioni sulle operazioni della libreria, compressa in un link. Il playground le modifica, e un modello linguistico può scriverle, verificate prima di essere eseguite."
+        }
+      ]
+    },
+    "why": {
+      "heading": "Perché farlo?",
+      "points": [
+        {
+          "title": "Una sola descrizione non basta mai",
+          "body": "La stessa forma può essere una lista di coordinate, una sequenza di operazioni o una breve definizione che la ricostruisce. Ognuna è brava in qualcosa di diverso; il progetto riguarda il passaggio dall'una all'altra senza perdere nulla."
+        },
+        {
+          "title": "Robusto prima che veloce",
+          "body": "Il codice geometrico di solito si rompe sui casi limite: punti allineati, forme che si toccano, schegge. Predicati esatti e tolleranze esplicite rendono quei casi il punto di partenza, non un ripensamento."
+        },
+        {
+          "title": "Pochi algoritmi, composti",
+          "body": "Booleane, scomposizione e somme di Minkowski riusano tutte la stessa triangolazione. Meno percorsi di codice da far funzionare, e ogni correzione si propaga verso l'alto."
+        },
+        {
+          "title": "Vedere per fidarsi",
+          "body": "I bug geometrici si vedono. Ogni algoritmo ha una demo dei suoi casi difficili, e gli schizzi di questa pagina sono calcolati, non disegnati."
+        }
+      ]
     },
     "entries": {
       "heading": "Voci",

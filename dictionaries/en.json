@@ -16,9 +16,101 @@
       "description": "dirty-geometry: small TypeScript geometry libraries, with interactive demos and a playground, from Switzerland."
     },
     "hero": {
-      "eyebrow": "Computational Geometry",
+      "eyebrow": "Research · Computational Geometry",
       "heading": "dirty-geometry",
-      "tagline": "Messing about"
+      "tagline": "Messing about",
+      "lede": "A research project on how to describe geometry: as coordinates, as operations, and as short definitions that rebuild a shape. The libraries are what falls out along the way."
+    },
+    "sketches": {
+      "heading": "From simple to complex",
+      "intro": "Eight algorithms, roughly in the order they build on each other. Every picture is computed by the libraries when the site is built, not drawn.",
+      "demo": "Demo",
+      "items": {
+        "crossings": {
+          "title": "Crossings",
+          "caption": "Where segments cross. Everything later rests on getting this exactly right, so the orientation tests behind it are exact."
+        },
+        "arcs": {
+          "title": "Arcs",
+          "caption": "Curves as chains of arcs, each a chord and a bulge, so offsets and intersections stay exact instead of sampled."
+        },
+        "containment": {
+          "title": "Inside or out",
+          "caption": "Point in polygon by winding number: the question every boolean and every triangulation keeps asking."
+        },
+        "triangulation": {
+          "title": "Constrained Delaunay",
+          "caption": "A triangulation that keeps the input's edges. It is the workhorse the next three are built on."
+        },
+        "booleans": {
+          "title": "Booleans",
+          "caption": "Union and subtraction: triangulate all edges together, then keep the regions whose winding number says so."
+        },
+        "convexPieces": {
+          "title": "Convex pieces",
+          "caption": "Triangles merged back into convex pieces, across every edge whose removal leaves no dent."
+        },
+        "minkowski": {
+          "title": "Minkowski sum",
+          "caption": "One shape swept along another: easy for convex pieces, so decompose, sum in pairs, then unite."
+        },
+        "pathSearch": {
+          "title": "Path search",
+          "caption": "A* across a graph with gaps. The graph library carries the same ideas over to networks and meshes."
+        }
+      }
+    },
+    "overview": {
+      "heading": "How it fits together",
+      "intro": "The library is layered: each layer only uses the ones below it, and a test enforces that. The higher algorithms are compositions of the lower ones, not new code paths.",
+      "graph": "Beside it, the graph library: undirected graphs and half-edge meshes on the same vectors.",
+      "layers": [
+        {
+          "title": "Exact predicates and tolerances",
+          "body": "Orientation and in-circle tests computed exactly, and one explicit tolerance passed wherever one is needed. No magic numbers hidden in the code."
+        },
+        {
+          "title": "Primitives",
+          "body": "Vectors, segments, arcs, rays and lines. Immutable values: every method returns a new one."
+        },
+        {
+          "title": "Curves and regions",
+          "body": "Polylines, polygons, circles and meshes. Arcs are first-class, stored as a chord and a bulge rather than as sampled points."
+        },
+        {
+          "title": "Core operations",
+          "body": "Intersection, containment, overlap and constrained triangulation: the questions everything above keeps asking."
+        },
+        {
+          "title": "Composed operations",
+          "body": "Booleans are triangulation plus winding numbers; convex decomposition is triangulation plus merging; Minkowski sums are decomposition, convex sums and a union. Improve a lower layer and everything above it improves."
+        },
+        {
+          "title": "Definitions",
+          "body": "Geometry recorded as cells of expressions over the library's operations, packed into a link. The playground edits them, and a language model can write them, checked before they run."
+        }
+      ]
+    },
+    "why": {
+      "heading": "Why do this?",
+      "points": [
+        {
+          "title": "One description is never enough",
+          "body": "The same shape can be a list of coordinates, a sequence of operations, or a short definition that rebuilds it. Each is good at something different; the project is about moving between them without losing anything."
+        },
+        {
+          "title": "Robust before fast",
+          "body": "Geometry code usually breaks on the edge cases: collinear points, touching shapes, slivers. Exact predicates and explicit tolerances make those cases the starting point, not an afterthought."
+        },
+        {
+          "title": "Few algorithms, composed",
+          "body": "Booleans, decomposition and Minkowski sums all reuse one triangulation. Fewer code paths to get right, and every fix travels upward."
+        },
+        {
+          "title": "See it to trust it",
+          "body": "Geometry bugs are visual. Every algorithm has a demo of its hard cases, and the sketches on this page are computed, not drawn."
+        }
+      ]
     },
     "entries": {
       "heading": "Entries",

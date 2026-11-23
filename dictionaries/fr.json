@@ -16,9 +16,101 @@
       "description": "dirty-geometry : de petites bibliothèques de géométrie en TypeScript, avec des démos interactives et un playground, depuis la Suisse."
     },
     "hero": {
-      "eyebrow": "Géométrie algorithmique",
+      "eyebrow": "Recherche · Géométrie algorithmique",
       "heading": "dirty-geometry",
-      "tagline": "En train de bidouiller"
+      "tagline": "En train de bidouiller",
+      "lede": "Un projet de recherche sur la manière de décrire la géométrie : par des coordonnées, par des opérations, et par de courtes définitions qui reconstruisent une forme. Les bibliothèques en sont le produit dérivé."
+    },
+    "sketches": {
+      "heading": "Du simple au complexe",
+      "intro": "Huit algorithmes, à peu près dans l'ordre où ils s'appuient les uns sur les autres. Chaque image est calculée par les bibliothèques à la construction du site, pas dessinée.",
+      "demo": "Démo",
+      "items": {
+        "crossings": {
+          "title": "Croisements",
+          "caption": "Là où des segments se croisent. Tout le reste en dépend, donc les tests d'orientation derrière sont exacts."
+        },
+        "arcs": {
+          "title": "Arcs",
+          "caption": "Des courbes comme chaînes d'arcs, chacun une corde et une flèche, pour que décalages et intersections restent exacts au lieu d'échantillonnés."
+        },
+        "containment": {
+          "title": "Dedans ou dehors",
+          "caption": "Point dans un polygone par l'indice d'enroulement : la question que chaque opération booléenne et chaque triangulation repose sans cesse."
+        },
+        "triangulation": {
+          "title": "Delaunay contrainte",
+          "caption": "Une triangulation qui garde les arêtes de l'entrée. Le cheval de trait sur lequel reposent les trois suivants."
+        },
+        "booleans": {
+          "title": "Opérations booléennes",
+          "caption": "Union et soustraction : trianguler toutes les arêtes ensemble, puis garder les régions que l'indice d'enroulement désigne."
+        },
+        "convexPieces": {
+          "title": "Pièces convexes",
+          "caption": "Des triangles refondus en pièces convexes, par-dessus chaque arête dont le retrait ne crée pas de creux."
+        },
+        "minkowski": {
+          "title": "Somme de Minkowski",
+          "caption": "Une forme balayée le long d'une autre : facile pour des pièces convexes, donc décomposer, sommer par paires, puis unir."
+        },
+        "pathSearch": {
+          "title": "Recherche de chemin",
+          "caption": "A* à travers un graphe troué. La bibliothèque de graphes transpose les mêmes idées aux réseaux et aux maillages."
+        }
+      }
+    },
+    "overview": {
+      "heading": "Comment tout s'articule",
+      "intro": "La bibliothèque est en couches : chaque couche n'utilise que celles du dessous, et un test le vérifie. Les algorithmes du haut sont des compositions de ceux du bas, pas de nouveaux chemins de code.",
+      "graph": "À côté, la bibliothèque de graphes : graphes non orientés et maillages en demi-arêtes sur les mêmes vecteurs.",
+      "layers": [
+        {
+          "title": "Prédicats exacts et tolérances",
+          "body": "Tests d'orientation et de cercle circonscrit calculés exactement, et une tolérance explicite passée partout où il en faut une. Aucun nombre magique caché dans le code."
+        },
+        {
+          "title": "Primitives",
+          "body": "Vecteurs, segments, arcs, rayons et droites. Des valeurs immuables : chaque méthode en renvoie une nouvelle."
+        },
+        {
+          "title": "Courbes et régions",
+          "body": "Polylignes, polygones, cercles et maillages. Les arcs sont des citoyens à part entière, stockés comme corde et flèche plutôt que comme points échantillonnés."
+        },
+        {
+          "title": "Opérations de base",
+          "body": "Intersection, inclusion, chevauchement et triangulation contrainte : les questions que tout ce qui est au-dessus repose sans cesse."
+        },
+        {
+          "title": "Opérations composées",
+          "body": "Les booléens sont une triangulation plus des indices d'enroulement ; la décomposition convexe est une triangulation plus des fusions ; les sommes de Minkowski sont une décomposition, des sommes convexes et une union. Améliorer une couche basse améliore tout ce qui est au-dessus."
+        },
+        {
+          "title": "Définitions",
+          "body": "De la géométrie enregistrée comme cellules d'expressions sur les opérations de la bibliothèque, compactée dans un lien. Le playground les édite, et un modèle de langage peut les écrire, vérifiées avant d'être exécutées."
+        }
+      ]
+    },
+    "why": {
+      "heading": "Pourquoi ce projet ?",
+      "points": [
+        {
+          "title": "Une seule description ne suffit jamais",
+          "body": "Une même forme peut être une liste de coordonnées, une suite d'opérations, ou une courte définition qui la reconstruit. Chacune excelle à autre chose ; le projet consiste à passer de l'une à l'autre sans rien perdre."
+        },
+        {
+          "title": "Robuste avant rapide",
+          "body": "Le code géométrique casse surtout sur les cas limites : points alignés, formes qui se touchent, éclats. Prédicats exacts et tolérances explicites en font le point de départ, pas une réflexion après coup."
+        },
+        {
+          "title": "Peu d'algorithmes, composés",
+          "body": "Booléens, décomposition et sommes de Minkowski réutilisent tous une même triangulation. Moins de chemins de code à fiabiliser, et chaque correction profite à tout ce qui est au-dessus."
+        },
+        {
+          "title": "Voir pour faire confiance",
+          "body": "Les bugs géométriques se voient. Chaque algorithme a une démo de ses cas difficiles, et les croquis de cette page sont calculés, pas dessinés."
+        }
+      ]
     },
     "entries": {
       "heading": "Entrées",

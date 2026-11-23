@@ -4,7 +4,7 @@ import { getDemoPath, getLocale, getPath, getPlaygroundPath, getTranslations } f
 import { demoLibraries, demoLibraryInfo, demosFor } from '@dirty-geometry/visualisation/meta';
 import Link from 'next/link';
 
-const heroLogoSrc = `${basePath}/icon.svg`.replace(/\/{2,}/g, '/');
+const heroLogoSrc = `${basePath}/logo.svg`.replace(/\/{2,}/g, '/');
 
 const primaryButton =
   'inline-flex items-center gap-3 border-2 border-dg-navy-900 bg-dg-navy-900 px-8 py-4 text-xs font-bold tracking-[0.25em] uppercase text-dg-sky-200 hover:bg-transparent hover:text-dg-navy-900 transition-all duration-300';
@@ -73,7 +73,7 @@ export default function HomeBody({ locale, page = 'home' }: { locale?: string; p
             src={heroLogoSrc}
             alt=""
             aria-hidden="true"
-            className="hidden md:block w-[min(30vw,380px)] aspect-square select-none pointer-events-none drop-shadow-[0_24px_48px_rgba(5,12,24,0.18)]"
+            className="hidden md:block w-[min(30vw,380px)] aspect-square select-none pointer-events-none"
           />
         </div>
       </section>

@@ -1,10 +1,13 @@
-import SiteHeader from "@/components/site-header";
-import { Page, basePath } from '@/config';
+import Overview from '@/components/home/overview';
+import SketchGrid from '@/components/home/sketch-grid';
+import Why from '@/components/home/why';
+import SiteHeader from '@/components/site-header';
+import { hero } from '@/components/sketches/compute';
+import Sketch from '@/components/sketches/sketch';
+import { Page } from '@/config';
 import { getDemoPath, getLocale, getPath, getPlaygroundPath, getTranslations } from '@/utilities/l10n';
 import { demoLibraries, demoLibraryInfo, demosFor } from '@dirty-geometry/visualisation/meta';
 import Link from 'next/link';
-
-const heroLogoSrc = `${basePath}/logo.svg`.replace(/\/{2,}/g, '/');
 
 const primaryButton =
   'inline-flex items-center gap-3 border-2 border-dg-navy-900 bg-dg-navy-900 px-8 py-4 text-xs font-bold tracking-[0.25em] uppercase text-dg-sky-200 hover:bg-transparent hover:text-dg-navy-900 transition-all duration-300';
@@ -54,9 +57,10 @@ export default function HomeBody({ locale, page = 'home' }: { locale?: string; p
             >
               {t.home.hero.heading}
             </h1>
-            <p className="font-light text-dg-muted mb-8" style={{ fontSize: 'clamp(1.25rem, 2.5vw, 2.25rem)' }}>
+            <p className="font-light text-dg-muted mb-6" style={{ fontSize: 'clamp(1.25rem, 2.5vw, 2.25rem)' }}>
               {t.home.hero.tagline}
             </p>
+            <p className="text-lg text-dg-ink/80 leading-relaxed max-w-xl mb-8">{t.home.hero.lede}</p>
             <div className="flex flex-wrap gap-4 mb-8">
               <Link href={getPath(activeLocale, 'lab')} className={primaryButton}>
                 {t.lab.homeCta} <span aria-hidden="true">→</span>
@@ -69,14 +73,13 @@ export default function HomeBody({ locale, page = 'home' }: { locale?: string; p
               {demoLibraries.map((library) => `${demoLibraryInfo[library].label} · ${demosFor(library).length} ${t.lab.demos}`).join('   /   ')}
             </p>
           </div>
-          <img
-            src={heroLogoSrc}
-            alt=""
-            aria-hidden="true"
-            className="hidden md:block w-[min(30vw,380px)] aspect-square select-none pointer-events-none"
-          />
+          <Sketch marks={hero()} label={t.home.hero.heading} className="w-full max-w-[420px] md:w-[min(38vw,520px)] md:max-w-none aspect-square" />
         </div>
       </section>
+
+      <SketchGrid locale={activeLocale} />
+      <Overview locale={activeLocale} />
+      <Why locale={activeLocale} />
 
       <section id="lab" className="border-t border-dg-border px-4 md:px-8 py-12 md:py-16">
         <div className="max-w-[1400px] mx-auto">

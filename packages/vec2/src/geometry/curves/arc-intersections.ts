@@ -3,6 +3,7 @@
  * Shared by arc-polyline offsets (joining offset segments), containment and overlap tests.
  */
 import { Epsilon } from '../../core/epsilon';
+import type { Length } from '../../core/numbers';
 import { Vec2 } from '../../core/vec2';
 import { Arc2 } from '../primitives/arc2';
 import type { InfiniteLine2 } from '../primitives/infinite-line2';
@@ -125,6 +126,39 @@ export function segmentIntersections(a: CurveSegment2, b: CurveSegment2, slack: 
     if (points.every((existing) => existing.distance(point) > tolerance)) points.push(point);
   }
   return points;
+}
+
+/** A boundary piece for distance queries: a segment, or a single point. */
+export type SegmentOrPoint2 = CurveSegment2 | Vec2;
+
+/** The shortest distance between two pieces, with the closest point on each (`a` on the first, `b` on the second). */
+export type ClosestPoints2 = { distance: Length; a: Vec2; b: Vec2 };
+
+/**
+ * Closest points between two segments or points: 0 and a common point where they meet. Otherwise the closest
+ * pair has an end of one piece, or a point where an arc squarely faces the other piece, projected onto the other.
+ */
+export function segmentClosestPoints(a: SegmentOrPoint2, b: SegmentOrPoint2, slack = Epsilon.preferIn): ClosestPoints2 {
+  const hit = a.type !== 'Vec2' && b.type !== 'Vec2' ? segmentIntersections(a, b, slack)[0] : undefined;
+  if (hit) return { distance: 0, a: hit, b: hit };
+  const pairs = [
+    ...[...endsOf(a), ...facing(a, b)].map((p) => [p, closestOn(b, p)] as const),
+    ...[...endsOf(b), ...facing(b, a)].map((p) => [closestOn(a, p), p] as const),
+  ];
+  let best: ClosestPoints2 = { distance: Infinity, a: pairs[0]![0], b: pairs[0]![1] };
+  for (const [pa, pb] of pairs) if (pa.distance(pb) < best.distance) best = { distance: pa.distance(pb), a: pa, b: pb };
+  return best;
+}
+
+const endsOf = (piece: SegmentOrPoint2) => (piece.type === 'Vec2' ? [piece] : [piece.from, piece.to]);
+const closestOn = (piece: SegmentOrPoint2, point: Vec2) =>
+  piece.type === 'Vec2' ? piece : piece.closestPointForPoint(point);
+
+/** Extreme points of arc `a` along ±(segment `b`'s normal, or the line of centres): where it squarely faces `b`. */
+function facing(a: SegmentOrPoint2, b: SegmentOrPoint2): Vec2[] {
+  if (a.type !== 'Arc2' || b.type === 'Vec2') return [];
+  const direction = b.type === 'Line2' ? b.direction().perpendicular() : b.centre().subtract(a.centre());
+  return [a.extremePoint(direction), a.extremePoint(direction.negate())].filter((p): p is Vec2 => p !== null);
 }
 
 function sameSupport(a: Support2, b: Support2, tolerance: number): boolean {

@@ -7,6 +7,7 @@ import { arcBoolean2VisualisationMeta } from './demos/vec2/arc-boolean2/meta';
 import { minkowski2VisualisationMeta } from './demos/vec2/minkowski2/meta';
 import { convexDecomposition2VisualisationMeta } from './demos/vec2/convex-decomposition2/meta';
 import { distance2VisualisationMeta } from './demos/vec2/distance2/meta';
+import { relation2VisualisationMeta } from './demos/vec2/relation2/meta';
 import { arcsVisualisationMeta } from './demos/vec2/arcs/meta';
 import { boolean2VisualisationMeta } from './demos/vec2/boolean2/meta';
 import { cdtVisualisationMeta } from './demos/vec2/constrained-delaunay/meta';
@@ -73,6 +74,7 @@ export const visualisationMetas: readonly DemoMeta[] = [
     minkowski2VisualisationMeta,
     convexDecomposition2VisualisationMeta,
     distance2VisualisationMeta,
+    relation2VisualisationMeta,
     aabb2VisualisationMeta,
     interval2VisualisationMeta,
     grid2VisualisationMeta,

@@ -2,10 +2,10 @@ import { Epsilon } from '../core/epsilon';
 import type { ArcPolyline2 } from '../geometry/curves/arc-polyline2';
 import type { Polyline2 } from '../geometry/curves/polyline2';
 import { InfiniteLine2 } from '../geometry/primitives/infinite-line2';
-import { ArcPolygon2 } from '../geometry/regions/arc-polygon2';
 import { Polygon2 } from '../geometry/regions/polygon2';
 import type { FillRule } from '../geometry/regions/winding';
 import { Boolean2, type Boolean2Options, type Boolean2Result, type Boolean2Shape } from './boolean2';
+import { asRegion } from './helpers/boundary-pieces';
 import { cutIslands } from './helpers/curve-boolean/cut';
 
 /**
@@ -49,13 +49,7 @@ export class Cut2 {
   ): Boolean2Result[] {
     const slack = options.slack ?? Epsilon.preferIn;
     slack.isPositive('operations - Cut2', 'byCurves');
-    const regions = subject.map((shape) =>
-      shape.type === 'Polygon2'
-        ? ArcPolygon2.fromPolygon(shape)
-        : shape.type === 'Circle2'
-          ? ArcPolygon2.fromCircle2(shape)
-          : shape,
-    );
+    const regions = subject.map(asRegion);
     const cuts = curves.flatMap((curve) => curve.segments());
     const arcs = [...regions, ...curves].some((shape) => 'sagittas' in shape && shape.sagittas.some((s) => s !== 0));
     return cutIslands(regions, cuts, options.fillRule ?? 'nonZero', slack).map(({ outer, holes }) =>

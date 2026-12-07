@@ -11,6 +11,7 @@ import { Polygon2 } from '../geometry/regions/polygon2';
 import { TriMesh2 } from '../geometry/regions/tri-mesh2';
 import { insideByRule, WindingIndex, type FillRule } from '../geometry/regions/winding';
 import { triangulateGeometries } from './helpers/cdt/triangulate';
+import { asRegion } from './helpers/boundary-pieces';
 import { exactCurveBoolean } from './helpers/curve-boolean/exact';
 import { groupIslands } from './helpers/curve-boolean/islands';
 import { ArcWindingIndex } from './helpers/curve-boolean/winding-index';
@@ -133,11 +134,6 @@ function asPolygon(shape: Boolean2Shape, chordTolerance: number | null): Polygon
   if (shape.type === 'Polygon2') return shape;
   const region = shape.type === 'Circle2' ? ArcPolygon2.fromCircle2(shape) : shape;
   return chordTolerance === null ? new Polygon2([...region.vertices]) : region.toPolygon(chordTolerance);
-}
-
-function asRegion(shape: Boolean2Shape): ArcPolygon2 {
-  if (shape.type === 'ArcPolygon2') return shape;
-  return shape.type === 'Circle2' ? ArcPolygon2.fromCircle2(shape) : ArcPolygon2.fromPolygon(shape);
 }
 
 /** Exact booleans with arcs: classify the pieces of every boundary by the same inside rules as the polygon path. */

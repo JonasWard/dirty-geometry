@@ -69,6 +69,7 @@
     "RectilinearGridDetection": { "grid": "Grid2", "extent": "GridRectangle2", "gridPolygons": ["GridPolygon2"], "rectangles": ["GridRectangle2"], "sourcePolygons": ["Polygon2"] },
     "RectilinearGridDetectionOptions": { "simplify": { "type": { "or": ["boolean", "DouglasPeuckerTolerances"] }, "optional": true } },
     "Region2": { "or": ["Circle2", "Polygon2", "ArcPolygon2", "TriMesh2"] },
+    "Relation2Kind": { "enum": ["disjoint", "touch", "overlap", "inside", "contains", "equal"] },
     "SegmentCrossing": { "point": "Vec2", "i": "number", "j": "number" },
     "TriangulateGeometries": ["TriangulateGeometry"],
     "TriangulateGeometry": { "or": ["Polygon2", "Polyline2", "Line2", "InfiniteLine2", "Vec2"] },
@@ -777,6 +778,11 @@
           "detect": { "static": true, "params": { "polygons": ["Polygon2"], "epsilon": "Epsilon", "options": { "type": "RectilinearGridDetectionOptions", "optional": true } }, "returns": "RectilinearGridDetection" },
           "fromPolygons": { "static": true, "params": { "polygons": ["Polygon2"], "epsilon": "Epsilon" }, "returns": "RectilinearGrid2Fit" },
           "fromVertices": { "static": true, "params": { "vertices": ["Vec2"], "epsilon": "Epsilon" }, "returns": "RectilinearGrid2Fit" }
+        }
+      },
+      "Relation2": {
+        "members": {
+          "relate": { "static": true, "params": { "a": "Geometry2", "b": "Geometry2" }, "returns": "Relation2Kind" }
         }
       }
     }

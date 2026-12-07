@@ -217,6 +217,7 @@
   "RectilinearGrid2.detect": "Build a shared rectilinear grid from one or more world polygons, occupy cells whose centers lie in any polygon, trace a grid boundary per polygon, and decompose the union occupancy into rectangles.",
   "RectilinearGrid2.fromPolygons": "Build a rectilinear grid by clustering the vertex coordinates of one or more polygons.",
   "RectilinearGrid2.fromVertices": "Build a rectilinear grid by clustering vertex coordinates (within `epsilon`) into columns and rows.",
+  "Relation2.relate": "Throws for unbounded shapes (`Ray2`, `InfiniteLine2`, `Hesse2`, infinite `Aabb2`).",
   "TriMesh2.boundaryLoopPolygons": "Boundary loops as polygons (empty for closed meshes).",
   "TriMesh2.boundaryLoops": "Closed boundary loops chained from naked edges.",
   "TriMesh2.containsPoint": "True when `point` lies in the mesh region.",

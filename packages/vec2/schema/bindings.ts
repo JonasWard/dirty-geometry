@@ -46,6 +46,7 @@ import { Intersection2 } from '../src/operations/intersection2';
 import { Minkowski2 } from '../src/operations/minkowski2';
 import { Overlap2 } from '../src/operations/overlap2';
 import { RectilinearGrid2 } from '../src/operations/rectilinear-grid2';
+import { Relation2 } from '../src/operations/relation2';
 import { defaultRegistry } from '../src/io/default-registry';
 import type { MathJson } from '../src/io/deserialise';
 
@@ -85,6 +86,7 @@ export const classes = {
   Polyline2,
   Ray2,
   RectilinearGrid2,
+  Relation2,
   TriMesh2,
   Vec2,
 } as const;
@@ -139,6 +141,7 @@ export {
   Polyline2,
   Ray2,
   RectilinearGrid2,
+  Relation2,
   TriMesh2,
   Vec2,
   axisDirection,

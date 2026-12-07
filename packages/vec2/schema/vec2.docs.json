@@ -101,6 +101,7 @@
   "Contains2.aabbIn": "True when `box` lies entirely inside `container`.",
   "ConvexDecomposition2.decompose": "Convex pieces of the region of `loops` (counter-clockwise outer loops, clockwise holes, non-zero rule as in `Boolean2`), counter-clockwise and without overlaps.",
   "ConvexDecomposition2.fromMesh": "The triangles of `mesh` merged across their shared edges while the merged piece stays convex (exact turns at the two ends of the removed edge).",
+  "Cut2.byLine": "The parts of `subject` on either side of `line` (each may have several loops, or none when the line misses).",
   "Distance2.closest": "Closest points of `a` and `b`.",
   "DouglasPeucker.simplify": "Simplify a polyline or polygon; the result has the same type as `curve`.",
   "DouglasPeucker.simplifyVertices": "Simplify a vertex list, open or `closed`.",

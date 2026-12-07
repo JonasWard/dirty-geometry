@@ -10,13 +10,14 @@ import type { Arc2 } from '../geometry/primitives/arc2';
 import type { InfiniteLine2 } from '../geometry/primitives/infinite-line2';
 import { Line2 } from '../geometry/primitives/line2';
 import type { Ray2 } from '../geometry/primitives/ray2';
-import { ArcPolygon2 } from '../geometry/regions/arc-polygon2';
+import type { ArcPolygon2 } from '../geometry/regions/arc-polygon2';
 import type { Circle2 } from '../geometry/regions/circle2';
 import type { Container2, Geometry2 } from '../geometry/kinds';
 import type { Hesse2 } from '../geometry/primitives/hesse2';
 import { Polygon2 } from '../geometry/regions/polygon2';
 import type { TriMesh2 } from '../geometry/regions/tri-mesh2';
 import { Contains2 } from './contains2';
+import { boundaryPieces, cutSegment } from './helpers/boundary-pieces';
 import { Intersection2 } from './intersection2';
 
 export type { Geometry2 } from '../geometry/kinds';
@@ -171,8 +172,8 @@ function overlapsLineLikes(a: LineLike2, b: LineLike2, slack: Epsilon): boolean 
 }
 
 function overlapsCurves(a: Line2 | Polyline2 | Ray2, b: Line2 | Polyline2 | Ray2, slack: Epsilon): boolean {
-  for (const segmentA of segmentsOf(a)) {
-    for (const segmentB of segmentsOf(b)) {
+  for (const segmentA of edgesOf(a)) {
+    for (const segmentB of edgesOf(b)) {
       if (overlapsSegments(segmentA, segmentB, slack)) {
         return true;
       }
@@ -394,18 +395,6 @@ function pointInContainer(container: Container2, point: Vec2, slack: Epsilon): b
   return inside(container.signedDistance(point), slack);
 }
 
-function segmentsOf(curve: Line2 | Polyline2 | Ray2): Line2[] {
-  if (curve.type === 'Line2') {
-    return [curve];
-  }
-
-  if (curve.type === 'Polyline2') {
-    return curve.segments();
-  }
-
-  return [Line2.definitionOf(curve)];
-}
-
 function verticesOf(geometry: Geometry2): Vec2[] {
   if (geometry.type === 'Vec2') {
     return [geometry];
@@ -425,37 +414,6 @@ function verticesOf(geometry: Geometry2): Vec2[] {
 
   if (geometry.type === 'Ray2') {
     return [geometry.start, geometry.evaluate(1)];
-  }
-
-  return [];
-}
-
-function edgesOf(geometry: Geometry2): Line2[] {
-  if (geometry.type === 'Line2') {
-    return [geometry];
-  }
-
-  if (geometry.type === 'Polyline2') {
-    return geometry.segments();
-  }
-
-  if (geometry.type === 'Polygon2') {
-    return geometry.segments();
-  }
-
-  if (geometry.type === 'TriMesh2') {
-    const edges: Line2[] = [];
-    for (const [i, j, k] of geometry.triangles) {
-      const a = geometry.vertices[i]!;
-      const b = geometry.vertices[j]!;
-      const c = geometry.vertices[k]!;
-      edges.push(new Line2(a, b), new Line2(b, c), new Line2(c, a));
-    }
-    return edges;
-  }
-
-  if (geometry.type === 'Ray2') {
-    return [Line2.definitionOf(geometry)];
   }
 
   return [];
@@ -506,22 +464,15 @@ function pointInFilled(
     : pointInContainer(region, point, slack);
 }
 
-/** Straight and circular edges: curves and boundaries, a circle as two half arcs, a box as four sides. */
+/** Straight and circular edges: a ray's definition segment, a bounded shape's boundary pieces (a mesh's naked edges). */
 function curveEdgesOf(geometry: NormalisedGeometry2): CurveSegment2[] {
-  switch (geometry.type) {
-    case 'Arc2':
-      return [geometry];
-    case 'ArcPolyline2':
-    case 'ArcPolygon2':
-      return geometry.segments();
-    case 'Circle2':
-      return geometry.radius > Epsilon.value ? ArcPolygon2.fromCircle2(geometry).segments() : [];
-    case 'Aabb2':
-      return geometry.isInfinite() ? [] : [...Polygon2.fromAabb2(geometry).segments()];
-    default:
-      return edgesOf(geometry);
-  }
+  if (geometry.type === 'Ray2') return [Line2.definitionOf(geometry)];
+  if (!isBounded(geometry) || (geometry.type === 'Circle2' && geometry.radius <= Epsilon.value)) return [];
+  return boundaryPieces(geometry, 'Overlap2').filter((piece): piece is CurveSegment2 => piece.type !== 'Vec2');
 }
+
+/** The edges of shapes without arcs. */
+const edgesOf = (geometry: NormalisedGeometry2): Line2[] => curveEdgesOf(geometry) as Line2[];
 
 /** Points that lie on a geometry, enough to find it inside a region that none of its edges meet. */
 function pointsOf(geometry: NormalisedGeometry2): Vec2[] {
@@ -567,10 +518,6 @@ function rank(geometry: Bounded2): number {
   return geometry.type === 'Vec2' ? 0 : isFilled(geometry) ? 2 : 1;
 }
 
-function boundaryOf(geometry: Bounded2): CurveSegment2[] {
-  return geometry.type === 'TriMesh2' ? geometry.nakedEdges() : curveEdgesOf(geometry);
-}
-
 /** Within `|slack|` of `point` for a point, on a curve but off its ends, strictly inside a region. */
 function inInterior(shape: Bounded2, point: Vec2, slack: Epsilon): boolean {
   const tolerance = -slack.value;
@@ -584,30 +531,6 @@ function inInterior(shape: Bounded2, point: Vec2, slack: Epsilon): boolean {
   return curve.distanceToPoint(point) <= tolerance && ends.every((end) => end.distance(point) > tolerance);
 }
 
-/** The midpoints of `edges` cut where `cuts` meet them, and those meeting points. */
-function cutAt(edges: readonly CurveSegment2[], cuts: readonly CurveSegment2[]): { midpoints: Vec2[]; hits: Vec2[] } {
-  const boxes = cuts.map((cut) => cut.aabb2());
-  const midpoints: Vec2[] = [];
-  const hits: Vec2[] = [];
-  for (const edge of edges) {
-    const box = edge.aabb2();
-    const parameters = [0, 1];
-    cuts.forEach((cut, i) => {
-      if (!aabbOverlap(box, boxes[i]!, Epsilon.preferIn)) return;
-      for (const hit of segmentIntersections(edge, cut, Epsilon.preferIn)) {
-        hits.push(hit);
-        parameters.push(edge.closestParameterForPoint(hit));
-      }
-    });
-    parameters.sort((x, y) => x - y);
-    for (let i = 1; i < parameters.length; i++) {
-      const [t0, t1] = [parameters[i - 1]!, parameters[i]!];
-      if (t1 - t0 > 1e-12) midpoints.push(edge.evaluate((t0 + t1) / 2));
-    }
-  }
-  return { midpoints, hits };
-}
-
 /**
  * True when the interiors of two bounded shapes meet. Between pieces cut where the boundaries meet, a piece
  * of one is wholly inside, on or outside the other, so its midpoint decides; curves may also cross at a point.
@@ -616,11 +539,17 @@ function cutAt(edges: readonly CurveSegment2[], cuts: readonly CurveSegment2[]):
 function interiorsMeet(a: Bounded2, b: Bounded2, slack: Epsilon): boolean {
   if (rank(a) > rank(b)) return interiorsMeet(b, a, slack);
   if (a.type === 'Vec2') return inInterior(b, a, slack);
-  const [edgesA, edgesB] = [boundaryOf(a), boundaryOf(b)];
-  const { midpoints, hits } = cutAt(edgesA, edgesB);
-  if (midpoints.some((point) => inInterior(b, point, slack))) return true;
-  if (rank(a) === 1) return rank(b) === 1 && hits.some((hit) => inInterior(a, hit, slack) && inInterior(b, hit, slack));
-  if (cutAt(edgesB, edgesA).midpoints.some((point) => inInterior(a, point, slack))) return true;
+  const [edgesA, edgesB] = [curveEdgesOf(a), curveEdgesOf(b)];
+  const piecesA = edgesA.map((edge) => cutSegment(edge, edgesB));
+  if (piecesA.some(({ midpoints }) => midpoints.some((point) => inInterior(b, point, slack)))) return true;
+  if (rank(a) === 1) {
+    const hits = piecesA.flatMap((pieces) => pieces.hits);
+    return rank(b) === 1 && hits.some((hit) => inInterior(a, hit, slack) && inInterior(b, hit, slack));
+  }
   const [regionA, regionB] = [a as Container2, b as Container2];
-  return Contains2.contains(regionA, b) || Contains2.contains(regionB, a);
+  return (
+    edgesB.some((edge) => cutSegment(edge, edgesA).midpoints.some((point) => inInterior(a, point, slack))) ||
+    Contains2.contains(regionA, b) ||
+    Contains2.contains(regionB, a)
+  );
 }

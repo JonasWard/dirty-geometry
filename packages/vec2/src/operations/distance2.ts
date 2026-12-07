@@ -2,10 +2,9 @@ import { Aabb2 } from '../bounds/aabb2';
 import type { Coordinate, Length } from '../core/numbers';
 import type { Vec2 } from '../core/vec2';
 import { segmentClosestPoints, type SegmentOrPoint2 } from '../geometry/curves/arc-intersections';
-import type { Container2, Geometry2 } from '../geometry/kinds';
-import { ArcPolygon2 } from '../geometry/regions/arc-polygon2';
-import { Polygon2 } from '../geometry/regions/polygon2';
+import { isContainer2, type Container2, type Geometry2 } from '../geometry/kinds';
 import { Contains2 } from './contains2';
+import { boundaryPieces } from './helpers/boundary-pieces';
 
 /** The shortest distance between two shapes, with the closest point on each (`a` on the first, `b` on the second). */
 export type Distance2Result = { distance: Length; a: Vec2; b: Vec2 };
@@ -44,34 +43,13 @@ export class Distance2 {
 }
 
 function piecesOf(shape: Geometry2): Pieces2 {
-  switch (shape.type) {
-    case 'Vec2':
-      return { pieces: [shape], point: shape, region: null };
-    case 'Line2':
-    case 'Arc2':
-      return { pieces: [shape], point: shape.from, region: null };
-    case 'Polyline2':
-    case 'ArcPolyline2':
-      return { pieces: shape.segments(), point: shape.vertices[0]!, region: null };
-    case 'Polygon2':
-    case 'ArcPolygon2':
-      return { pieces: shape.segments(), point: shape.vertices[0]!, region: shape };
-    case 'Circle2': {
-      const pieces = shape.radius > 0 ? ArcPolygon2.fromCircle2(shape).segments() : [shape.center];
-      return { pieces, point: shape.center, region: shape };
-    }
-    case 'TriMesh2':
-      return { pieces: shape.nakedEdges(), point: shape.vertices[0]!, region: shape };
-    case 'Aabb2': {
-      if (shape.isInfinite()) throw new Error('Distance2: an infinite Aabb2 is unbounded');
-      const pieces = Polygon2.fromAabb2(shape).segments();
-      return { pieces, point: shape.min(), region: shape };
-    }
-    default:
-      throw new Error(`Distance2: ${shape.type} is unbounded`);
-  }
+  const pieces = boundaryPieces(shape, 'Distance2');
+  const point =
+    shape.type === 'Circle2' ? shape.center : shape.type === 'TriMesh2' ? shape.vertices[0]! : startOf(pieces[0]!);
+  return { pieces, point, region: isContainer2(shape) ? shape : null };
 }
 
+const startOf = (piece: SegmentOrPoint2): Vec2 => (piece.type === 'Vec2' ? piece : piece.from);
 const boxOf = (piece: SegmentOrPoint2): Aabb2 => (piece.type === 'Vec2' ? Aabb2.fromPoints(piece) : piece.aabb2());
 
 /** Distance between two boxes: a lower bound for the distance between what they hold. */

@@ -1,12 +1,13 @@
 import { Epsilon } from '../core/epsilon';
 import type { Vec2 } from '../core/vec2';
-import { segmentIntersections, type CurveSegment2 } from '../geometry/curves/arc-intersections';
+import type { CurveSegment2 } from '../geometry/curves/arc-intersections';
 import type { ArcPolyline2 } from '../geometry/curves/arc-polyline2';
 import type { Polyline2 } from '../geometry/curves/polyline2';
 import { isContainer2, type Geometry2 } from '../geometry/kinds';
 import type { Arc2 } from '../geometry/primitives/arc2';
 import type { Line2 } from '../geometry/primitives/line2';
 import { Contains2 } from './contains2';
+import { boundaryPieces, cutSegment } from './helpers/boundary-pieces';
 import { Overlap2 } from './overlap2';
 
 /** How two shapes relate: exactly one holds for any pair. */
@@ -31,12 +32,7 @@ export class Relation2 {
 
   /** Throws for unbounded shapes (`Ray2`, `InfiniteLine2`, `Hesse2`, infinite `Aabb2`). */
   static relate(a: Geometry2, b: Geometry2): Relation2Kind {
-    for (const shape of [a, b]) {
-      if (shape.type === 'Aabb2' && shape.isInfinite()) throw new Error('Relation2: an infinite Aabb2 is unbounded');
-      if (shape.type === 'Ray2' || shape.type === 'InfiniteLine2' || shape.type === 'Hesse2') {
-        throw new Error(`Relation2: ${shape.type} is unbounded`);
-      }
-    }
+    for (const shape of [a, b]) boundaryPieces(shape, 'Relation2'); // throws for unbounded shapes
     if (!Overlap2.overlaps(a, b, Epsilon.preferIn)) return 'disjoint';
     if (!Overlap2.overlaps(a, b, Epsilon.preferOut)) return 'touch';
     const [inB, inA] = [covered(a, b), covered(b, a)];
@@ -52,19 +48,12 @@ function covered(inner: Geometry2, outer: Geometry2): boolean {
   return !isContainer2(inner) && curveCovers(outer as Curve2, inner as Curve2);
 }
 
-const segmentsOf = (curve: Curve2): CurveSegment2[] =>
-  curve.type === 'Line2' || curve.type === 'Arc2' ? [curve] : curve.segments();
 const onCurve = (curve: Curve2, point: Vec2): boolean => curve.distanceToPoint(point) <= Epsilon.value;
 
 /** Cut where `outer` meets it, every piece of `inner` has its midpoint on `outer`. */
 function curveCovers(outer: Curve2, inner: Curve2): boolean {
-  const edges = segmentsOf(outer);
-  return segmentsOf(inner).every((segment) => {
-    const cuts = [0, 1];
-    for (const edge of edges) {
-      for (const hit of segmentIntersections(segment, edge)) cuts.push(segment.closestParameterForPoint(hit));
-    }
-    cuts.sort((x, y) => x - y);
-    return cuts.every((t, i) => i === 0 || onCurve(outer, segment.evaluate((t + cuts[i - 1]!) / 2)));
-  });
+  const edges = boundaryPieces(outer, 'Relation2') as CurveSegment2[];
+  return (boundaryPieces(inner, 'Relation2') as CurveSegment2[]).every((segment) =>
+    cutSegment(segment, edges).midpoints.every((point) => onCurve(outer, point)),
+  );
 }

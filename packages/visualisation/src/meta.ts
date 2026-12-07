@@ -9,6 +9,7 @@ import { convexDecomposition2VisualisationMeta } from './demos/vec2/convex-decom
 import { distance2VisualisationMeta } from './demos/vec2/distance2/meta';
 import { relation2VisualisationMeta } from './demos/vec2/relation2/meta';
 import { cut2VisualisationMeta } from './demos/vec2/cut2/meta';
+import { boxIndexVisualisationMeta } from './demos/vec2/box-index/meta';
 import { arcsVisualisationMeta } from './demos/vec2/arcs/meta';
 import { boolean2VisualisationMeta } from './demos/vec2/boolean2/meta';
 import { cdtVisualisationMeta } from './demos/vec2/constrained-delaunay/meta';
@@ -77,6 +78,7 @@ export const visualisationMetas: readonly DemoMeta[] = [
     distance2VisualisationMeta,
     relation2VisualisationMeta,
     cut2VisualisationMeta,
+    boxIndexVisualisationMeta,
     aabb2VisualisationMeta,
     interval2VisualisationMeta,
     grid2VisualisationMeta,

@@ -29,6 +29,9 @@ const components: Record<string, LazyExoticComponent<ComponentType>> = {
     load(import('../demos/vec2/relation2/Relation2Visualisation'), (m) => m.Relation2Visualisation),
   ),
   'vec2/cut2': lazy(() => load(import('../demos/vec2/cut2/Cut2Visualisation'), (m) => m.Cut2Visualisation)),
+  'vec2/box-index': lazy(() =>
+    load(import('../demos/vec2/box-index/BoxIndexVisualisation'), (m) => m.BoxIndexVisualisation),
+  ),
   'vec2/arcs': lazy(() => load(import('../demos/vec2/arcs/ArcsVisualisation'), (m) => m.ArcsVisualisation)),
   'vec2/intersection-lines': lazy(() =>
     load(

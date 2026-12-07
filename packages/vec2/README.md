@@ -18,7 +18,7 @@ Folders are layered. A module may only import from its own layer or a lower one,
 | 2     | `bounds/aabb2`, `spatial/`           | boxes, vertex dedup                                                                                                                                                                                                                                           |
 | 3     | `geometry/`                          | primitives (`Line2`, `Arc2`, `Ray2`, `InfiniteLine2`, `Hesse2`), curves (`Polyline2`, `ArcPolyline2`), regions (`Polygon2`, `ArcPolygon2`, `Circle2`, `TriMesh2`), type tags and guards in `geometry/kinds`                                                   |
 | 4     | `grid/`                              | `Grid2`, axes, cells and grid regions                                                                                                                                                                                                                         |
-| 5     | `operations/`                        | static-only classes: `Boolean2` (also on arcs, exact or approximate), `Contains2`, `Overlap2`, `Intersection2`, `DouglasPeucker`, `ConstrainedDelaunay`, `RectilinearGrid2`, `ConvexDecomposition2`, `Minkowski2`, `Distance2`, `Relation2`; their plumbing (CDT core, constraint edges, grid paths, convex pieces, boundary pieces) in `operations/helpers/` |
+| 5     | `operations/`                        | static-only classes: `Boolean2` (also on arcs, exact or approximate), `Contains2`, `Overlap2`, `Intersection2`, `DouglasPeucker`, `ConstrainedDelaunay`, `RectilinearGrid2`, `ConvexDecomposition2`, `Minkowski2`, `Distance2`, `Relation2`, `Cut2`; their plumbing (CDT core, constraint edges, grid paths, convex pieces, boundary pieces, arc arrangements and cutting) in `operations/helpers/` |
 | 6     | `io/`                                | JSON codecs                                                                                                                                                                                                                                                   |
 | 7     | `recording/`                         | definitions: cells of expressions, their evaluation, recording calls by reflection, migration from version 3 (reads only the generated schema; nothing else imports it)                                                                                       |
 
@@ -70,6 +70,13 @@ Folders are layered. A module may only import from its own layer or a lower one,
 ## Relations
 
 `Relation2.relate(a, b)` gives one tag per pair of bounded shapes, read from `a` to `b`: `disjoint` (no common point, `!Overlap2.overlaps(a, b)`), `touch` (common points, but the interiors do not meet), `overlap` (the interiors meet and neither covers the other), `inside` (`a` is covered by `b`, which is `Contains2.contains(b, a)`), `contains` (the reverse) or `equal` (each covers the other). The `contains` tag is strict, while `Contains2.contains` means covers. In flatten-js terms, intersect is "not `disjoint`", flatten's inside is `inside` or `equal`, and covered / cover is `Contains2.contains`. Interiors are a region's inside, a curve without its two ends (a closed polyline's first and last vertex too, so it is boundary there) and a point itself; `Overlap2.overlaps(a, b, Epsilon.preferOut)` on bounded shapes is exactly "the interiors meet". Shapes within `Epsilon` (1e-6) count as meeting, so near-contact, a gap or an overlap that thin, reads as `touch`. `Ray2`, `InfiniteLine2`, `Hesse2` and infinite `Aabb2` throw.
+
+## Cutting
+
+`Cut2` splits regions (loops as for `Boolean2`) into pieces; pieces are `Boolean2Result`s, with exact arcs in `regions` when any input has an arc. Values are immutable, so editing a region means building new loop lists from the pieces.
+
+- `byLine(subject, line)` returns `{ left, right }`: `left` is where `line.signedDistance` is positive (left of `line.direction`), `right` where it is negative. Either side may have several loops, or none when the line misses.
+- `byCurves(subject, curves)` cuts along `Polyline2`s and `ArcPolyline2`s and returns one result per piece (an outer loop with its holes). A cut through a hole opens it into the outline. Cuts that separate nothing are ignored: dangling ends, cuts wholly inside, cuts along the outline and slits (to a hole, say).
 
 ## Convex decomposition
 

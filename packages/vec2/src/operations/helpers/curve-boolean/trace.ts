@@ -32,7 +32,12 @@ export function traceLoops(
     let closed = true;
     while (edges[current]!.to !== edges[start]!.from) {
       const back = segmentTangent(segments[current]!, 1).negate();
-      const candidates = (outgoing.get(edges[current]!.to) ?? []).filter((index) => !used[index]);
+      const open = (outgoing.get(edges[current]!.to) ?? []).filter((index) => !used[index]);
+      // The way straight back along the same piece (its reverse copy, as a cut has) only if there is no other.
+      const twin = (index: number) =>
+        edges[index]!.to === edges[current]!.from && edges[index]!.sagitta === -edges[current]!.sagitta;
+      const others = open.filter((index) => !twin(index));
+      const candidates = others.length > 0 ? others : open;
       if (candidates.length === 0) {
         closed = false;
         break;

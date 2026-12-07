@@ -12,6 +12,7 @@ import { TriMesh2 } from '../geometry/regions/tri-mesh2';
 import { insideByRule, WindingIndex, type FillRule } from '../geometry/regions/winding';
 import { triangulateGeometries } from './helpers/cdt/triangulate';
 import { exactCurveBoolean } from './helpers/curve-boolean/exact';
+import { groupIslands } from './helpers/curve-boolean/islands';
 import { ArcWindingIndex } from './helpers/curve-boolean/winding-index';
 
 /** A filled shape: straight-sided, with arcs, or a circle. Clockwise shapes are holes. */
@@ -152,7 +153,7 @@ function exactBoolean(
   const subjectRegions = subject.map(asRegion);
   const halfPlanes = clips.filter((clip): clip is InfiniteLine2 => clip.type === 'InfiniteLine2');
   const clipRegions = clips.filter((clip): clip is Boolean2Shape => clip.type !== 'InfiniteLine2').map(asRegion);
-  const groups = groupClipRegions(clipRegions).map(({ outer, holes }) => [outer, ...holes]);
+  const groups = groupIslands(clipRegions).map(({ outer, holes }) => [outer, ...holes]);
   // Operand 0 is the subject, operand 1 + i the clip region `groups[i]`.
   const winding = new ArcWindingIndex([subjectRegions, ...groups]);
 
@@ -222,7 +223,7 @@ function clipBoolean(
   const { halfPlanes, polygons: clipPolygons } = partitionClips(
     clipList.map((clip) => (clip.type === 'InfiniteLine2' ? clip : asPolygon(clip, chordTolerance))),
   );
-  const clipRegions = groupClipRegions(clipPolygons).map(({ outer, holes }) => new WindingIndex([outer, ...holes]));
+  const clipRegions = groupIslands(clipPolygons).map(({ outer, holes }) => new WindingIndex([outer, ...holes]));
   const subjectWinding = new WindingIndex(subjectPolygons);
   const rule = options.fillRule ?? 'nonZero';
   const slack = options.slack ?? Epsilon.preferIn;
@@ -254,34 +255,6 @@ function partitionClips(clips: readonly (InfiniteLine2 | Polygon2)[]): {
     else polygons.push(clip);
   }
   return { halfPlanes, polygons };
-}
-
-/** A clip shape with the clockwise clip shapes that are its holes. */
-type ClipRegion<T> = { outer: T; holes: T[] };
-type Loop = {
-  readonly vertices: readonly Vec2[];
-  signedArea(): number;
-  area(): number;
-  containsPoint(point: Vec2): boolean;
-};
-
-/**
- * Attach each clockwise clip polygon to the smallest counter-clockwise clip polygon containing it.
- * Clockwise polygons inside no counter-clockwise one stay solid regions on their own.
- */
-function groupClipRegions<T extends Loop>(polygons: readonly T[]): ClipRegion<T>[] {
-  const regions: ClipRegion<T>[] = polygons
-    .filter((polygon) => polygon.signedArea() >= 0)
-    .map((outer) => ({ outer, holes: [] }));
-  const byArea = [...regions].sort((a, b) => a.outer.area() - b.outer.area());
-
-  for (const polygon of polygons) {
-    if (polygon.signedArea() >= 0) continue;
-    const owner = byArea.find((region) => region.outer.containsPoint(polygon.vertices[0]!));
-    if (owner) owner.holes.push(polygon);
-    else regions.push({ outer: polygon, holes: [] });
-  }
-  return regions;
 }
 
 function insideAllClips(

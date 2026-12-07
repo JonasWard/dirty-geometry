@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Vec2 } from '../../src/core/vec2';
+import { ArcPolyline2 } from '../../src/geometry/curves/arc-polyline2';
+import { Polyline2 } from '../../src/geometry/curves/polyline2';
 import { InfiniteLine2 } from '../../src/geometry/primitives/infinite-line2';
 import { ArcPolygon2 } from '../../src/geometry/regions/arc-polygon2';
 import { Circle2 } from '../../src/geometry/regions/circle2';
@@ -9,8 +11,8 @@ import { Cut2 } from '../../src/operations/cut2';
 import { Relation2 } from '../../src/operations/relation2';
 
 const V = (x: number, y: number) => new Vec2(x, y);
-const polygon = (...xy: number[]) =>
-  new Polygon2(Array.from({ length: xy.length / 2 }, (_, i) => V(xy[2 * i]!, xy[2 * i + 1]!)));
+const points = (...xy: number[]) => Array.from({ length: xy.length / 2 }, (_, i) => V(xy[2 * i]!, xy[2 * i + 1]!));
+const polygon = (...xy: number[]) => new Polygon2(points(...xy));
 const square = polygon(0, 0, 10, 0, 10, 10, 0, 10);
 const hole = polygon(3, 3, 3, 7, 7, 7, 7, 3);
 /** A base 0 ≤ y ≤ 2 with three teeth up to y = 10. */
@@ -78,5 +80,72 @@ describe('Cut2.byLine', () => {
     const { left, right } = Cut2.byLine([square], vertical(20));
     expect(loops(right)).toEqual([]);
     expect(area(left)).toBeCloseTo(100, 9);
+  });
+});
+
+const polyline = (...xy: number[]) => new Polyline2(points(...xy));
+const json = (shapes: readonly { toJson(): unknown }[]) => JSON.stringify(shapes.map((shape) => shape.toJson()));
+const hasArcs = (piece: Boolean2Result) => piece.regions!.some((region) => region.sagittas.some((s) => s !== 0));
+
+describe('Cut2.byCurves', () => {
+  test('a zigzag across a square: two straight pieces; inputs unchanged', () => {
+    const cut = polyline(-1, 5, 3, 2, 6, 8, 11, 5);
+    const before = json([square, cut]);
+    const pieces = Cut2.byCurves([square], [cut]);
+    expect(pieces.length).toBe(2);
+    expect(pieces.every((piece) => piece.regions === undefined && piece.polygons.length === 1)).toBe(true);
+    expectTiling([square], pieces);
+    expect(json([square, cut])).toBe(before);
+  });
+
+  test('the comb across its teeth: four pieces; two crossing cuts: four quarters', () => {
+    expect(Cut2.byCurves([comb], [polyline(-1, 5, 11, 5)]).length).toBe(4);
+    const quarters = Cut2.byCurves([square], [polyline(-1, 5, 11, 5), polyline(5, -1, 5, 11)]);
+    expect(quarters.map(area)).toEqual([25, 25, 25, 25]);
+    expectTiling([square], quarters);
+  });
+
+  test('holes: one no cut touches stays a hole of one piece; a cut through one opens it', () => {
+    const beside = Cut2.byCurves([square, hole], [polyline(1, -1, 1, 11)]);
+    expect(beside.map((piece) => holes(piece).length).sort()).toEqual([0, 1]);
+    expectTiling([square, hole], beside);
+    const through = Cut2.byCurves([square, hole], [polyline(5, -1, 5, 11)]);
+    expect(through.map((piece) => holes(piece).length)).toEqual([0, 0]);
+    expectTiling([square, hole], through);
+    const diamond = polygon(5, 3, 3, 5, 5, 7, 7, 5);
+    expectTiling([square, diamond], Cut2.byCurves([square, diamond], [polyline(-1, 7, 11, 7)]));
+  });
+
+  test('arcs stay exact, in the subject and in the cut', () => {
+    const byPolyline = Cut2.byCurves([disc, discHole], [polyline(-6, -1, 0, 1, 6, -1)]);
+    expect(byPolyline.length).toBe(2);
+    expect(byPolyline.every((piece) => piece.polygons.length === 0 && hasArcs(piece))).toBe(true);
+    expectTiling([disc, discHole], byPolyline);
+    const byArc = Cut2.byCurves([square], [new ArcPolyline2(points(-1, 5, 11, 5), [2])]);
+    expect(byArc.length).toBe(2);
+    expect(byArc.every(hasArcs)).toBe(true);
+    expectTiling([square], byArc);
+  });
+
+  test('cuts that separate nothing leave one piece per island', () => {
+    const cases: [Boolean2Shape[], Polyline2, number][] = [
+      [[square], polyline(-1, 5, 5, 5), 1], // dangling
+      [[square], polyline(2, 2, 8, 8), 1], // wholly inside
+      [[square], polyline(0, -1, 0, 11), 1], // along an edge
+      [[square, hole], polyline(5, -1, 5, 3), 1], // a slit to the hole
+      [[disc, discHole], polyline(-6, 0, -1, 0), 1], // a slit to the hole, with arcs
+      [[square], polyline(-1, 5, 11, 5, 11, 8, 5, 8), 2], // across, then a dangling end
+    ];
+    for (const [subject, cut, count] of cases) {
+      const pieces = Cut2.byCurves(subject, [cut]);
+      expect(pieces.length).toBe(count);
+      expectTiling(subject, pieces);
+    }
+    expect(holes(Cut2.byCurves([square, hole], [polyline(5, -1, 5, 3)])[0]!).length).toBe(1);
+  });
+
+  test('overlapping shapes are cut as their union', () => {
+    const pieces = Cut2.byCurves([square, polygon(5, 5, 15, 5, 15, 15, 5, 15)], [polyline(-1, 7, 16, 7)]);
+    expect(pieces.map(area).sort((a, b) => a - b)).toEqual([80, 95]);
   });
 });

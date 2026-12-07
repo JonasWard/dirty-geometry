@@ -3,7 +3,12 @@ import { Interval2 } from '../bounds/interval2';
 import { assertNever } from '../core/assert';
 import { Epsilon } from '../core/epsilon';
 import { Vec2 } from '../core/vec2';
-import { segmentIntersections, segmentTangent, type CurveSegment2 } from '../geometry/curves/arc-intersections';
+import {
+  segmentClosestPoints,
+  segmentIntersections,
+  segmentTangent,
+  type CurveSegment2,
+} from '../geometry/curves/arc-intersections';
 import type { ArcPolyline2 } from '../geometry/curves/arc-polyline2';
 import type { Polyline2 } from '../geometry/curves/polyline2';
 import type { Arc2 } from '../geometry/primitives/arc2';
@@ -177,20 +182,7 @@ function overlapsCurves(a: Line2 | Polyline2 | Ray2, b: Line2 | Polyline2 | Ray2
 }
 
 function overlapsSegments(a: Line2, b: Line2, slack: Epsilon): boolean {
-  if (overlapsLineLikes(a, b, slack)) {
-    return true;
-  }
-
-  if (segmentsCross(a.from, a.to, b.from, b.to, slack)) {
-    return true;
-  }
-
-  return (
-    withinDistance(a.distanceToPoint(b.from), slack) ||
-    withinDistance(a.distanceToPoint(b.to), slack) ||
-    withinDistance(b.distanceToPoint(a.from), slack) ||
-    withinDistance(b.distanceToPoint(a.to), slack)
-  );
+  return overlapsLineLikes(a, b, slack) || withinDistance(segmentClosestPoints(a, b).distance, slack);
 }
 
 function overlapsCircle(circle: Circle2, other: NormalisedGeometry2, slack: Epsilon): boolean {
@@ -399,23 +391,6 @@ function pointInContainer(container: Container2, point: Vec2, slack: Epsilon): b
   }
 
   return inside(container.signedDistance(point), slack);
-}
-
-function segmentsCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2, slack: Epsilon): boolean {
-  const o1 = Vec2.orient(a, b, c);
-  const o2 = Vec2.orient(a, b, d);
-  const o3 = Vec2.orient(c, d, a);
-  const o4 = Vec2.orient(c, d, b);
-  const eps = slack.sq;
-
-  return (
-    Math.sign(o1) !== Math.sign(o2) &&
-    Math.sign(o3) !== Math.sign(o4) &&
-    Math.abs(o1) > eps &&
-    Math.abs(o2) > eps &&
-    Math.abs(o3) > eps &&
-    Math.abs(o4) > eps
-  );
 }
 
 function segmentsOf(curve: Line2 | Polyline2 | Ray2): Line2[] {

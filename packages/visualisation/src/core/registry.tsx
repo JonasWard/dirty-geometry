@@ -22,6 +22,9 @@ const components: Record<string, LazyExoticComponent<ComponentType>> = {
       (m) => m.ConvexDecomposition2Visualisation,
     ),
   ),
+  'vec2/distance2': lazy(() =>
+    load(import('../demos/vec2/distance2/Distance2Visualisation'), (m) => m.Distance2Visualisation),
+  ),
   'vec2/arcs': lazy(() => load(import('../demos/vec2/arcs/ArcsVisualisation'), (m) => m.ArcsVisualisation)),
   'vec2/intersection-lines': lazy(() =>
     load(

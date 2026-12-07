@@ -18,7 +18,7 @@ Folders are layered. A module may only import from its own layer or a lower one,
 | 2     | `bounds/aabb2`, `spatial/`           | boxes, vertex dedup                                                                                                                                                                                                                                           |
 | 3     | `geometry/`                          | primitives (`Line2`, `Arc2`, `Ray2`, `InfiniteLine2`, `Hesse2`), curves (`Polyline2`, `ArcPolyline2`), regions (`Polygon2`, `ArcPolygon2`, `Circle2`, `TriMesh2`), type tags and guards in `geometry/kinds`                                                   |
 | 4     | `grid/`                              | `Grid2`, axes, cells and grid regions                                                                                                                                                                                                                         |
-| 5     | `operations/`                        | static-only classes: `Boolean2` (also on arcs, exact or approximate), `Contains2`, `Overlap2`, `Intersection2`, `DouglasPeucker`, `ConstrainedDelaunay`, `RectilinearGrid2`, `ConvexDecomposition2`, `Minkowski2`; their plumbing (CDT core, constraint edges, grid paths, convex pieces) in `operations/helpers/` |
+| 5     | `operations/`                        | static-only classes: `Boolean2` (also on arcs, exact or approximate), `Contains2`, `Overlap2`, `Intersection2`, `DouglasPeucker`, `ConstrainedDelaunay`, `RectilinearGrid2`, `ConvexDecomposition2`, `Minkowski2`, `Distance2`; their plumbing (CDT core, constraint edges, grid paths, convex pieces) in `operations/helpers/` |
 | 6     | `io/`                                | JSON codecs                                                                                                                                                                                                                                                   |
 | 7     | `recording/`                         | definitions: cells of expressions, their evaluation, recording calls by reflection, migration from version 3 (reads only the generated schema; nothing else imports it)                                                                                       |
 
@@ -62,6 +62,10 @@ Folders are layered. A module may only import from its own layer or a lower one,
 - `convexSumDisc(polygon, radius)` and `sumDisc(shape, radius)`: the rounded offset, with exact arcs in `regions`. A non-convex shape is united with a capsule around every edge.
 - `sum(a, b)`: any shapes. Each is split into convex pieces (loops that are already convex are used as they are, otherwise `ConvexDecomposition2.decompose`, below), the pieces are summed pairwise and united. That is |pieces of a| · |pieces of b| sums; past `maxPieces` (default 20 000) it throws.
 - `sumNegated(a, b)` is `a ⊕ (−b)`, the offsets at which `b` meets `a`. `erode(a, b)` is `a ⊖ b`, the points `x` where `x + b` fits in `a`, built from the complement of `a` in a box.
+
+## Distance
+
+`Distance2.closest(a, b)` returns `{ distance, a, b }`: the shortest distance and the closest point on each shape (`a` on the first, `b` on the second). Regions count their interior, so shapes that touch, cross or nest are 0 apart, with a common point. `Ray2`, `InfiniteLine2`, `Hesse2` and infinite `Aabb2` throw. Segments within `Epsilon` count as meeting, so gaps of at most `Epsilon` may report 0.
 
 ## Convex decomposition
 

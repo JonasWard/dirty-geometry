@@ -20,7 +20,7 @@ describe('traceLoops', () => {
     // An arc across the disc in both orientations and the disc's halves. The walk starts along the arc's reverse,
     // so at its end the arc itself is the way straight back.
     const edges = [edge(1, 0, -0.5), edge(0, 1, -1), edge(1, 0, -1), edge(0, 1, 0.5)];
-    const loops = traceLoops(vertices, edges, Epsilon.preferIn);
+    const loops = traceLoops(vertices, edges, Epsilon.preferIn).map(({ region }) => region);
     expect(loops.length).toBe(2);
     expect(loops.reduce((sum, loop) => sum + loop.signedArea(), 0)).toBeCloseTo(Math.PI, 9);
   });

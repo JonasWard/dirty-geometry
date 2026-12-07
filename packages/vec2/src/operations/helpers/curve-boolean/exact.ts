@@ -42,5 +42,5 @@ export function exactCurveBoolean(
     kept.push(left ? edge : { ...edge, from: edge.to, to: edge.from, sagitta: -edge.sagitta });
   }
 
-  return traceLoops(vertices, kept, slack);
+  return traceLoops(vertices, kept, slack).map(({ region }) => region);
 }

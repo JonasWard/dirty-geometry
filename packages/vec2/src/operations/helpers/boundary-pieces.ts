@@ -1,5 +1,4 @@
 import type { Aabb2 } from '../../bounds/aabb2';
-import { Epsilon } from '../../core/epsilon';
 import type { Vec2 } from '../../core/vec2';
 import {
   segmentIntersections,
@@ -10,6 +9,7 @@ import type { Geometry2 } from '../../geometry/kinds';
 import { ArcPolygon2 } from '../../geometry/regions/arc-polygon2';
 import type { Circle2 } from '../../geometry/regions/circle2';
 import { Polygon2 } from '../../geometry/regions/polygon2';
+import { BoxIndex } from '../../spatial/box-index';
 
 /**
  * A bounded shape as pieces: a point itself, a curve's segments, a region's boundary (a circle as two half arcs, a
@@ -33,19 +33,18 @@ export function asRegion(shape: Polygon2 | ArcPolygon2 | Circle2): ArcPolygon2 {
 }
 
 /**
- * Where `segment` meets `cuts` (pairs whose boxes miss are skipped), and the midpoints of the pieces of `segment`
- * between those points. A piece meets no cut inside, so its midpoint tells where all of it lies.
+ * Where `segment` meets `cuts` (a `BoxIndex`, kept per `cuts` list, skips pairs whose boxes miss), and the
+ * midpoints of the pieces of `segment` between those points. A piece meets no cut inside, so its midpoint tells
+ * where all of it lies. The `cuts` list must not change once passed.
  * @internal
  */
 export function cutSegment(
   segment: CurveSegment2,
   cuts: readonly CurveSegment2[],
 ): { hits: Vec2[]; midpoints: Vec2[] } {
-  const { x, y } = boxOf(segment);
-  const e = Epsilon.value;
-  const near = (box: Aabb2) =>
-    box.x.min <= x.max + e && x.min <= box.x.max + e && box.y.min <= y.max + e && y.min <= box.y.max + e;
-  const hits = cuts.flatMap((cut) => (near(boxOf(cut)) ? segmentIntersections(segment, cut) : []));
+  const index = indexes.get(cuts) ?? BoxIndex.build(cuts.map(boxOf));
+  indexes.set(cuts, index);
+  const hits = index.overlapping(boxOf(segment)).flatMap((i) => segmentIntersections(segment, cuts[i]!));
   const parameters = [0, 1, ...hits.map((hit) => segment.closestParameterForPoint(hit))].sort((p, q) => p - q);
   const midpoints = parameters.flatMap((t, i) =>
     i > 0 && t - parameters[i - 1]! > 1e-12 ? [segment.evaluate((t + parameters[i - 1]!) / 2)] : [],
@@ -54,6 +53,7 @@ export function cutSegment(
 }
 
 const boxes = new WeakMap<CurveSegment2, Aabb2>();
+const indexes = new WeakMap<readonly CurveSegment2[], BoxIndex>();
 
 /** Segments are immutable (and shapes keep theirs), so a box is worked out once. */
 function boxOf(segment: CurveSegment2): Aabb2 {

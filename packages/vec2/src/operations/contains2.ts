@@ -316,12 +316,18 @@ function fitsClearance(clearance: number, radius: number, slack: Epsilon): boole
   return signedSlack < 0 ? clearance + signedSlack > radius : clearance + signedSlack >= radius;
 }
 
+/** Each container's boundary, kept so `cutSegment` sees the same list (and reuses its index) for every guest. */
+const boundaries = new WeakMap<Polygon2 | ArcPolygon2 | TriMesh2, CurveSegment2[]>();
+
 /**
  * A guest segment stays in a non-convex container when every piece between its boundary hits has its
  * midpoint inside. This handles crossings and tangencies alike; with negative slack any hit fails.
  */
 function piecesStayIn(container: Polygon2 | ArcPolygon2 | TriMesh2, guest: CurveSegment2, slack: Epsilon): boolean {
-  const boundary = container.type === 'TriMesh2' ? meshBoundarySegments(container) : container.segments();
+  const boundary =
+    boundaries.get(container) ??
+    (container.type === 'TriMesh2' ? meshBoundarySegments(container) : container.segments());
+  boundaries.set(container, boundary);
   const { hits, midpoints } = cutSegment(guest, boundary);
   return (
     !(slack.value < 0 && hits.length > 0) && midpoints.every((point) => pointInsideContainer(container, point, slack))

@@ -1,5 +1,4 @@
 import { Aabb2 } from '../bounds/aabb2';
-import { Interval2 } from '../bounds/interval2';
 import { assertNever } from '../core/assert';
 import { Epsilon } from '../core/epsilon';
 import { Vec2 } from '../core/vec2';
@@ -16,6 +15,7 @@ import type { Container2, Geometry2 } from '../geometry/kinds';
 import type { Hesse2 } from '../geometry/primitives/hesse2';
 import { Polygon2 } from '../geometry/regions/polygon2';
 import type { TriMesh2 } from '../geometry/regions/tri-mesh2';
+import { spansMeet } from '../spatial/box-index';
 import { Contains2 } from './contains2';
 import { boundaryPieces, cutSegment } from './helpers/boundary-pieces';
 import { Intersection2 } from './intersection2';
@@ -356,16 +356,7 @@ function geometryAabb(geometry: Geometry2): Aabb2 {
 }
 
 function aabbOverlap(a: Aabb2, b: Aabb2, slack: Epsilon): boolean {
-  return intervalOverlap(a.x, b.x, slack) && intervalOverlap(a.y, b.y, slack);
-}
-
-function intervalOverlap(a: Interval2, b: Interval2, slack: Epsilon): boolean {
-  const s = slack.value;
-  if (s < 0) {
-    return a.max > b.min - s && b.max > a.min - s;
-  }
-
-  return a.max + s >= b.min && b.max + s >= a.min;
+  return spansMeet(a.x.min, a.x.max, b.x.min, b.x.max, slack) && spansMeet(a.y.min, a.y.max, b.y.min, b.y.max, slack);
 }
 
 function inside(value: number, slack: Epsilon): boolean {

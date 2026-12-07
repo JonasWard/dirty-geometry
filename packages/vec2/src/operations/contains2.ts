@@ -9,7 +9,7 @@ import type { InfiniteLine2 } from '../geometry/primitives/infinite-line2';
 import { Line2 } from '../geometry/primitives/line2';
 import type { Ray2 } from '../geometry/primitives/ray2';
 import type { Circle2 } from '../geometry/regions/circle2';
-import type { Container2, Geometry2 } from '../geometry/kinds';
+import { isContainer2, type Container2, type Geometry2 } from '../geometry/kinds';
 import type { ArcPolygon2 } from '../geometry/regions/arc-polygon2';
 import { Polygon2 } from '../geometry/regions/polygon2';
 import type { TriMesh2 } from '../geometry/regions/tri-mesh2';
@@ -44,7 +44,7 @@ export class Contains2 {
     }
 
     for (const guest of list) {
-      if (!Contains2.containsGuest(container, guest, slack)) {
+      if (!Contains2.containsGuest(container, guest, slack) || coversHole(container, guest)) {
         return false;
       }
     }
@@ -245,6 +245,12 @@ export class Contains2 {
     }
     return Contains2.linesIn(container, meshBoundarySegments(mesh), slack);
   }
+}
+
+/** A region whose boundary stays in a mesh may still go around one of its holes (clockwise boundary loops). */
+function coversHole(container: Container2, guest: Geometry2): boolean {
+  if (container.type !== 'TriMesh2' || !isContainer2(guest)) return false;
+  return container.boundaryLoops().some((loop) => loop.signedArea < 0 && Contains2.contains(guest, loop.polygon));
 }
 
 function pointInsideContainer(container: Container2, point: Vec2, slack: Epsilon): boolean {

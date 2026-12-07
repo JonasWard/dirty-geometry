@@ -38,6 +38,7 @@
     "ConstrainedDelaunayReport": { "mesh": "TriMesh2", "unresolved": ["Index"], "stats": "CdtStats" },
     "ConstraintEdgeInput": { "or": ["Index", { "tuple": ["Index", "Index"] }] },
     "Container2": { "or": ["Region2", "Aabb2", "InfiniteLine2"] },
+    "Distance2Result": { "distance": "Length", "a": "Vec2", "b": "Vec2" },
     "DouglasPeuckerTolerances": { "distance": "Epsilon", "angle": "Angle" },
     "EpsilonJson": { "value": "Tolerance" },
     "FillRule": { "enum": ["nonZero", "evenOdd"] },
@@ -721,6 +722,11 @@
         "members": {
           "decompose": { "static": true, "params": { "loops": ["Polygon2"], "slack": { "type": "Epsilon", "optional": true } }, "returns": ["Polygon2"] },
           "fromMesh": { "static": true, "params": { "mesh": "TriMesh2" }, "returns": ["Polygon2"] }
+        }
+      },
+      "Distance2": {
+        "members": {
+          "closest": { "static": true, "params": { "a": "Geometry2", "b": "Geometry2" }, "returns": "Distance2Result" }
         }
       },
       "DouglasPeucker": {

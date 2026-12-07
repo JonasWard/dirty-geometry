@@ -29,6 +29,7 @@ import { Boolean2 } from '../src/operations/boolean2';
 import { ConstrainedDelaunay } from '../src/operations/constrained-delaunay';
 import { Contains2 } from '../src/operations/contains2';
 import { ConvexDecomposition2 } from '../src/operations/convex-decomposition2';
+import { Distance2 } from '../src/operations/distance2';
 import { DouglasPeucker } from '../src/operations/douglas-peucker';
 import { convexHullLoop } from '../src/operations/helpers/cdt/hull';
 import { emptyCdtStats } from '../src/operations/helpers/cdt/stats';
@@ -61,6 +62,7 @@ export const classes = {
   ConstrainedDelaunay,
   Contains2,
   ConvexDecomposition2,
+  Distance2,
   DouglasPeucker,
   Epsilon,
   Frame2,
@@ -114,6 +116,7 @@ export {
   ConstrainedDelaunay,
   Contains2,
   ConvexDecomposition2,
+  Distance2,
   DouglasPeucker,
   Epsilon,
   Frame2,

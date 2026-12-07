@@ -3,12 +3,7 @@ import { Interval2 } from '../bounds/interval2';
 import { assertNever } from '../core/assert';
 import { Epsilon } from '../core/epsilon';
 import { Vec2 } from '../core/vec2';
-import {
-  segmentClosestPoints,
-  segmentIntersections,
-  segmentTangent,
-  type CurveSegment2,
-} from '../geometry/curves/arc-intersections';
+import { segmentClosestPoints, segmentIntersections, type CurveSegment2 } from '../geometry/curves/arc-intersections';
 import type { ArcPolyline2 } from '../geometry/curves/arc-polyline2';
 import type { Polyline2 } from '../geometry/curves/polyline2';
 import type { Arc2 } from '../geometry/primitives/arc2';
@@ -21,6 +16,7 @@ import type { Container2, Geometry2 } from '../geometry/kinds';
 import type { Hesse2 } from '../geometry/primitives/hesse2';
 import { Polygon2 } from '../geometry/regions/polygon2';
 import type { TriMesh2 } from '../geometry/regions/tri-mesh2';
+import { Contains2 } from './contains2';
 import { Intersection2 } from './intersection2';
 
 export type { Geometry2 } from '../geometry/kinds';
@@ -29,7 +25,8 @@ type LineLike2 = InfiniteLine2 | Ray2 | Line2;
 
 /**
  * True when `a` and `b` share at least one point.
- * Touching counts as overlap with `Epsilon.preferIn`; `Epsilon.preferOut` requires proper overlap.
+ * Touching counts as overlap with `Epsilon.preferIn`. With `Epsilon.preferOut`, bounded shapes overlap only
+ * when their interiors meet: a region's interior, a curve without its two ends, a point itself.
  */
 export class Overlap2 {
   private constructor() {}
@@ -38,14 +35,18 @@ export class Overlap2 {
   static overlaps(a: Geometry2, b: Geometry2, slack: Epsilon = Epsilon.preferIn): boolean {
     const first = normalise(a);
     const second = normalise(b);
+    const [clippedA, clippedB] = [clipRayTo(first, second, slack), clipRayTo(second, first, slack)];
+    // Bounded shapes with negative slack: they meet within |slack| and their interiors meet exactly.
+    const strict = slack.value < 0 && isBounded(clippedA) && isBounded(clippedB);
+    const reach = strict ? Epsilon.custom(-slack.value) : slack;
 
     if (first.type !== 'InfiniteLine2' && second.type !== 'InfiniteLine2') {
-      if (!aabbOverlap(geometryAabb(first), geometryAabb(second), slack)) {
+      if (!aabbOverlap(geometryAabb(first), geometryAabb(second), reach)) {
         return false;
       }
     }
 
-    return overlapPair(clipRayTo(first, second, slack), clipRayTo(second, first, slack), slack);
+    return overlapPair(clippedA, clippedB, reach) && (!strict || interiorsMeet(clippedA, clippedB, slack));
   }
 }
 
@@ -479,16 +480,14 @@ function isFilled(geometry: Geometry2): geometry is Circle2 | Polygon2 | ArcPoly
 
 /**
  * Overlap where either side has arcs: some boundary or curve edges meet, or a point of one lies in the
- * other's interior. With negative slack, touching edges do not count; only a proper crossing does.
+ * other's interior.
  */
 function overlapsWithArcs(a: NormalisedGeometry2, b: NormalisedGeometry2, slack: Epsilon): boolean {
   const edgesA = curveEdgesOf(a);
   const edgesB = curveEdgesOf(b);
   for (const edgeA of edgesA) {
     for (const edgeB of edgesB) {
-      for (const hit of segmentIntersections(edgeA, edgeB, Epsilon.preferIn)) {
-        if (slack.value >= 0 || properlyCrosses(edgeA, edgeB, hit, slack)) return true;
-      }
+      if (segmentIntersections(edgeA, edgeB, Epsilon.preferIn).length > 0) return true;
     }
   }
 
@@ -505,14 +504,6 @@ function pointInFilled(
   return region.type === 'Circle2'
     ? withinSeparation(region.signedDistance(point), slack)
     : pointInContainer(region, point, slack);
-}
-
-/** A crossing away from both segments' ends, where the two directions differ. */
-function properlyCrosses(a: CurveSegment2, b: CurveSegment2, point: Vec2, slack: Epsilon): boolean {
-  const tolerance = Math.abs(slack.value);
-  if ([a.from, a.to, b.from, b.to].some((end) => end.distance(point) <= tolerance)) return false;
-  const direction = (segment: CurveSegment2) => segmentTangent(segment, segment.closestParameterForPoint(point));
-  return Math.abs(direction(a).crossProduct(direction(b))) > tolerance;
 }
 
 /** Straight and circular edges: curves and boundaries, a circle as two half arcs, a box as four sides. */
@@ -558,4 +549,78 @@ function lowestSignedDistance(plane: InfiniteLine2, segment: CurveSegment2): num
     if (extreme) lowest = Math.min(lowest, plane.signedDistance(extreme));
   }
   return lowest;
+}
+
+type Bounded2 = Exclude<NormalisedGeometry2, InfiniteLine2 | Ray2>;
+type Curve2 = Line2 | Arc2 | Polyline2 | ArcPolyline2;
+
+function isBounded(geometry: NormalisedGeometry2): geometry is Bounded2 {
+  return (
+    geometry.type !== 'InfiniteLine2' &&
+    geometry.type !== 'Ray2' &&
+    !(geometry.type === 'Aabb2' && geometry.isInfinite())
+  );
+}
+
+/** 0 for a point, 1 for a curve, 2 for a region. */
+function rank(geometry: Bounded2): number {
+  return geometry.type === 'Vec2' ? 0 : isFilled(geometry) ? 2 : 1;
+}
+
+function boundaryOf(geometry: Bounded2): CurveSegment2[] {
+  return geometry.type === 'TriMesh2' ? geometry.nakedEdges() : curveEdgesOf(geometry);
+}
+
+/** Within `|slack|` of `point` for a point, on a curve but off its ends, strictly inside a region. */
+function inInterior(shape: Bounded2, point: Vec2, slack: Epsilon): boolean {
+  const tolerance = -slack.value;
+  if (shape.type === 'Vec2') return shape.distance(point) <= tolerance;
+  if (isFilled(shape)) return pointInFilled(shape, point, slack);
+  const curve = shape as Curve2;
+  const ends =
+    curve.type === 'Line2' || curve.type === 'Arc2'
+      ? [curve.from, curve.to]
+      : [curve.vertices[0]!, curve.vertices.at(-1)!];
+  return curve.distanceToPoint(point) <= tolerance && ends.every((end) => end.distance(point) > tolerance);
+}
+
+/** The midpoints of `edges` cut where `cuts` meet them, and those meeting points. */
+function cutAt(edges: readonly CurveSegment2[], cuts: readonly CurveSegment2[]): { midpoints: Vec2[]; hits: Vec2[] } {
+  const boxes = cuts.map((cut) => cut.aabb2());
+  const midpoints: Vec2[] = [];
+  const hits: Vec2[] = [];
+  for (const edge of edges) {
+    const box = edge.aabb2();
+    const parameters = [0, 1];
+    cuts.forEach((cut, i) => {
+      if (!aabbOverlap(box, boxes[i]!, Epsilon.preferIn)) return;
+      for (const hit of segmentIntersections(edge, cut, Epsilon.preferIn)) {
+        hits.push(hit);
+        parameters.push(edge.closestParameterForPoint(hit));
+      }
+    });
+    parameters.sort((x, y) => x - y);
+    for (let i = 1; i < parameters.length; i++) {
+      const [t0, t1] = [parameters[i - 1]!, parameters[i]!];
+      if (t1 - t0 > 1e-12) midpoints.push(edge.evaluate((t0 + t1) / 2));
+    }
+  }
+  return { midpoints, hits };
+}
+
+/**
+ * True when the interiors of two bounded shapes meet. Between pieces cut where the boundaries meet, a piece
+ * of one is wholly inside, on or outside the other, so its midpoint decides; curves may also cross at a point.
+ * Regions whose boundaries never enter each other meet only when one covers the other.
+ */
+function interiorsMeet(a: Bounded2, b: Bounded2, slack: Epsilon): boolean {
+  if (rank(a) > rank(b)) return interiorsMeet(b, a, slack);
+  if (a.type === 'Vec2') return inInterior(b, a, slack);
+  const [edgesA, edgesB] = [boundaryOf(a), boundaryOf(b)];
+  const { midpoints, hits } = cutAt(edgesA, edgesB);
+  if (midpoints.some((point) => inInterior(b, point, slack))) return true;
+  if (rank(a) === 1) return rank(b) === 1 && hits.some((hit) => inInterior(a, hit, slack) && inInterior(b, hit, slack));
+  if (cutAt(edgesB, edgesA).midpoints.some((point) => inInterior(a, point, slack))) return true;
+  const [regionA, regionB] = [a as Container2, b as Container2];
+  return Contains2.contains(regionA, b) || Contains2.contains(regionB, a);
 }

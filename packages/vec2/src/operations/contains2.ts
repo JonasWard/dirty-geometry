@@ -3,16 +3,17 @@ import { Interval2 } from '../bounds/interval2';
 import { assertNever } from '../core/assert';
 import { Epsilon } from '../core/epsilon';
 import { Vec2 } from '../core/vec2';
-import { segmentIntersections, type CurveSegment2 } from '../geometry/curves/arc-intersections';
+import type { CurveSegment2 } from '../geometry/curves/arc-intersections';
 import type { Arc2 } from '../geometry/primitives/arc2';
 import type { InfiniteLine2 } from '../geometry/primitives/infinite-line2';
 import { Line2 } from '../geometry/primitives/line2';
 import type { Ray2 } from '../geometry/primitives/ray2';
 import type { Circle2 } from '../geometry/regions/circle2';
-import type { Container2, Geometry2 } from '../geometry/kinds';
+import { isContainer2, type Container2, type Geometry2 } from '../geometry/kinds';
 import type { ArcPolygon2 } from '../geometry/regions/arc-polygon2';
 import { Polygon2 } from '../geometry/regions/polygon2';
 import type { TriMesh2 } from '../geometry/regions/tri-mesh2';
+import { cutSegment } from './helpers/boundary-pieces';
 
 export type { Container2, Geometry2, Region2 } from '../geometry/kinds';
 
@@ -44,7 +45,7 @@ export class Contains2 {
     }
 
     for (const guest of list) {
-      if (!Contains2.containsGuest(container, guest, slack)) {
+      if (!Contains2.containsGuest(container, guest, slack) || coversHole(container, guest)) {
         return false;
       }
     }
@@ -107,19 +108,7 @@ export class Contains2 {
       return false;
     }
 
-    if (isConvexContainer(container)) {
-      return true;
-    }
-
-    if (container.type === 'Polygon2' || container.type === 'TriMesh2') {
-      return segmentStaysIn(container, line.from, line.to, slack);
-    }
-
-    if (container.type === 'ArcPolygon2') {
-      return piecesStayIn(container, line, slack);
-    }
-
-    return true;
+    return isConvexContainer(container) || piecesStayIn(container as Polygon2 | ArcPolygon2 | TriMesh2, line, slack);
   }
 
   /**
@@ -247,23 +236,20 @@ export class Contains2 {
   }
 }
 
+/** A region whose boundary stays in a mesh may still go around one of its holes (clockwise boundary loops). */
+function coversHole(container: Container2, guest: Geometry2): boolean {
+  if (container.type !== 'TriMesh2' || !isContainer2(guest)) return false;
+  return container.boundaryLoops().some((loop) => loop.signedArea < 0 && Contains2.contains(guest, loop.polygon));
+}
+
 function pointInsideContainer(container: Container2, point: Vec2, slack: Epsilon): boolean {
   return inside(container.signedDistance(point), slack);
 }
 
-/** Guest mesh boundary from boundary loops; closed meshes fall back to triangle edges. */
+/** A mesh's naked edges; a closed mesh (every edge shared) falls back to all of its edges. */
 function meshBoundarySegments(mesh: TriMesh2): Line2[] {
-  const loops = mesh.boundaryLoops();
-  if (loops.length > 0) {
-    return loops.flatMap((loop) => [...loop.polygon.segments()]);
-  }
-
-  return mesh.triangles.flatMap(([i, j, k]) => {
-    const a = mesh.vertices[i]!;
-    const b = mesh.vertices[j]!;
-    const c = mesh.vertices[k]!;
-    return [new Line2(a, b), new Line2(b, c), new Line2(c, a)];
-  });
+  const naked = mesh.nakedEdges();
+  return naked.length > 0 ? naked : mesh.uniqueEdges();
 }
 
 function asGuestList(guests: Geometry2Input): readonly Geometry2[] {
@@ -330,64 +316,20 @@ function fitsClearance(clearance: number, radius: number, slack: Epsilon): boole
   return signedSlack < 0 ? clearance + signedSlack > radius : clearance + signedSlack >= radius;
 }
 
-function segmentStaysIn(container: Polygon2 | TriMesh2, from: Vec2, to: Vec2, slack: Epsilon): boolean {
-  const mid = from.add(to).scale(0.5);
-  if (!pointInsideContainer(container, mid, slack)) {
-    return false;
-  }
-
-  const boundary: Line2[] = container.type === 'Polygon2' ? [...container.segments()] : meshBoundarySegments(container);
-
-  for (const edge of boundary) {
-    if (segmentsProperlyIntersect(from, to, edge.from, edge.to, slack)) {
-      return slack.value > 0 && bothHitsNearEndpoints(from, to, edge.from, edge.to, slack);
-    }
-  }
-
-  return true;
-}
-
-function bothHitsNearEndpoints(a: Vec2, b: Vec2, c: Vec2, d: Vec2, slack: Epsilon): boolean {
-  const eps = Math.abs(slack.value);
-  return a.distance(c) < eps || a.distance(d) < eps || b.distance(c) < eps || b.distance(d) < eps;
-}
-
-function segmentsProperlyIntersect(a: Vec2, b: Vec2, c: Vec2, d: Vec2, slack: Epsilon): boolean {
-  const o1 = Vec2.orient(a, b, c);
-  const o2 = Vec2.orient(a, b, d);
-  const o3 = Vec2.orient(c, d, a);
-  const o4 = Vec2.orient(c, d, b);
-  const eps = slack.sq;
-
-  return (
-    Math.sign(o1) !== Math.sign(o2) &&
-    Math.sign(o3) !== Math.sign(o4) &&
-    Math.abs(o1) > eps &&
-    Math.abs(o2) > eps &&
-    Math.abs(o3) > eps &&
-    Math.abs(o4) > eps
-  );
-}
+/** Each container's boundary, kept so `cutSegment` sees the same list (and reuses its index) for every guest. */
+const boundaries = new WeakMap<Polygon2 | ArcPolygon2 | TriMesh2, CurveSegment2[]>();
 
 /**
  * A guest segment stays in a non-convex container when every piece between its boundary hits has its
  * midpoint inside. This handles crossings and tangencies alike; with negative slack any hit fails.
  */
 function piecesStayIn(container: Polygon2 | ArcPolygon2 | TriMesh2, guest: CurveSegment2, slack: Epsilon): boolean {
-  const boundary: CurveSegment2[] =
-    container.type === 'TriMesh2' ? meshBoundarySegments(container) : [...container.segments()];
-  const parameters = [0, 1];
-  for (const edge of boundary) {
-    for (const hit of segmentIntersections(guest, edge, Epsilon.preferIn)) {
-      if (slack.value < 0) return false;
-      parameters.push(guest.closestParameterForPoint(hit));
-    }
-  }
-  parameters.sort((a, b) => a - b);
-  for (let i = 1; i < parameters.length; i++) {
-    const [t0, t1] = [parameters[i - 1]!, parameters[i]!];
-    if (t1 - t0 <= 1e-12) continue;
-    if (!pointInsideContainer(container, guest.evaluate((t0 + t1) / 2), slack)) return false;
-  }
-  return true;
+  const boundary =
+    boundaries.get(container) ??
+    (container.type === 'TriMesh2' ? meshBoundarySegments(container) : container.segments());
+  boundaries.set(container, boundary);
+  const { hits, midpoints } = cutSegment(guest, boundary);
+  return (
+    !(slack.value < 0 && hits.length > 0) && midpoints.every((point) => pointInsideContainer(container, point, slack))
+  );
 }

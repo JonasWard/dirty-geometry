@@ -13,6 +13,9 @@ import { Hesse2 } from '../../src/geometry/primitives/hesse2';
 import { Ray2 } from '../../src/geometry/primitives/ray2';
 import { TriMesh2 } from '../../src/geometry/regions/tri-mesh2';
 import { Vec2 } from '../../src/core/vec2';
+import { Arc2 } from '../../src/geometry/primitives/arc2';
+import { ArcPolygon2 } from '../../src/geometry/regions/arc-polygon2';
+import { rotated } from '../testHelpers';
 
 describe('Overlap2', () => {
   const square = new Polygon2([new Vec2(0, 0), new Vec2(10, 0), new Vec2(10, 10), new Vec2(0, 10)]);
@@ -142,7 +145,7 @@ describe('Overlap2', () => {
     }
 
     test('point on segment endpoint', () => {
-      expectTouching(new Vec2(1, 0), new Line2(new Vec2(0, 0), new Vec2(2, 0)));
+      expectTouching(new Vec2(2, 0), new Line2(new Vec2(0, 0), new Vec2(2, 0)));
     });
 
     test('segments meet at endpoint only', () => {
@@ -232,4 +235,43 @@ describe('Overlap2 fixes', () => {
     expect(Overlap2.overlaps(box(0, 0, 1, 1), box(1 + 1.5e-6, 0, 2, 1))).toBe(false);
     expect(Overlap2.overlaps(box(0, 0, 1, 1), box(1 + 0.5e-6, 0, 2, 1))).toBe(true);
   });
+});
+
+describe('Overlap2 preferOut: the interiors meet', () => {
+  const V = (x: number, y: number) => new Vec2(x, y);
+  const P = (...xy: number[]) => new Polygon2(xy.flatMap((x, i) => (i % 2 ? [] : [V(x, xy[i + 1]!)])));
+  const diamond = P(0, 0, 1, 1, 0, 2, -1, 1);
+  const bulged = new ArcPolygon2([V(0, 0), V(1, 0), V(1, 1), V(0, 1)], [0, -0.3, 0, 0]);
+  const unitCircle = new Circle2(V(0, 0), 1);
+  const sagitta = 1 - Math.SQRT1_2;
+  const cases: [string, Parameters<typeof Overlap2.overlaps>[0], Parameters<typeof Overlap2.overlaps>[1], boolean][] = [
+    ['polygons share a diagonal edge', diamond, P(1, 1, 2, 2, 1, 3, 0, 2), false],
+    ["square in an L's notch", P(0, 0, 2, 0, 2, 1, 1, 1, 1, 2, 0, 2), P(1, 1, 2, 1, 2, 2, 1, 2), false],
+    ['diagonal segment on a polygon edge', new Line2(V(0.2, 0.2), V(0.8, 0.8)), diamond, false],
+    ['diagonal polyline T-junction', new Polyline2([V(0, 0), V(2, 2)]), new Polyline2([V(1, 1), V(2, 0)]), false],
+    [
+      'meshes share a diagonal edge',
+      new TriMesh2([V(0, 0), V(1, 1), V(1, 0)], [[0, 1, 2]]),
+      new TriMesh2([V(0, 0), V(0, 1), V(1, 1)], [[0, 1, 2]]),
+      false,
+    ],
+    ['segments cross', new Line2(V(0, 0), V(1, 1)), new Line2(V(0, 1), V(1, 0)), true],
+    ['collinear segments share a stretch', new Line2(V(0, 0), V(2, 0)), new Line2(V(1, 0), V(3, 0)), true],
+    ['point inside a segment', V(1, 0), new Line2(V(0, 0), V(2, 0)), true],
+    ['identical arc polygons', bulged, bulged, true],
+    ['arc circle tangent inside a circle', ArcPolygon2.fromCircle2(new Circle2(V(0.5, 0), 0.5)), unitCircle, true],
+    ['arc chord across a circle', new Arc2(V(1, 0), V(0, 1), sagitta), unitCircle, true],
+    ['arc on a circle', new Arc2(V(1, 0), V(0, 1), -sagitta), unitCircle, false],
+  ];
+
+  for (const [name, a, b, expected] of cases) {
+    test(name, () => {
+      for (const radians of [0, 0.3, 1, 2.5]) {
+        const [turnedA, turnedB] = [rotated(a, radians), rotated(b, radians)];
+        expect(Overlap2.overlaps(turnedA, turnedB, Epsilon.preferIn)).toBe(true);
+        expect(Overlap2.overlaps(turnedA, turnedB, Epsilon.preferOut)).toBe(expected);
+        expect(Overlap2.overlaps(turnedB, turnedA, Epsilon.preferOut)).toBe(expected);
+      }
+    });
+  }
 });

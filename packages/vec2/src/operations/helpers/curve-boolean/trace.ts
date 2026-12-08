@@ -11,18 +11,18 @@ import type { ArrangementEdge } from './arrangement';
  * @internal Closed loops through `edges`, each used once. At a vertex with several ways on, the walk takes
  * the sharpest left turn (measured counter-clockwise from the way it came in), which keeps regions that
  * only touch at a point as separate loops. Loops come back as `ArcPolygon2`s, with collinear lines and
- * arcs on one circle merged; loops with no area are dropped.
+ * arcs on one circle merged, each with its `walk` (indices into `edges`); loops with no area are dropped.
  */
 export function traceLoops(
   vertices: readonly Vec2[],
   edges: readonly ArrangementEdge[],
   epsilon: Epsilon,
-): ArcPolygon2[] {
+): { region: ArcPolygon2; walk: number[] }[] {
   const segments = edges.map((edge) => segmentOf(vertices[edge.from]!, vertices[edge.to]!, edge.sagitta, epsilon));
   const outgoing = new Map<number, number[]>();
   edges.forEach((edge, index) => outgoing.set(edge.from, [...(outgoing.get(edge.from) ?? []), index]));
   const used = new Array<boolean>(edges.length).fill(false);
-  const loops: ArcPolygon2[] = [];
+  const loops: { region: ArcPolygon2; walk: number[] }[] = [];
 
   for (let start = 0; start < edges.length; start++) {
     if (used[start]) continue;
@@ -32,7 +32,12 @@ export function traceLoops(
     let closed = true;
     while (edges[current]!.to !== edges[start]!.from) {
       const back = segmentTangent(segments[current]!, 1).negate();
-      const candidates = (outgoing.get(edges[current]!.to) ?? []).filter((index) => !used[index]);
+      const open = (outgoing.get(edges[current]!.to) ?? []).filter((index) => !used[index]);
+      // The way straight back along the same piece (its reverse copy, as a cut has) only if there is no other.
+      const twin = (index: number) =>
+        edges[index]!.to === edges[current]!.from && edges[index]!.sagitta === -edges[current]!.sagitta;
+      const others = open.filter((index) => !twin(index));
+      const candidates = others.length > 0 ? others : open;
       if (candidates.length === 0) {
         closed = false;
         break;
@@ -59,7 +64,7 @@ export function traceLoops(
       loop.map((index) => segments[index]!),
       epsilon,
     );
-    if (region && region.area() > epsilon.sq) loops.push(region);
+    if (region && region.area() > epsilon.sq) loops.push({ region, walk: loop });
   }
   return loops;
 }

@@ -38,6 +38,9 @@
     "ConstrainedDelaunayReport": { "mesh": "TriMesh2", "unresolved": ["Index"], "stats": "CdtStats" },
     "ConstraintEdgeInput": { "or": ["Index", { "tuple": ["Index", "Index"] }] },
     "Container2": { "or": ["Region2", "Aabb2", "InfiniteLine2"] },
+    "Cut2CurveOptions": { "slack": { "type": "Epsilon", "optional": true }, "fillRule": { "type": "FillRule", "optional": true } },
+    "Cut2Sides": { "left": "Boolean2Result", "right": "Boolean2Result" },
+    "Distance2Result": { "distance": "Length", "a": "Vec2", "b": "Vec2" },
     "DouglasPeuckerTolerances": { "distance": "Epsilon", "angle": "Angle" },
     "EpsilonJson": { "value": "Tolerance" },
     "FillRule": { "enum": ["nonZero", "evenOdd"] },
@@ -68,6 +71,7 @@
     "RectilinearGridDetection": { "grid": "Grid2", "extent": "GridRectangle2", "gridPolygons": ["GridPolygon2"], "rectangles": ["GridRectangle2"], "sourcePolygons": ["Polygon2"] },
     "RectilinearGridDetectionOptions": { "simplify": { "type": { "or": ["boolean", "DouglasPeuckerTolerances"] }, "optional": true } },
     "Region2": { "or": ["Circle2", "Polygon2", "ArcPolygon2", "TriMesh2"] },
+    "Relation2Kind": { "enum": ["disjoint", "touch", "overlap", "inside", "contains", "equal"] },
     "SegmentCrossing": { "point": "Vec2", "i": "number", "j": "number" },
     "TriangulateGeometries": ["TriangulateGeometry"],
     "TriangulateGeometry": { "or": ["Polygon2", "Polyline2", "Line2", "InfiniteLine2", "Vec2"] },
@@ -723,6 +727,17 @@
           "fromMesh": { "static": true, "params": { "mesh": "TriMesh2" }, "returns": ["Polygon2"] }
         }
       },
+      "Cut2": {
+        "members": {
+          "byCurves": { "static": true, "params": { "subject": ["Boolean2Shape"], "curves": [{ "or": ["Polyline2", "ArcPolyline2"] }], "options": { "type": "Cut2CurveOptions", "optional": true } }, "returns": ["Boolean2Result"] },
+          "byLine": { "static": true, "params": { "subject": ["Boolean2Shape"], "line": "InfiniteLine2", "options": { "type": "Boolean2Options", "optional": true } }, "returns": "Cut2Sides" }
+        }
+      },
+      "Distance2": {
+        "members": {
+          "closest": { "static": true, "params": { "a": "Geometry2", "b": "Geometry2" }, "returns": "Distance2Result" }
+        }
+      },
       "DouglasPeucker": {
         "members": {
           "simplify": { "static": true, "params": { "curve": { "or": ["Polyline2", "Polygon2"] }, "tolerances": { "type": "DouglasPeuckerTolerances", "optional": true } }, "returns": { "or": ["Polyline2", "Polygon2"] } },
@@ -771,6 +786,11 @@
           "detect": { "static": true, "params": { "polygons": ["Polygon2"], "epsilon": "Epsilon", "options": { "type": "RectilinearGridDetectionOptions", "optional": true } }, "returns": "RectilinearGridDetection" },
           "fromPolygons": { "static": true, "params": { "polygons": ["Polygon2"], "epsilon": "Epsilon" }, "returns": "RectilinearGrid2Fit" },
           "fromVertices": { "static": true, "params": { "vertices": ["Vec2"], "epsilon": "Epsilon" }, "returns": "RectilinearGrid2Fit" }
+        }
+      },
+      "Relation2": {
+        "members": {
+          "relate": { "static": true, "params": { "a": "Geometry2", "b": "Geometry2" }, "returns": "Relation2Kind" }
         }
       }
     }

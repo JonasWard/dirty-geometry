@@ -29,6 +29,8 @@ import { Boolean2 } from '../src/operations/boolean2';
 import { ConstrainedDelaunay } from '../src/operations/constrained-delaunay';
 import { Contains2 } from '../src/operations/contains2';
 import { ConvexDecomposition2 } from '../src/operations/convex-decomposition2';
+import { Cut2 } from '../src/operations/cut2';
+import { Distance2 } from '../src/operations/distance2';
 import { DouglasPeucker } from '../src/operations/douglas-peucker';
 import { convexHullLoop } from '../src/operations/helpers/cdt/hull';
 import { emptyCdtStats } from '../src/operations/helpers/cdt/stats';
@@ -45,6 +47,7 @@ import { Intersection2 } from '../src/operations/intersection2';
 import { Minkowski2 } from '../src/operations/minkowski2';
 import { Overlap2 } from '../src/operations/overlap2';
 import { RectilinearGrid2 } from '../src/operations/rectilinear-grid2';
+import { Relation2 } from '../src/operations/relation2';
 import { defaultRegistry } from '../src/io/default-registry';
 import type { MathJson } from '../src/io/deserialise';
 
@@ -61,6 +64,8 @@ export const classes = {
   ConstrainedDelaunay,
   Contains2,
   ConvexDecomposition2,
+  Cut2,
+  Distance2,
   DouglasPeucker,
   Epsilon,
   Frame2,
@@ -83,6 +88,7 @@ export const classes = {
   Polyline2,
   Ray2,
   RectilinearGrid2,
+  Relation2,
   TriMesh2,
   Vec2,
 } as const;
@@ -114,6 +120,8 @@ export {
   ConstrainedDelaunay,
   Contains2,
   ConvexDecomposition2,
+  Cut2,
+  Distance2,
   DouglasPeucker,
   Epsilon,
   Frame2,
@@ -136,6 +144,7 @@ export {
   Polyline2,
   Ray2,
   RectilinearGrid2,
+  Relation2,
   TriMesh2,
   Vec2,
   axisDirection,

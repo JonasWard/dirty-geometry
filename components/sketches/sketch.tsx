@@ -6,6 +6,7 @@ const styles: Record<Role, React.SVGProps<SVGPathElement>> = {
   fill: { fill: "#7ec8e8", stroke: "none" },
   tint: { fill: "#b8e8ff", stroke: "none" },
   deep: { fill: "#4a9ec4", stroke: "none" },
+  pale: { fill: "#e6f0f9", stroke: "none" },
   accent: { fill: "none", stroke: "#2d5580", strokeWidth: 2.4 },
   ghost: { fill: "none", stroke: "#0f2744", strokeOpacity: 0.28, strokeWidth: 0.8 },
   dot: { fill: "#0f2744", stroke: "none" },

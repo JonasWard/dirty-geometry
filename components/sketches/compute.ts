@@ -21,8 +21,8 @@ import { Minkowski2 } from "@dirty-geometry/vec2/operations/minkowski2";
 import { Relation2, type Relation2Kind } from "@dirty-geometry/vec2/operations/relation2";
 import { BoxIndex } from "@dirty-geometry/vec2/spatial/box-index";
 
-/** How a mark is drawn: `ink` outlines, `fill`/`tint`/`deep` areas, `accent` highlights, `ghost` construction lines. */
-export type Role = "ink" | "fill" | "tint" | "deep" | "accent" | "ghost" | "dot" | "hollow";
+/** How a mark is drawn: `ink` outlines, `fill`/`tint`/`deep`/`pale` areas, `accent` highlights, `ghost` construction lines. */
+export type Role = "ink" | "fill" | "tint" | "deep" | "pale" | "accent" | "ghost" | "dot" | "hollow";
 /** One or more loops drawn as a single path, so holes (clockwise loops) are left open by the even-odd fill. */
 export type Mark = { role: Role; loops: readonly (readonly Vec2[])[]; closed?: boolean };
 export type Marks = Mark[];
@@ -186,7 +186,7 @@ export function cuts(): Marks {
     new Polyline2([v(4.6, -0.5), v(3.6, 2.4), v(4.4, 4.5)]),
   ];
   const pieces = Cut2.byCurves([plate, new Polygon2(hole)], curves);
-  const roles: Role[] = ["fill", "tint", "deep"];
+  const roles: Role[] = ["fill", "tint", "deep", "pale"];
   return [
     ...pieces.map((piece, i) => {
       const loops = piece.regions?.length ? piece.regions.map((r) => r.toPolygon(0.01)) : piece.polygons;

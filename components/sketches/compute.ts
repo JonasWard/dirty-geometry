@@ -2,7 +2,15 @@
  * The landing page sketches, computed with the libraries at build time. Each returns plain marks (point lists with a
  * role); `sketch.tsx` draws them. Nothing here is drawn by hand: change an algorithm and its sketch changes with it.
  */
-import { searchPath, UndirectedGraph2D } from "@dirty-geometry/graph";
+import { createFromNGon, NGonMesh, searchPath, twoCore, UndirectedGraph2D } from "@dirty-geometry/graph";
+import { recordPlate } from "@dirty-geometry/vec2/examples/definitions/plate";
+import { Interval2 } from "@dirty-geometry/vec2/bounds/interval2";
+import { Epsilon } from "@dirty-geometry/vec2/core/epsilon";
+import { Grid2 } from "@dirty-geometry/vec2/grid/core/grid2";
+import { GridCell2 } from "@dirty-geometry/vec2/grid/core/grid-cell2";
+import { evaluateDefinition } from "@dirty-geometry/vec2/recording/replay";
+import { Overlap2 } from "@dirty-geometry/vec2/operations/overlap2";
+import { RectilinearGrid2 } from "@dirty-geometry/vec2/operations/rectilinear-grid2";
 import { mulberry32 } from "@dirty-geometry/vec2/examples/random";
 import { Vec2 } from "@dirty-geometry/vec2/core/vec2";
 import { Aabb2 } from "@dirty-geometry/vec2/bounds/aabb2";
@@ -426,5 +434,186 @@ export function stepOperations(): Marks {
     area("tint", ...result),
     ...triangles.map((t) => outline("ghost", t)),
     ...result.map((p) => outline("ink", p.vertices)),
+  ];
+}
+
+/* Lab cards: a sketch for each demo that has none above. */
+
+/** Polylines: a wavy curve with stations every equal length along it (Polyline2.evaluateAtLength). */
+export function curves(): Marks {
+  const random = mulberry32(23);
+  const curve = new Polyline2(Array.from({ length: 12 }, (_, i) => v(i * 0.5, Math.sin(i * 0.8) + random() * 0.5)));
+  const closed = new Polygon2([v(0.4, -2.6), v(2.4, -2), v(3.6, -3.2), v(5.2, -1.8), v(3, -1.4), v(1, -1.2)]);
+  const step = curve.length() / 10;
+  return [
+    area("tint", closed),
+    outline("ink", closed.vertices),
+    outline("ink", curve.vertices, false),
+    ...Array.from({ length: 11 }, (_, i) => dot("dot", curve.evaluateAtLength(i * step))),
+    ...curve.vertices.map((p) => dot("hollow", p)),
+  ];
+}
+
+/** TriMesh2: a holed plate triangulated, with sample points inside the mesh filled (TriMesh2.containsPoint). */
+export function triMesh(): Marks {
+  const plate = loop(0, 0, 5, 0, 5, 3.4, 2.8, 3.4, 2.8, 2, 0, 2);
+  const hole = circle(v(1.4, 1), 0.5, 10).vertices.slice().reverse();
+  const mesh = ConstrainedDelaunay.fromGeometries([plate, new Polygon2(hole), v(3.9, 1.2), v(3.6, 2.6)]);
+  const triangles = mesh.triangles
+    .map((t) => t.map((i) => mesh.vertices[i]!))
+    .filter((t) => Polygon2.isPointInside([plate, new Polygon2(hole)], centroid(t)));
+  const inside = new TriMeshView(triangles);
+  const marks: Marks = [...triangles.map((t) => outline("tint", t)), ...triangles.map((t) => outline("ghost", t))];
+  for (let x = 0.2; x < 5; x += 0.4) {
+    for (let y = 0.2; y < 3.4; y += 0.4) marks.push(dot(inside.has(v(x, y)) ? "dot" : "hollow", v(x, y)));
+  }
+  return marks;
+}
+
+/** Whether a point lies in any of the triangles, by the triangles' own polygon test. */
+class TriMeshView {
+  constructor(private readonly triangles: Vec2[][]) {}
+  has(p: Vec2): boolean {
+    return this.triangles.some((t) => Contains2.pointIn(new Polygon2(t), p));
+  }
+}
+
+/** Overlap2: shapes against one bar, filled where they overlap it (Overlap2.overlaps). */
+export function overlaps(): Marks {
+  const bar = loop(0, 1.6, 6, 1.6, 6, 2.6, 0, 2.6);
+  const shapes = [
+    star(5, 0.3, 0.7, v(0.8, 3.4), 0.2),
+    circle(v(2.2, 2.9), 0.5, 32),
+    loop(3.2, 0.2, 4.4, 0.4, 3.8, 1.7),
+    star(4, 0.3, 0.8, v(5.2, 0.6), 0.5),
+    circle(v(1.2, 0.6), 0.6, 32),
+    loop(4.4, 3, 5.8, 3.2, 5, 4.2),
+  ];
+  return [
+    outline("ink", bar.vertices),
+    ...shapes.map((shape) => (Overlap2.overlaps(bar, shape) ? area("fill", shape) : outline("ghost", shape.vertices))),
+    ...shapes.filter((shape) => Overlap2.overlaps(bar, shape)).map((shape) => outline("ink", shape.vertices)),
+  ];
+}
+
+/** Boolean2 with arcs: a flower of discs, united exactly, minus its centre (regions stay arcs until drawn). */
+export function arcBooleans(): Marks {
+  const petals = Array.from({ length: 6 }, (_, i) => {
+    const angle = (Math.PI * i) / 3;
+    return new Circle2(v(1.2 * Math.cos(angle), 1.2 * Math.sin(angle)), 0.8);
+  });
+  const flower = Boolean2.subtract(Boolean2.union(petals).regions ?? [], [new Circle2(v(0, 0), 0.6)]).regions ?? [];
+  const loops = flower.map((region) => region.toPolygon(0.005));
+  return [
+    ...petals.map((c) => outline("ghost", Polygon2.fromCircle2(c, 48).vertices)),
+    area("fill", ...loops),
+    ...loops.map((p) => outline("ink", p.vertices)),
+  ];
+}
+
+/** Aabb2: each shape's box and the box around all of them (Aabb2.fromPointList, Aabb2.union). */
+export function boxes(): Marks {
+  const shapes = [star(5, 0.4, 0.9, v(1, 1), 0.1), circle(v(3.4, 2.4), 0.7, 32), loop(0.6, 2.6, 2.2, 3.4, 1, 4)];
+  const each = shapes.map((shape) => Aabb2.fromPointList(shape.vertices));
+  return [
+    outline("accent", Aabb2.union(...each).corners()),
+    ...each.map((box) => outline("ghost", box.corners())),
+    ...shapes.map((shape) => area("tint", shape)),
+    ...shapes.map((shape) => outline("ink", shape.vertices)),
+  ];
+}
+
+/** Interval2: intervals on their own lanes, their merge, and the gaps between them (Interval2.merge, complement). */
+export function intervals(): Marks {
+  const lanes = [new Interval2(0, 1.4), new Interval2(1, 2.2), new Interval2(3, 3.8), new Interval2(3.5, 4.6), new Interval2(5.2, 5.8)];
+  const within = new Interval2(0, 6);
+  const merged = Interval2.merge(lanes);
+  const gaps = Interval2.complement(lanes, within);
+  const bar = (i: Interval2, y: number, role: Role) => outline(role, [v(i.min, y), v(i.max, y)], false);
+  return [
+    ...lanes.map((i, k) => bar(i, 3.2 - k * 0.45, "ink")),
+    bar(within, 0.6, "ghost"),
+    ...merged.map((i) => bar(i, 0.6, "accent")),
+    ...gaps.map((i) => bar(i, 0.1, "ink")),
+    ...merged.flatMap((i) => [dot("dot", v(i.min, 0.6)), dot("dot", v(i.max, 0.6))]),
+  ];
+}
+
+/** Grid2: the cells whose centre is inside a concave shape (Grid2.cellWorldCenter, Contains2.pointIn). */
+export function grid(): Marks {
+  const grid = Grid2.uniform(0.5, 0.5);
+  const shape = loop(0.3, 0.2, 5.6, 0.6, 4.4, 2, 5.4, 3.8, 2.4, 2.6, 0.6, 3.6);
+  const cells = Array.from({ length: 12 * 8 }, (_, k) => new GridCell2(k % 12, Math.floor(k / 12)));
+  const inside = cells.filter((cell) => Contains2.pointIn(shape, grid.cellWorldCenter(cell)));
+  return [
+    ...cells.map((cell) => outline("ghost", grid.cellWorldCorners(cell))),
+    ...inside.map((cell) => outline("fill", grid.cellWorldCorners(cell))),
+    ...inside.map((cell) => outline("ghost", grid.cellWorldCorners(cell))),
+    outline("ink", shape.vertices),
+  ];
+}
+
+/** Grid rectangles: rectilinear outlines covered by as few rectangles as possible (RectilinearGrid2.detect). */
+export function gridRectangles(): Marks {
+  const shapes = [loop(0, 0, 4, 0, 4, 1, 1.5, 1, 1.5, 3, 0, 3), loop(2.5, 2, 5, 2, 5, 4.5, 3.5, 4.5, 3.5, 3.2, 2.5, 3.2)];
+  const detection = RectilinearGrid2.detect(shapes, Epsilon.preferIn);
+  const roles: Role[] = ["fill", "tint", "deep", "pale"];
+  return [
+    ...detection.rectangles.map((rect, i) => {
+      const box = Aabb2.union(detection.grid.cellWorldRect(rect.bottomLeft), detection.grid.cellWorldRect(rect.topRight));
+      return outline(roles[i % roles.length]!, box.corners());
+    }),
+    ...detection.rectangles.map((rect) =>
+      outline("ghost", Aabb2.union(detection.grid.cellWorldRect(rect.bottomLeft), detection.grid.cellWorldRect(rect.topRight)).corners()),
+    ),
+    ...shapes.map((shape) => outline("ink", shape.vertices)),
+  ];
+}
+
+/** Definitions: one recorded plate, replayed with two sets of params (recordPlate, evaluateDefinition). */
+export function definitions(): Marks {
+  const definition = recordPlate();
+  const runs = [
+    { params: {}, shift: v(0, 0), role: "fill" as Role },
+    { params: { width: 4, height: 3, holeRadius: 0.6, holeX: 0.3, holeSegments: 7 }, shift: v(7, 0.5), role: "tint" as Role },
+  ];
+  return runs.flatMap(({ params, shift, role }) => {
+    const plate = (evaluateDefinition(definition, { params }).outputs.plate as Polygon2[]).map(
+      (p) => new Polygon2(p.vertices.map((q) => q.add(shift))),
+    );
+    return [area(role, ...plate), ...plate.map((p) => outline("ink", p.vertices))];
+  });
+}
+
+/** Edge subsets: a graph's two-core (its cycles) kept, the spurs peeled away (twoCore). */
+export function edgeSubsets(): Marks {
+  const graph = new UndirectedGraph2D();
+  const nodes: [string, number, number][] = [
+    ["a", 0, 0], ["b", 2, 0], ["c", 2, 2], ["d", 0, 2], ["e", 3.6, 1], ["f", 5, 0], ["g", 5, 2],
+    ["h", -1.4, 3], ["i", -1, -1.2], ["j", 6.4, 3], ["k", 3, 3.4], ["l", 4.2, 4],
+  ];
+  for (const [id, x, y] of nodes) graph.addNode(id, v(x, y));
+  const links = ["ab", "bc", "cd", "da", "ac", "be", "ce", "ef", "fg", "ge", "dh", "ai", "gj", "ck", "kl"];
+  for (const link of links) graph.addEdge(link, link[0]!, link[1]!);
+  const core = twoCore(graph, links);
+  return [
+    ...graph.edges.map((e) => outline(core.has(e.id) ? "accent" : "ghost", [e.a.position, e.b.position], false)),
+    ...graph.nodes.map((n) => dot(n.edgesOf().some((e) => core.has(e.id)) ? "dot" : "hollow", n.position)),
+  ];
+}
+
+/** Half-edge mesh: n-gon faces, each drawn slightly inset so its own half-edges show (createFromNGon). */
+export function halfEdges(): Marks {
+  const vertices = [v(0, 0), v(2, 0), v(3.6, 0.6), v(0, 2), v(1.8, 2.2), v(3.4, 2.4), v(1, 3.8), v(3, 4)];
+  const mesh = createFromNGon(new NGonMesh(vertices, [[0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 6], [4, 5, 7, 6]]));
+  const roles: Role[] = ["fill", "tint", "deep", "pale"];
+  return [
+    ...mesh.faces.flatMap((face, i) => {
+      const loopPoints = mesh.faceVertexIndices(face).map((k) => mesh.vertex(k));
+      const c = centroid(loopPoints);
+      const inset = loopPoints.map((p) => p.add(c.subtract(p).scale(0.12)));
+      return [outline(roles[i % roles.length]!, loopPoints), outline("accent", inset)];
+    }),
+    ...mesh.vertices.map((p) => dot("dot", p)),
   ];
 }

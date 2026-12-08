@@ -23,7 +23,7 @@
     },
     "sketches": {
       "heading": "Vom Einfachen zum Komplexen",
-      "intro": "Acht Algorithmen, ungefähr in der Reihenfolge, in der sie aufeinander aufbauen. Jedes Bild wird beim Bauen der Seite von den Bibliotheken berechnet, nicht gezeichnet.",
+      "intro": "Zwölf Algorithmen, ungefähr in der Reihenfolge, in der sie aufeinander aufbauen. Jedes Bild wird beim Bauen der Seite von den Bibliotheken berechnet, nicht gezeichnet.",
       "demo": "Demo",
       "items": {
         "crossings": {
@@ -34,9 +34,21 @@
           "title": "Bögen",
           "caption": "Kurven als Ketten von Bögen, jeder eine Sehne und eine Wölbung, damit Offsets und Schnitte exakt bleiben statt abgetastet."
         },
+        "boxIndex": {
+          "title": "Box-Index",
+          "caption": "Ein gepackter R-Baum über Boxen: welche eine Abfrage treffen, ohne jede Box zu testen. Der günstige erste Durchgang vor den exakten Tests."
+        },
         "containment": {
           "title": "Innen oder aussen",
           "caption": "Punkt im Polygon über die Windungszahl: die Frage, die jede Boolesche Operation und jede Triangulierung immer wieder stellt."
+        },
+        "closestPoints": {
+          "title": "Nächste Punkte",
+          "caption": "Die kürzeste Strecke zwischen zwei Formen. Regionen zählen ihr Inneres, also liegen sich berührende oder verschachtelte Formen null auseinander."
+        },
+        "relations": {
+          "title": "Relationen",
+          "caption": "Jedes Paar bekommt genau ein Etikett: disjunkt, berührt, überlappt, innen, enthält oder gleich. Überlappung plus Enthaltensein, nichts Neues."
         },
         "triangulation": {
           "title": "Constrained Delaunay",
@@ -45,6 +57,10 @@
         "booleans": {
           "title": "Boolesche Operationen",
           "caption": "Vereinigung und Differenz: alle Kanten gemeinsam triangulieren, dann die Regionen behalten, die die Windungszahl verlangt."
+        },
+        "cuts": {
+          "title": "Schnitte",
+          "caption": "Regionen, entlang einer Geraden oder entlang Kurven geteilt, Bögen bleiben exakt. Ein Schnitt zählt nur, wo er wirklich trennt."
         },
         "convexPieces": {
           "title": "Konvexe Teile",
@@ -70,8 +86,8 @@
           "body": "Orientierungs- und Inkreistests werden exakt berechnet, und eine explizite Toleranz wird überall mitgegeben, wo es eine braucht. Keine im Code versteckten magischen Zahlen."
         },
         {
-          "title": "Grundelemente",
-          "body": "Vektoren, Strecken, Bögen, Strahlen und Geraden. Unveränderliche Werte: Jede Methode gibt einen neuen zurück."
+          "title": "Grundelemente und Boxen",
+          "body": "Vektoren, Strecken, Bögen, Strahlen und Geraden, dazu Boxen und ein Index darüber. Unveränderliche Werte: Jede Methode gibt einen neuen zurück."
         },
         {
           "title": "Kurven und Regionen",
@@ -79,11 +95,11 @@
         },
         {
           "title": "Kernoperationen",
-          "body": "Schnitt, Enthaltensein, Überlappung und Constrained-Triangulierung: die Fragen, die alles darüber immer wieder stellt."
+          "body": "Schnitt, Enthaltensein, Überlappung, Abstand und Constrained-Triangulierung: die Fragen, die alles darüber immer wieder stellt. Abstand, Überlappung und Enthaltensein zerlegen Formen auf dieselbe Weise in Randstücke."
         },
         {
           "title": "Zusammengesetzte Operationen",
-          "body": "Boolesche Operationen sind Triangulierung plus Windungszahlen; die konvexe Zerlegung ist Triangulierung plus Verschmelzen; Minkowski-Summen sind Zerlegung, konvexe Summen und eine Vereinigung. Wird eine tiefere Schicht besser, wird alles darüber besser."
+          "body": "Relationen sind Überlappung plus Enthaltensein; Boolesche Operationen sind Triangulierung plus Windungszahlen; Schnitte verwenden die Schleifenverfolgung der Booleschen Operationen; die konvexe Zerlegung ist Triangulierung plus Verschmelzen; Minkowski-Summen sind Zerlegung, konvexe Summen und eine Vereinigung. Wird eine tiefere Schicht besser, wird alles darüber besser."
         },
         {
           "title": "Definitionen",
@@ -104,7 +120,7 @@
         },
         {
           "title": "Wenige Algorithmen, zusammengesetzt",
-          "body": "Boolesche Operationen, Zerlegung und Minkowski-Summen verwenden alle dieselbe Triangulierung. Weniger Codepfade, die stimmen müssen, und jede Korrektur wirkt nach oben."
+          "body": "Boolesche Operationen, Zerlegung und Minkowski-Summen verwenden dieselbe Triangulierung; Relationen sind Überlappung plus Enthaltensein; ein Box-Index sortiert die Kandidatenpaare für Abstand, Überlappung und Enthaltensein vor. Weniger Codepfade, die stimmen müssen, und jede Korrektur wirkt nach oben."
         },
         {
           "title": "Sehen, um zu vertrauen",

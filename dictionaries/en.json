@@ -23,7 +23,7 @@
     },
     "sketches": {
       "heading": "From simple to complex",
-      "intro": "Eight algorithms, roughly in the order they build on each other. Every picture is computed by the libraries when the site is built, not drawn.",
+      "intro": "Twelve algorithms, roughly in the order they build on each other. Every picture is computed by the libraries when the site is built, not drawn.",
       "demo": "Demo",
       "items": {
         "crossings": {
@@ -34,9 +34,21 @@
           "title": "Arcs",
           "caption": "Curves as chains of arcs, each a chord and a bulge, so offsets and intersections stay exact instead of sampled."
         },
+        "boxIndex": {
+          "title": "Box index",
+          "caption": "A packed R-tree over boxes: which ones meet a query, without testing every box. The cheap first pass before exact tests."
+        },
         "containment": {
           "title": "Inside or out",
           "caption": "Point in polygon by winding number: the question every boolean and every triangulation keeps asking."
+        },
+        "closestPoints": {
+          "title": "Closest points",
+          "caption": "The shortest segment between two shapes. Regions count their inside, so touching or nested shapes are zero apart."
+        },
+        "relations": {
+          "title": "Relations",
+          "caption": "Every pair gets exactly one tag: disjoint, touch, overlap, inside, contains or equal. Overlap plus containment, nothing new."
         },
         "triangulation": {
           "title": "Constrained Delaunay",
@@ -45,6 +57,10 @@
         "booleans": {
           "title": "Booleans",
           "caption": "Union and subtraction: triangulate all edges together, then keep the regions whose winding number says so."
+        },
+        "cuts": {
+          "title": "Cuts",
+          "caption": "Regions split along a line or along curves, arcs kept exact. A cut only counts where it actually separates."
         },
         "convexPieces": {
           "title": "Convex pieces",
@@ -70,8 +86,8 @@
           "body": "Orientation and in-circle tests computed exactly, and one explicit tolerance passed wherever one is needed. No magic numbers hidden in the code."
         },
         {
-          "title": "Primitives",
-          "body": "Vectors, segments, arcs, rays and lines. Immutable values: every method returns a new one."
+          "title": "Primitives and boxes",
+          "body": "Vectors, segments, arcs, rays and lines, plus boxes and an index over them. Immutable values: every method returns a new one."
         },
         {
           "title": "Curves and regions",
@@ -79,11 +95,11 @@
         },
         {
           "title": "Core operations",
-          "body": "Intersection, containment, overlap and constrained triangulation: the questions everything above keeps asking."
+          "body": "Intersection, containment, overlap, distance and constrained triangulation: the questions everything above keeps asking. Distance, overlap and containment share one way of breaking shapes into boundary pieces."
         },
         {
           "title": "Composed operations",
-          "body": "Booleans are triangulation plus winding numbers; convex decomposition is triangulation plus merging; Minkowski sums are decomposition, convex sums and a union. Improve a lower layer and everything above it improves."
+          "body": "Relations are overlap plus containment; booleans are triangulation plus winding numbers; cuts reuse the booleans' loop tracing; convex decomposition is triangulation plus merging; Minkowski sums are decomposition, convex sums and a union. Improve a lower layer and everything above it improves."
         },
         {
           "title": "Definitions",
@@ -104,7 +120,7 @@
         },
         {
           "title": "Few algorithms, composed",
-          "body": "Booleans, decomposition and Minkowski sums all reuse one triangulation. Fewer code paths to get right, and every fix travels upward."
+          "body": "Booleans, decomposition and Minkowski sums reuse one triangulation; relations are overlap plus containment; one box index culls the candidate pairs for distance, overlap and containment. Fewer code paths to get right, and every fix travels upward."
         },
         {
           "title": "See it to trust it",

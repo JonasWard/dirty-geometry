@@ -23,7 +23,7 @@
     },
     "sketches": {
       "heading": "Du simple au complexe",
-      "intro": "Huit algorithmes, à peu près dans l'ordre où ils s'appuient les uns sur les autres. Chaque image est calculée par les bibliothèques à la construction du site, pas dessinée.",
+      "intro": "Douze algorithmes, à peu près dans l'ordre où ils s'appuient les uns sur les autres. Chaque image est calculée par les bibliothèques à la construction du site, pas dessinée.",
       "demo": "Démo",
       "items": {
         "crossings": {
@@ -34,9 +34,21 @@
           "title": "Arcs",
           "caption": "Des courbes comme chaînes d'arcs, chacun une corde et une flèche, pour que décalages et intersections restent exacts au lieu d'échantillonnés."
         },
+        "boxIndex": {
+          "title": "Index de boîtes",
+          "caption": "Un R-tree compacté sur des boîtes : lesquelles touchent une requête, sans tester chaque boîte. Le premier tri bon marché avant les tests exacts."
+        },
         "containment": {
           "title": "Dedans ou dehors",
           "caption": "Point dans un polygone par l'indice d'enroulement : la question que chaque opération booléenne et chaque triangulation repose sans cesse."
+        },
+        "closestPoints": {
+          "title": "Points les plus proches",
+          "caption": "Le plus court segment entre deux formes. Les régions comptent leur intérieur, donc des formes qui se touchent ou s'emboîtent sont à distance nulle."
+        },
+        "relations": {
+          "title": "Relations",
+          "caption": "Chaque paire reçoit exactement une étiquette : disjointes, se touchent, se chevauchent, dedans, contient ou égales. Chevauchement plus inclusion, rien de nouveau."
         },
         "triangulation": {
           "title": "Delaunay contrainte",
@@ -45,6 +57,10 @@
         "booleans": {
           "title": "Opérations booléennes",
           "caption": "Union et soustraction : trianguler toutes les arêtes ensemble, puis garder les régions que l'indice d'enroulement désigne."
+        },
+        "cuts": {
+          "title": "Découpes",
+          "caption": "Des régions coupées le long d'une droite ou de courbes, les arcs restant exacts. Une découpe ne compte que là où elle sépare vraiment."
         },
         "convexPieces": {
           "title": "Pièces convexes",
@@ -70,8 +86,8 @@
           "body": "Tests d'orientation et de cercle circonscrit calculés exactement, et une tolérance explicite passée partout où il en faut une. Aucun nombre magique caché dans le code."
         },
         {
-          "title": "Primitives",
-          "body": "Vecteurs, segments, arcs, rayons et droites. Des valeurs immuables : chaque méthode en renvoie une nouvelle."
+          "title": "Primitives et boîtes",
+          "body": "Vecteurs, segments, arcs, rayons et droites, plus des boîtes et un index par-dessus. Des valeurs immuables : chaque méthode en renvoie une nouvelle."
         },
         {
           "title": "Courbes et régions",
@@ -79,11 +95,11 @@
         },
         {
           "title": "Opérations de base",
-          "body": "Intersection, inclusion, chevauchement et triangulation contrainte : les questions que tout ce qui est au-dessus repose sans cesse."
+          "body": "Intersection, inclusion, chevauchement, distance et triangulation contrainte : les questions que tout ce qui est au-dessus repose sans cesse. Distance, chevauchement et inclusion découpent les formes de la même façon en morceaux de bord."
         },
         {
           "title": "Opérations composées",
-          "body": "Les booléens sont une triangulation plus des indices d'enroulement ; la décomposition convexe est une triangulation plus des fusions ; les sommes de Minkowski sont une décomposition, des sommes convexes et une union. Améliorer une couche basse améliore tout ce qui est au-dessus."
+          "body": "Les relations sont chevauchement plus inclusion ; les booléens sont une triangulation plus des indices d'enroulement ; les découpes réutilisent le suivi de boucles des booléens ; la décomposition convexe est une triangulation plus des fusions ; les sommes de Minkowski sont une décomposition, des sommes convexes et une union. Améliorer une couche basse améliore tout ce qui est au-dessus."
         },
         {
           "title": "Définitions",
@@ -104,7 +120,7 @@
         },
         {
           "title": "Peu d'algorithmes, composés",
-          "body": "Booléens, décomposition et sommes de Minkowski réutilisent tous une même triangulation. Moins de chemins de code à fiabiliser, et chaque correction profite à tout ce qui est au-dessus."
+          "body": "Booléens, décomposition et sommes de Minkowski réutilisent une même triangulation ; les relations sont chevauchement plus inclusion ; un seul index de boîtes trie les paires candidates pour la distance, le chevauchement et l'inclusion. Moins de chemins de code à fiabiliser, et chaque correction profite à tout ce qui est au-dessus."
         },
         {
           "title": "Voir pour faire confiance",

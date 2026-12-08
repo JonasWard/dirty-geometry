@@ -23,7 +23,7 @@
     },
     "sketches": {
       "heading": "Dal semplice al complesso",
-      "intro": "Otto algoritmi, più o meno nell'ordine in cui si appoggiano l'uno sull'altro. Ogni immagine è calcolata dalle librerie quando il sito viene generato, non disegnata.",
+      "intro": "Dodici algoritmi, più o meno nell'ordine in cui si appoggiano l'uno sull'altro. Ogni immagine è calcolata dalle librerie quando il sito viene generato, non disegnata.",
       "demo": "Demo",
       "items": {
         "crossings": {
@@ -34,9 +34,21 @@
           "title": "Archi",
           "caption": "Curve come catene di archi, ognuno una corda e una freccia, così offset e intersezioni restano esatti invece che campionati."
         },
+        "boxIndex": {
+          "title": "Indice di box",
+          "caption": "Un R-tree compatto su box: quali incontrano una query, senza testare ogni box. Il primo passaggio economico prima dei test esatti."
+        },
         "containment": {
           "title": "Dentro o fuori",
           "caption": "Punto nel poligono tramite il numero di avvolgimento: la domanda che ogni operazione booleana e ogni triangolazione continua a porre."
+        },
+        "closestPoints": {
+          "title": "Punti più vicini",
+          "caption": "Il segmento più corto tra due forme. Le regioni contano il loro interno, quindi forme che si toccano o sono annidate distano zero."
+        },
+        "relations": {
+          "title": "Relazioni",
+          "caption": "Ogni coppia riceve esattamente un'etichetta: disgiunte, si toccano, si sovrappongono, dentro, contiene o uguali. Sovrapposizione più contenimento, niente di nuovo."
         },
         "triangulation": {
           "title": "Delaunay vincolata",
@@ -45,6 +57,10 @@
         "booleans": {
           "title": "Operazioni booleane",
           "caption": "Unione e sottrazione: triangolare tutti gli spigoli insieme, poi tenere le regioni indicate dal numero di avvolgimento."
+        },
+        "cuts": {
+          "title": "Tagli",
+          "caption": "Regioni divise lungo una retta o lungo curve, con gli archi esatti. Un taglio conta solo dove separa davvero."
         },
         "convexPieces": {
           "title": "Pezzi convessi",
@@ -70,8 +86,8 @@
           "body": "Test di orientamento e di cerchio circoscritto calcolati in modo esatto, e una tolleranza esplicita passata ovunque ne serva una. Nessun numero magico nascosto nel codice."
         },
         {
-          "title": "Primitive",
-          "body": "Vettori, segmenti, archi, raggi e rette. Valori immutabili: ogni metodo ne restituisce uno nuovo."
+          "title": "Primitive e box",
+          "body": "Vettori, segmenti, archi, raggi e rette, più box e un indice su di essi. Valori immutabili: ogni metodo ne restituisce uno nuovo."
         },
         {
           "title": "Curve e regioni",
@@ -79,11 +95,11 @@
         },
         {
           "title": "Operazioni di base",
-          "body": "Intersezione, contenimento, sovrapposizione e triangolazione vincolata: le domande che tutto ciò che sta sopra continua a porre."
+          "body": "Intersezione, contenimento, sovrapposizione, distanza e triangolazione vincolata: le domande che tutto ciò che sta sopra continua a porre. Distanza, sovrapposizione e contenimento scompongono le forme allo stesso modo in pezzi di bordo."
         },
         {
           "title": "Operazioni composte",
-          "body": "Le booleane sono triangolazione più numeri di avvolgimento; la scomposizione convessa è triangolazione più fusione; le somme di Minkowski sono scomposizione, somme convesse e un'unione. Migliora uno strato basso e migliora tutto ciò che sta sopra."
+          "body": "Le relazioni sono sovrapposizione più contenimento; le booleane sono triangolazione più numeri di avvolgimento; i tagli riusano il tracciamento dei loop delle booleane; la scomposizione convessa è triangolazione più fusione; le somme di Minkowski sono scomposizione, somme convesse e un'unione. Migliora uno strato basso e migliora tutto ciò che sta sopra."
         },
         {
           "title": "Definizioni",
@@ -104,7 +120,7 @@
         },
         {
           "title": "Pochi algoritmi, composti",
-          "body": "Booleane, scomposizione e somme di Minkowski riusano tutte la stessa triangolazione. Meno percorsi di codice da far funzionare, e ogni correzione si propaga verso l'alto."
+          "body": "Booleane, scomposizione e somme di Minkowski riusano la stessa triangolazione; le relazioni sono sovrapposizione più contenimento; un solo indice di box scarta le coppie candidate per distanza, sovrapposizione e contenimento. Meno percorsi di codice da far funzionare, e ogni correzione si propaga verso l'alto."
         },
         {
           "title": "Vedere per fidarsi",

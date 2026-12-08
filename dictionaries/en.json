@@ -5,7 +5,7 @@
   "pages": {
     "home": "Home",
     "about": "About",
-    "frame": "3D Frame",
+    "frame": "Notes",
     "lab": "Lab",
     "vec2": "vec2",
     "graph": "graph"
@@ -130,7 +130,7 @@
       ]
     },
     "entries": {
-      "heading": "Entries",
+      "heading": "Notes",
       "read": "Read",
       "frame": {
         "title": "a Frame in Space",

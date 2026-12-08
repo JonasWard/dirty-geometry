@@ -5,7 +5,7 @@
   "pages": {
     "home": "Accueil",
     "about": "À propos",
-    "frame": "Repère 3D",
+    "frame": "Notes",
     "lab": "Labo",
     "vec2": "vec2",
     "graph": "graph"
@@ -130,7 +130,7 @@
       ]
     },
     "entries": {
-      "heading": "Entrées",
+      "heading": "Notes",
       "read": "Lire",
       "frame": {
         "title": "un repère dans l'espace",

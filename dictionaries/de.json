@@ -5,7 +5,7 @@
   "pages": {
     "home": "Startseite",
     "about": "Über mich",
-    "frame": "3D-Rahmen",
+    "frame": "Notizen",
     "lab": "Labor",
     "vec2": "vec2",
     "graph": "graph"
@@ -130,7 +130,7 @@
       ]
     },
     "entries": {
-      "heading": "Einträge",
+      "heading": "Notizen",
       "read": "Lesen",
       "frame": {
         "title": "ein Rahmen im Raum",

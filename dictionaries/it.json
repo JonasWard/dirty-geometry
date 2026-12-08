@@ -5,7 +5,7 @@
   "pages": {
     "home": "Home",
     "about": "Chi sono",
-    "frame": "Riferimento 3D",
+    "frame": "Note",
     "lab": "Laboratorio",
     "vec2": "vec2",
     "graph": "graph"
@@ -130,7 +130,7 @@
       ]
     },
     "entries": {
-      "heading": "Voci",
+      "heading": "Note",
       "read": "Leggi",
       "frame": {
         "title": "un riferimento nello spazio",

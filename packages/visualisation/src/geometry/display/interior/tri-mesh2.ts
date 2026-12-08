@@ -1,4 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { colourFaces } from '@dirty-geometry/graph';
 import type { TriMesh2 } from '@dirty-geometry/vec2/geometry/regions/tri-mesh2';
 import type { GeometryDisplayContext } from '../context';
 import { CONTAINER_FILL_THREE_KIND, type BufferFillDisplay } from '../types';
@@ -18,5 +19,6 @@ export function createTriMesh2Fill(geometry: TriMesh2, ctx: GeometryDisplayConte
   return {
     threeKind: CONTAINER_FILL_THREE_KIND.TriMesh2,
     geometry: buffer,
+    faceColours: colourFaces(geometry.triangles),
   };
 }

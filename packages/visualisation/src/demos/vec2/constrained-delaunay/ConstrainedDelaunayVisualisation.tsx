@@ -12,6 +12,7 @@ import {
 } from '@dirty-geometry/vec2/examples/constrained-delaunay/scenarios';
 import { fitPointsToFrame, frameCorners, labelPosition, vec2ToTuple } from '../../../core/frame';
 import { ScenarioGridVisualisation } from '../../../core/ScenarioGridVisualisation';
+import { ContainerInteriorMesh } from '../../../geometry/components/ContainerInteriorMesh';
 
 const cdtScenarioRows = [cdtBasicScenarios, cdtShapeScenarios, cdtComplexScenarios] as const;
 
@@ -52,7 +53,10 @@ function CdtScenarioVisual({ scenario, offset }: { scenario: CdtScenario; offset
     <group>
       <Line points={frameCorners(offset)} color='#3a4150' lineWidth={1} />
 
-      {/* Triangulation first */}
+      {/* Triangles filled in four shades, so neighbours stand apart */}
+      <ContainerInteriorMesh container={mesh} fit={fit} offset={offset} color='#4da3ff' opacity={0.6} />
+
+      {/* Triangulation edges */}
       {triangleEdges.map(([u, v], index) => (
         <Line
           key={`edge-${index}`}

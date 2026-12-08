@@ -10,6 +10,10 @@ Graph structures on top of `@dirty-geometry/vec2`. The core imports only `Vec2`.
   - a half-edge structure built from an `NGonMesh` with `createFromNGon`;
   - faces are assumed counter-clockwise;
   - `rotateAroundOrigin` / `rotateAroundOriginCw` / `rotateAroundDestination` return `null` at a boundary.
+- **Face colouring:**
+  - `colourFaces(faces)` gives each face (a vertex-index loop) one of four colours, so faces sharing an edge differ;
+  - works on `NGonMesh.faces`, `TriMesh2.triangles` or any index loops; `colourHalfEdgeFaces` reads a `HalfEdgeGraph`;
+  - `colourGraph(adjacency, { colours })` is the underlying DSATUR search with backtracking, balanced across colours.
 
 ```ts
 import { UndirectedGraph2D, createFromNGon } from '@dirty-geometry/graph';

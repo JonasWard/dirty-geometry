@@ -2,7 +2,15 @@
  * The landing page sketches, computed with the libraries at build time. Each returns plain marks (point lists with a
  * role); `sketch.tsx` draws them. Nothing here is drawn by hand: change an algorithm and its sketch changes with it.
  */
-import { createFromNGon, NGonMesh, searchPath, twoCore, UndirectedGraph2D } from "@dirty-geometry/graph";
+import {
+  colourFaces,
+  colourHalfEdgeFaces,
+  createFromNGon,
+  NGonMesh,
+  searchPath,
+  twoCore,
+  UndirectedGraph2D,
+} from "@dirty-geometry/graph";
 import { recordPlate } from "@dirty-geometry/vec2/examples/definitions/plate";
 import { Interval2 } from "@dirty-geometry/vec2/bounds/interval2";
 import { Epsilon } from "@dirty-geometry/vec2/core/epsilon";
@@ -221,6 +229,23 @@ function triangulateInside(loops: readonly Polygon2[], steiner: readonly Vec2[])
     .filter((t) => Polygon2.isPointInside(loops as Polygon2[], centroid(t)));
 }
 
+/** The four face shades, in the order the four-colour helper hands out colours. */
+const faceRoles: readonly Role[] = ["fill", "tint", "deep", "pale"];
+
+/**
+ * A shade per face so that faces sharing an edge differ (graph's colourFaces). Faces are matched on exact corner
+ * coordinates, which holds for pieces cut from one triangulation.
+ */
+function faceShades(faces: readonly (readonly Vec2[])[]): Role[] {
+  const ids = new Map<string, number>();
+  const id = (p: Vec2) => {
+    const key = `${p.x},${p.y}`;
+    if (!ids.has(key)) ids.set(key, ids.size);
+    return ids.get(key)!;
+  };
+  return colourFaces(faces.map((face) => face.map(id))).map((c) => faceRoles[c]!);
+}
+
 /** 4. A shape with a hole, triangulated with its edges kept (ConstrainedDelaunay). */
 export function triangulation(): Marks {
   const outer = star(6, 1.9, 2.6, v(0, 0), 0.2);
@@ -228,8 +253,9 @@ export function triangulation(): Marks {
   const random = mulberry32(3);
   const steiner = Array.from({ length: 14 }, () => v(random() * 5 - 2.5, random() * 5 - 2.5));
   const triangles = triangulateInside([outer, hole], steiner);
+  const shades = faceShades(triangles);
   return [
-    ...triangles.map((t, i) => outline(i % 3 === 0 ? "fill" : "tint", t)),
+    ...triangles.map((t, i) => outline(shades[i]!, t)),
     ...triangles.map((t) => outline("ghost", t)),
     outline("ink", outer.vertices),
     outline("ink", hole.vertices),
@@ -257,9 +283,9 @@ export function booleans(): Marks {
 export function convexPieces(): Marks {
   const comb = loop(0, 0, 7, 0, 7, 4, 6, 4, 6, 1.4, 5, 1.4, 5, 3, 4, 3, 4, 1.4, 3, 1.4, 3, 4.2, 2, 4.2, 2, 1.4, 1, 1.4, 1, 3.4, 0, 3.4);
   const pieces = ConvexDecomposition2.decompose([comb]);
-  const roles: Role[] = ["fill", "tint", "deep"];
+  const shades = faceShades(pieces.map((p) => p.vertices));
   return [
-    ...pieces.map((p, i) => area(roles[i % roles.length]!, p)),
+    ...pieces.map((p, i) => area(shades[i]!, p)),
     ...pieces.map((p) => outline("ghost", p.vertices)),
     outline("ink", comb.vertices),
   ];
@@ -329,10 +355,10 @@ export function hero(): Marks {
   const rings = [0.25, 0.5, 0.75].map((r) =>
     (Minkowski2.sumDisc([logoShape], r).regions ?? []).map((region) => region.toPolygon(0.01)),
   );
-  const roles: Role[] = ["fill", "tint", "deep"];
+  const shades = faceShades(triangles);
   return [
     ...rings.flat().map((p) => outline("ghost", p.vertices)),
-    ...triangles.map((t, i) => outline(roles[i % 3]!, t)),
+    ...triangles.map((t, i) => outline(shades[i]!, t)),
     ...triangles.map((t) => outline("ghost", t)),
     outline("ink", logoShape.vertices),
     ...logoShape.vertices.map((p) => dot("hollow", p)),
@@ -436,8 +462,9 @@ export function stepOperations(): Marks {
   const result = Boolean2.subtract(union, [bite]).polygons;
   const inside = [v(1.9, 0.6), v(1.6, 1.8), v(0.5, 2.1), v(2.9, 2.6), v(2.2, 3), v(3.1, 1.7)];
   const triangles = triangulateInside(result, inside);
+  const shades = faceShades(triangles);
   return [
-    area("tint", ...result),
+    ...triangles.map((t, i) => outline(shades[i]!, t)),
     ...triangles.map((t) => outline("ghost", t)),
     ...result.map((p) => outline("ink", p.vertices)),
   ];
@@ -469,9 +496,9 @@ export function triMesh(): Marks {
     Polygon2.isPointInside([plate, hole], centroid(t.map((i) => cdt.vertices[i]!))),
   );
   const mesh = new TriMesh2(cdt.vertices, triangles);
-  const loops = mesh.boundaryLoopPolygons();
+  const shades = colourFaces(mesh.triangles).map((c) => faceRoles[c]!);
   return [
-    area("tint", ...loops),
+    ...mesh.triangles.map((t, i) => outline(shades[i]!, t.map((k) => mesh.vertices[k]!))),
     ...mesh.coveredEdges().map((e) => outline("ghost", [e.from, e.to], false)),
     ...mesh.nakedEdges().map((e) => outline("ink", [e.from, e.to], false)),
     ...mesh.vertices.map((p) => dot("dot", p)),
@@ -606,13 +633,13 @@ export function edgeSubsets(): Marks {
 export function halfEdges(): Marks {
   const vertices = [v(0, 0), v(2, 0), v(3.6, 0.6), v(0, 2), v(1.8, 2.2), v(3.4, 2.4), v(1, 3.8), v(3, 4)];
   const mesh = createFromNGon(new NGonMesh(vertices, [[0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 6], [4, 5, 7, 6]]));
-  const roles: Role[] = ["fill", "tint", "deep", "pale"];
+  const shades = colourHalfEdgeFaces(mesh).map((c) => faceRoles[c]!);
   return [
     ...mesh.faces.flatMap((face, i) => {
       const loopPoints = mesh.faceVertexIndices(face).map((k) => mesh.vertex(k));
       const c = centroid(loopPoints);
       const inset = loopPoints.map((p) => p.add(c.subtract(p).scale(0.12)));
-      return [outline(roles[i % roles.length]!, loopPoints), outline("accent", inset)];
+      return [outline(shades[i]!, loopPoints), outline("accent", inset)];
     }),
     ...mesh.vertices.map((p) => dot("dot", p)),
   ];

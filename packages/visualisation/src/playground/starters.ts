@@ -2,9 +2,9 @@
  * Starting definitions for the playground: the recorded plate, and examples written as code (each checked against
  * worked values in test/playground.test.ts).
  */
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
-import { fromV3 } from '@dirty-geometry/vec2/recording/migrate';
-import { recordPlate } from '@dirty-geometry/vec2/examples/definitions/plate';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
+import { fromV3 } from '@dirty-geometry/vec2-recording/migrate';
+import { recordPlate } from '@dirty-geometry/vec2-recording/examples/definitions/plate';
 import { parseDefinition } from './model/parse';
 
 const LINE = `

@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { NUMBER_TYPES } from '@dirty-geometry/vec2/schema/schema';
-import type { DenseDefinitionSchema } from '@dirty-geometry/vec2/schema/dense/definition';
+import { NUMBER_TYPES } from '@dirty-geometry/vec2-recording/schema/schema';
+import type { DenseDefinitionSchema } from '@dirty-geometry/vec2-recording/schema/dense/definition';
 import type { NumericPreset as CustomPreset } from 'densing';
-import type { ActivePresets, NumericOptions } from '@dirty-geometry/vec2/schema/dense/definition';
+import type { ActivePresets, NumericOptions } from '@dirty-geometry/vec2-recording/schema/dense/definition';
 import { presetBits } from './presets';
 
 const panel = 'rounded-md border border-dg-border bg-white/60 p-3 text-xs';

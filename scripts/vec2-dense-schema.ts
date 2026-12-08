@@ -25,8 +25,8 @@ import {
   LOG_OPS,
   TRIG_OPS,
 } from '../packages/fn/src/math';
-import { typeName, typeSystem, type Type } from '../packages/vec2/schema/typing';
-import { SKIP_MEMBERS } from '../packages/vec2/schema/policy';
+import { typeName, typeSystem, type Type } from '../packages/vec2-recording/schema/typing';
+import { SKIP_MEMBERS } from '../packages/vec2-recording/schema/policy';
 
 type Field = Record<string, any>;
 type Schema = {

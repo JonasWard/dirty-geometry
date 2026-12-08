@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
-import { evaluate } from '@dirty-geometry/vec2/recording/evaluate';
-import { checkDefinition } from '@dirty-geometry/vec2/schema/typing';
-import { arbitraryDefinition } from '../../vec2/test/recording/arbitrary';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
+import { evaluate } from '@dirty-geometry/vec2-recording/evaluate';
+import { checkDefinition } from '@dirty-geometry/vec2-recording/schema/typing';
+import { arbitraryDefinition } from '../../vec2-recording/test/recording/arbitrary';
 import { issuesByNode, nodeKey, outKey, toDefinition, toGraph } from '../src/playground/model/graph';
 import * as edits from '../src/playground/model/graph-edits';
 import { isDoubleTap, selectionActions } from '../src/playground/model/selection';

@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
-import { fromV3 } from '@dirty-geometry/vec2/recording/migrate';
-import type { DefinitionV3 } from '@dirty-geometry/vec2/recording/v3';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
+import { fromV3 } from '@dirty-geometry/vec2-recording/migrate';
+import type { DefinitionV3 } from '@dirty-geometry/vec2-recording/v3';
 import type { CodeSeed } from './CodeEditor';
 
 const textarea =

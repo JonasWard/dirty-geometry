@@ -4,8 +4,8 @@
  * the result onto today's operations. Loaded only when such a link is opened.
  */
 import * as d from 'densing';
-import type { ArgV3, DefinitionV3, NodeV3, SourceV3 } from '../../../src/recording/v3';
-import { DefinitionError, fail as raise } from '../../../src/recording/definition';
+import type { ArgV3, DefinitionV3, NodeV3, SourceV3 } from '../../../src/v3';
+import { DefinitionError, fail as raise } from '../../../src/definition';
 import type { ActivePresets, NumericOptions } from '../definition';
 import dense from './vec2.dense.json';
 import tables from './tables.json';

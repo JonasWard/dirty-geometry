@@ -14,7 +14,9 @@ export const repoRoot = path.resolve(import.meta.dir, '..');
 
 const packageSources: Record<string, string> = {
   '@dirty-geometry/vec2/examples/': path.join(repoRoot, 'packages/vec2/examples/'),
-  '@dirty-geometry/vec2/schema/': path.join(repoRoot, 'packages/vec2/schema/'),
+  '@dirty-geometry/vec2-recording/examples/': path.join(repoRoot, 'packages/vec2-recording/examples/'),
+  '@dirty-geometry/vec2-recording/schema/': path.join(repoRoot, 'packages/vec2-recording/schema/'),
+  '@dirty-geometry/vec2-recording/': path.join(repoRoot, 'packages/vec2-recording/src/'),
   '@dirty-geometry/vec2/': path.join(repoRoot, 'packages/vec2/src/'),
   '@dirty-geometry/graph/': path.join(repoRoot, 'packages/graph/src/'),
   '@dirty-geometry/visualisation/': path.join(repoRoot, 'packages/visualisation/src/'),

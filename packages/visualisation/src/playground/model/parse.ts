@@ -9,7 +9,7 @@
  * from the type of `a`, so cells are resolved in order.
  */
 import { CallError, fromCall, isCallName, type CallArg } from '@dirty-geometry/fn/calls';
-import type { Cell, Definition, Expr, Fn, Input } from '@dirty-geometry/vec2/recording/definition';
+import type { Cell, Definition, Expr, Fn, Input } from '@dirty-geometry/vec2-recording/definition';
 import {
   NUMBER_TYPES,
   isOptional,
@@ -17,7 +17,7 @@ import {
   operationById,
   type Slot,
   type Type,
-} from '@dirty-geometry/vec2/schema/schema';
+} from '@dirty-geometry/vec2-recording/schema/schema';
 import {
   isClass,
   members,
@@ -26,7 +26,7 @@ import {
   typer,
   widen,
   type FnType,
-} from '@dirty-geometry/vec2/schema/typing';
+} from '@dirty-geometry/vec2-recording/schema/typing';
 
 /** A problem in the code, with where it is (offsets into the text, and the 1-based line and column of `from`). */
 export class CodeError extends Error {

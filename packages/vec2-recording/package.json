@@ -1,0 +1,22 @@
+{
+  "name": "@dirty-geometry/vec2-recording",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Recorded vec2 definitions: recording, evaluation, the generated type schema and dense packing.",
+  "exports": {
+    "./examples/*": "./examples/*.ts",
+    "./schema/*.json": "./schema/*.json",
+    "./schema/*": "./schema/*.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@dirty-geometry/fn": "workspace:*",
+    "@dirty-geometry/vec2": "workspace:*",
+    "densing": "0.5.0"
+  }
+}

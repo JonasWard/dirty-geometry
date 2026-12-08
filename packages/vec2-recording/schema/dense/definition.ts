@@ -11,8 +11,8 @@
 import * as d from 'densing';
 import { isSharedForm } from '@dirty-geometry/fn/forms';
 import { isArcOp, isLogOp, isTrigOp, isUnary } from '@dirty-geometry/fn/math';
-import type { Cell, Definition, Expr, Fn, Input, SharedExpr } from '../../src/recording/definition';
-import { DefinitionError, fail as raise } from '../../src/recording/definition';
+import type { Cell, Definition, Expr, Fn, Input, SharedExpr } from '../../src/definition';
+import { DefinitionError, fail as raise } from '../../src/definition';
 import { NUMBER_TYPES, classJson, operationById, type Type } from '../schema';
 import { checkDefinition, members, parseTypeName, typeName, typer, widen, type FnType } from '../typing';
 import dense from '../vec2.dense.json';

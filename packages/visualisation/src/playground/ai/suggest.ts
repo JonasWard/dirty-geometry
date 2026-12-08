@@ -3,7 +3,7 @@
  * `Polygon2.fromCircle2` instead of computing a hexagon's corners with sin and cos. Ranked by a table of what
  * people ask for (hole → Boolean2.subtract), then by the request's words in operation names and docs.
  */
-import { operations, type Operation } from '@dirty-geometry/vec2/schema/schema';
+import { operations, type Operation } from '@dirty-geometry/vec2-recording/schema/schema';
 import { operationDocs } from './reference';
 
 /** Words of a request → the operations that do it. Keys are matched without a trailing s. */

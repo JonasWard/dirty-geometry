@@ -3,8 +3,8 @@
 import { Html, Line } from '@react-three/drei';
 import { useMemo } from 'react';
 import type { Vec2 } from '@dirty-geometry/vec2/core/vec2';
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
-import type { Evaluation } from '@dirty-geometry/vec2/recording/evaluate';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
+import type { Evaluation } from '@dirty-geometry/vec2-recording/evaluate';
 import { fitPointsToFrame, frameCorners, labelPosition } from '../core/frame';
 import { ScenarioGridVisualisation } from '../core/ScenarioGridVisualisation';
 import { GeometryRender } from '../geometry/components/GeometryRender';

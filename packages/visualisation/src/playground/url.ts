@@ -4,17 +4,17 @@
  * it never travels in the URL.
  */
 import { array, densing, enumArray, enumeration, int, object, optional, schema, undensing } from 'densing';
-import type { Definition, Input } from '@dirty-geometry/vec2/recording/definition';
-import { NUMBER_TYPES } from '@dirty-geometry/vec2/schema/schema';
+import type { Definition, Input } from '@dirty-geometry/vec2-recording/definition';
+import { NUMBER_TYPES } from '@dirty-geometry/vec2-recording/schema/schema';
 import {
   createDefinitionSchema,
   decodeDefinition,
   decodeInputValues,
   encodeDefinition,
   encodeInputValues,
-} from '@dirty-geometry/vec2/schema/dense/definition';
+} from '@dirty-geometry/vec2-recording/schema/dense/definition';
 import type { NumericPreset as CustomPreset } from 'densing';
-import type { ActivePresets, NumericOptions } from '@dirty-geometry/vec2/schema/dense/definition';
+import type { ActivePresets, NumericOptions } from '@dirty-geometry/vec2-recording/schema/dense/definition';
 import { choosePresets } from './presets';
 
 const NAME_CHARS = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_$-.@±'];

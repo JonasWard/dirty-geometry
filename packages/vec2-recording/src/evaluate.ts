@@ -3,8 +3,8 @@
  * the cells after it still run (those that use it fail with "depends on …"), so the playground can show what works.
  */
 import { isSharedForm, runForm } from '@dirty-geometry/fn/forms';
-import { isOptional, isRest, operationById } from '../../schema/schema';
-import { defaultRegistry } from '../io/default-registry';
+import { isOptional, isRest, operationById } from '../schema/schema';
+import { defaultRegistry } from '@dirty-geometry/vec2/io/default-registry';
 import type { Definition, Expr, Fn } from './definition';
 import { DefinitionError } from './definition';
 import { classTable, helperTable, mapValues } from './runtime';

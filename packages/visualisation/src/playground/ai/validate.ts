@@ -4,10 +4,10 @@
  * and it fits in the link. The first failing stage is reported with messages written to be sent back to the model.
  * (`validateCode` does the same for the Code tab's language: the eval suite's references are written in it.)
  */
-import type { Cell, Definition, Fn, Input } from '@dirty-geometry/vec2/recording/definition';
-import { evaluate, type Evaluation } from '@dirty-geometry/vec2/recording/evaluate';
-import { createDefinitionSchema } from '@dirty-geometry/vec2/schema/dense/definition';
-import { checkDefinition, nonNull, typeName, widen } from '@dirty-geometry/vec2/schema/typing';
+import type { Cell, Definition, Fn, Input } from '@dirty-geometry/vec2-recording/definition';
+import { evaluate, type Evaluation } from '@dirty-geometry/vec2-recording/evaluate';
+import { createDefinitionSchema } from '@dirty-geometry/vec2-recording/schema/dense/definition';
+import { checkDefinition, nonNull, typeName, widen } from '@dirty-geometry/vec2-recording/schema/typing';
 import { drawnItems } from '../draw';
 import { CodeError, parseDefinition } from '../model/parse';
 import { choosePresets } from '../presets';

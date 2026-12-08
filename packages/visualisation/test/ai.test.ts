@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { operationById, operations } from '@dirty-geometry/vec2/schema/schema';
+import { operationById, operations } from '@dirty-geometry/vec2-recording/schema/schema';
 import { extractJson } from '../src/playground/ai/extract';
 import { EXAMPLES } from '../src/playground/ai/examples';
 import { compactJson, JsonError, operationsUsed, parseLooseJson } from '../src/playground/ai/json';
 import { INTENTS, suggestOperations } from '../src/playground/ai/suggest';
 import { parseDefinitionJson } from '../src/playground/JsonEditor';
 import { parseDefinition } from '../src/playground/model/parse';
-import docs from '@dirty-geometry/vec2/schema/vec2.docs.json';
+import docs from '@dirty-geometry/vec2-recording/schema/vec2.docs.json';
 import { generate, type Progress } from '../src/playground/ai/generate';
 import { buildMessages, pickExamples, repairMessage } from '../src/playground/ai/prompt';
 import { ChatError, providerById, resolveModel, type Chat } from '../src/playground/ai/providers';

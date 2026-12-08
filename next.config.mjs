@@ -26,6 +26,7 @@ const nextConfig = {
   transpilePackages: [
     "@dirty-geometry/fn",
     "@dirty-geometry/vec2",
+    "@dirty-geometry/vec2-recording",
     "@dirty-geometry/graph",
     "@dirty-geometry/visualisation",
   ],

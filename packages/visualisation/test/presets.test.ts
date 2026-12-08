@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
-import { encodeDefinition } from '@dirty-geometry/vec2/schema/dense/definition';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
+import { encodeDefinition } from '@dirty-geometry/vec2-recording/schema/dense/definition';
 import { choosePresets, quantisationReport, rangeOf } from '../src/playground/presets';
 import { decodeAppState, encodeAppState } from '../src/playground/url';
 

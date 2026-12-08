@@ -1,5 +1,5 @@
 /** The class and helper tables recording and replay call, and how to tell which class a value is. */
-import { classes, helpers } from '../../schema/bindings';
+import { classes, helpers } from '../schema/bindings';
 
 export const classTable = classes as unknown as Record<string, any>;
 export const helperTable = helpers as unknown as Record<string, (...args: unknown[]) => unknown>;

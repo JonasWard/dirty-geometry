@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import type { Definition } from '../../src/recording/definition';
-import { evaluate } from '../../src/recording/evaluate';
+import type { Definition } from '../../src/definition';
+import { evaluate } from '../../src/evaluate';
 
 const def = (partial: Partial<Definition>): Definition => ({
   format: 'vec2-definition',

@@ -2,7 +2,7 @@
  * A prompt to a working definition: ask for JSON, check the reply with `validateJson`, and send what failed back for a fix
  * (full mode two fixes, light one). Nothing reaches the playground unless every check passes.
  */
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
 import { printDefinition } from '../model/print';
 import { extractJson } from './extract';
 import { buildMessages, repairMessage, type ChatMessage, type Mode } from './prompt';

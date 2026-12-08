@@ -1,5 +1,5 @@
 /** Short previews of node values for the builder rows. */
-import { classNameOf } from '@dirty-geometry/vec2/recording/runtime';
+import { classNameOf } from '@dirty-geometry/vec2-recording/runtime';
 
 export function describeValue(value: unknown): string {
   if (value === undefined) return '—';

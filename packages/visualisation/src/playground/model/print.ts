@@ -4,12 +4,12 @@
  */
 import { toCall } from '@dirty-geometry/fn/calls';
 import { isSharedForm } from '@dirty-geometry/fn/forms';
-import type { Definition, Expr, Fn } from '@dirty-geometry/vec2/recording/definition';
-import { walk } from '@dirty-geometry/vec2/recording/expr';
-import { isRest, NUMBER_TYPES, operationById } from '@dirty-geometry/vec2/schema/schema';
-import { callsItself, checkDefinition, members, typeName, typer } from '@dirty-geometry/vec2/schema/typing';
+import type { Definition, Expr, Fn } from '@dirty-geometry/vec2-recording/definition';
+import { walk } from '@dirty-geometry/vec2-recording/expr';
+import { isRest, NUMBER_TYPES, operationById } from '@dirty-geometry/vec2-recording/schema/schema';
+import { callsItself, checkDefinition, members, typeName, typer } from '@dirty-geometry/vec2-recording/schema/typing';
 
-export const BINDINGS = '@dirty-geometry/vec2/schema/bindings';
+export const BINDINGS = '@dirty-geometry/vec2-recording/schema/bindings';
 /** The shared forms other than the operators print as calls on this module (`lib.max(a, b)`). */
 export const LIB = '@dirty-geometry/fn/lib';
 const WIDTH = 100;

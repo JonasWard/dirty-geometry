@@ -7,8 +7,8 @@
  * second time makes it a cell, and a cell the viewer added (its name still automatic) that ends up feeding exactly one
  * port goes back inside that port: the rule the migration from version 3 uses, applied when a wire is drawn.
  */
-import type { Cell, Definition, Expr, Fn } from '@dirty-geometry/vec2/recording/definition';
-import { mapExpr, setAt, walk, type ExprPath } from '@dirty-geometry/vec2/recording/expr';
+import type { Cell, Definition, Expr, Fn } from '@dirty-geometry/vec2-recording/definition';
+import { mapExpr, setAt, walk, type ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import {
   assignable,
   checkDefinition,
@@ -17,8 +17,8 @@ import {
   typeName,
   typer,
   type Analysis,
-} from '@dirty-geometry/vec2/schema/typing';
-import type { Type } from '@dirty-geometry/vec2/schema/schema';
+} from '@dirty-geometry/vec2-recording/schema/typing';
+import type { Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { defaultLiteral } from '../defaults';
 import { canvasOf, isInline, nodeKey, toGraph, type Graph, type GraphNode, type Owner, type Port } from './graph';
 import { remapLayout, type Layout, type Point } from './layout';

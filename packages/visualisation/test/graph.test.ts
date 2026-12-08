@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { createRecorder } from '@dirty-geometry/vec2/recording/recorder';
-import { recordPlate } from '@dirty-geometry/vec2/examples/definitions/plate';
+import { createRecorder } from '@dirty-geometry/vec2-recording/recorder';
+import { recordPlate } from '@dirty-geometry/vec2-recording/examples/definitions/plate';
 import { definitionGraph } from '../src/demos/vec2/definitions/graph';
 
 test('definitionGraph layers nodes by their longest input chain and keeps edge roles', () => {

@@ -6,14 +6,14 @@
 import { createContext, useContext, useMemo, useRef } from 'react';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
-import { evaluate, type Evaluation } from '@dirty-geometry/vec2/recording/evaluate';
-import { checkDefinition, type Analysis } from '@dirty-geometry/vec2/schema/typing';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
+import { evaluate, type Evaluation } from '@dirty-geometry/vec2-recording/evaluate';
+import { checkDefinition, type Analysis } from '@dirty-geometry/vec2-recording/schema/typing';
 import {
   createDefinitionSchema,
   type ActivePresets,
   type NumericOptions,
-} from '@dirty-geometry/vec2/schema/dense/definition';
+} from '@dirty-geometry/vec2-recording/schema/dense/definition';
 import { choosePresets, quantisationReport } from './presets';
 import { DEFAULT_FAVOURITES } from './operations';
 import { encodeAppState } from './url';

@@ -1,6 +1,13 @@
 /** The literal forms an operand type admits, and the literal a new operand starts with. */
-import type { Expr } from '@dirty-geometry/vec2/recording/definition';
-import { classJson, isKind, NUMBER_TYPES, resolve, type Slot, type Type } from '@dirty-geometry/vec2/schema/schema';
+import type { Expr } from '@dirty-geometry/vec2-recording/definition';
+import {
+  classJson,
+  isKind,
+  NUMBER_TYPES,
+  resolve,
+  type Slot,
+  type Type,
+} from '@dirty-geometry/vec2-recording/schema/schema';
 
 /** What literal forms a type admits, merged over unions; `number` is the number type (`Coordinate`, `Radians`, …). */
 export type LiteralShape = {

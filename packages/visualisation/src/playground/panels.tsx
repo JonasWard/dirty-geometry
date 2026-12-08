@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useMemo, useState, type DragEvent, type ReactNode } from 'react';
-import type { Definition, Fn, Input } from '@dirty-geometry/vec2/recording/definition';
-import type { Evaluation } from '@dirty-geometry/vec2/recording/evaluate';
-import { NUMBER_TYPES, type Type } from '@dirty-geometry/vec2/schema/schema';
+import type { Definition, Fn, Input } from '@dirty-geometry/vec2-recording/definition';
+import type { Evaluation } from '@dirty-geometry/vec2-recording/evaluate';
+import { NUMBER_TYPES, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import {
   inputTypes,
   parseTypeName,
@@ -11,7 +11,7 @@ import {
   VALUE_CLASSES,
   widen,
   type Analysis,
-} from '@dirty-geometry/vec2/schema/typing';
+} from '@dirty-geometry/vec2-recording/schema/typing';
 import { describeValue } from './describe';
 import { pathKey, type Editing } from './editor/context';
 import { Operand } from './editor/ExpressionView';

@@ -7,9 +7,9 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ARC_OPS, ARITHMETIC_BINARY_OPS, ARITHMETIC_UNARY_OPS, LOG_OPS, TRIG_OPS } from '@dirty-geometry/fn/math';
-import type { Definition, Expr } from '@dirty-geometry/vec2/recording/definition';
-import { isOptional, isRest, operations, slotType } from '@dirty-geometry/vec2/schema/schema';
-import { roleOf } from '@dirty-geometry/vec2/schema/typing';
+import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
+import { isOptional, isRest, operations, slotType } from '@dirty-geometry/vec2-recording/schema/schema';
+import { roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
 import { defaultLiteral } from '../defaults';
 import { CALLBACK_OPS, type CallbackOp } from '../model/graph-edits';
 import { formChoices } from '../model/ops';

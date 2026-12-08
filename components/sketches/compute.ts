@@ -5,15 +5,21 @@
 import { searchPath, UndirectedGraph2D } from "@dirty-geometry/graph";
 import { mulberry32 } from "@dirty-geometry/vec2/examples/random";
 import { Vec2 } from "@dirty-geometry/vec2/core/vec2";
+import { Aabb2 } from "@dirty-geometry/vec2/bounds/aabb2";
 import { ArcPolyline2 } from "@dirty-geometry/vec2/geometry/curves/arc-polyline2";
+import { Polyline2 } from "@dirty-geometry/vec2/geometry/curves/polyline2";
 import { Line2 } from "@dirty-geometry/vec2/geometry/primitives/line2";
 import { Polygon2 } from "@dirty-geometry/vec2/geometry/regions/polygon2";
 import { Boolean2 } from "@dirty-geometry/vec2/operations/boolean2";
 import { ConstrainedDelaunay } from "@dirty-geometry/vec2/operations/constrained-delaunay";
 import { Contains2 } from "@dirty-geometry/vec2/operations/contains2";
+import { Cut2 } from "@dirty-geometry/vec2/operations/cut2";
+import { Distance2 } from "@dirty-geometry/vec2/operations/distance2";
 import { ConvexDecomposition2 } from "@dirty-geometry/vec2/operations/convex-decomposition2";
 import { Intersection2 } from "@dirty-geometry/vec2/operations/intersection2";
 import { Minkowski2 } from "@dirty-geometry/vec2/operations/minkowski2";
+import { Relation2, type Relation2Kind } from "@dirty-geometry/vec2/operations/relation2";
+import { BoxIndex } from "@dirty-geometry/vec2/spatial/box-index";
 
 /** How a mark is drawn: `ink` outlines, `fill`/`tint`/`deep` areas, `accent` highlights, `ghost` construction lines. */
 export type Role = "ink" | "fill" | "tint" | "deep" | "accent" | "ghost" | "dot" | "hollow";
@@ -101,6 +107,95 @@ export function containment(): Marks {
     }
   }
   return marks;
+}
+
+/** Box index: random boxes, the ones meeting a query box filled (BoxIndex.overlapping). */
+export function boxIndex(): Marks {
+  const random = mulberry32(17);
+  const boxes = Array.from({ length: 40 }, () => {
+    const min = v(random() * 6, random() * 6);
+    return Aabb2.fromMinMax(min, min.add(v(0.3 + random() * 1.1, 0.3 + random() * 1.1)));
+  });
+  const query = Aabb2.fromMinMax(v(1.8, 1.6), v(4.6, 4.2));
+  const hits = new Set(BoxIndex.build(boxes).overlapping(query));
+  return [
+    ...boxes.map((box, i) => outline(hits.has(i) ? "tint" : "ghost", box.corners())),
+    ...boxes.filter((_, i) => hits.has(i)).map((box) => outline("ghost", box.corners())),
+    outline("accent", query.corners()),
+  ];
+}
+
+/** Closest points: one shape and the shortest segment to each of its neighbours (Distance2.closest). */
+export function closestPoints(): Marks {
+  const centre = star(5, 0.9, 1.8, v(0, 0), 0.4);
+  const others = [
+    circle(v(3.6, 1.4), 0.7, 40),
+    loop(2.2, -3.4, 4, -2.6, 3, -1.6),
+    circle(v(-3.2, -2.4), 0.9, 40),
+    loop(-3.8, 1.6, -2.4, 1.2, -2.6, 3.4),
+    loop(0.6, 3, 2.4, 3.6, 0.4, 4.2),
+  ];
+  const segments = others.map((o) => Distance2.closest(centre, o));
+  return [
+    area("tint", centre),
+    outline("ink", centre.vertices),
+    ...others.map((o) => area("fill", o)),
+    ...others.map((o) => outline("ink", o.vertices)),
+    ...segments.map((d) => outline("accent", [d.a, d.b], false)),
+    ...segments.flatMap((d) => [dot("dot", d.a), dot("dot", d.b)]),
+  ];
+}
+
+const relationRole: Record<Relation2Kind, Role> = {
+  disjoint: "ghost",
+  touch: "accent",
+  overlap: "tint",
+  inside: "fill",
+  contains: "fill",
+  equal: "deep",
+};
+
+/** Relations: discs against one square, each drawn by its tag (Relation2.relate). */
+export function relations(): Marks {
+  const square = loop(0, 0, 4, 0, 4, 4, 0, 4);
+  const discs = [
+    circle(v(1.2, 1.2), 0.7, 40), // inside
+    circle(v(4, 3), 0.8, 40), // overlap
+    circle(v(5, 1), 1, 40), // touch
+    circle(v(2, 5.2), 0.6, 40), // disjoint
+    circle(v(-1.4, 2.6), 0.7, 40), // disjoint
+    circle(v(2.7, 2.2), 0.6, 40), // inside
+    circle(v(0, 4), 0.6, 40), // overlap
+  ];
+  return [
+    outline("ink", square.vertices),
+    ...discs.map((d) => {
+      const role = relationRole[Relation2.relate(d, square)];
+      return role === "ghost" || role === "accent" ? outline(role, d.vertices) : area(role, d);
+    }),
+    ...discs.map((d) => outline("ghost", d.vertices)),
+  ];
+}
+
+/** Cuts: a holed plate cut along two curves into pieces (Cut2.byCurves). */
+export function cuts(): Marks {
+  const plate = loop(0, 0, 6, 0, 6, 4, 0, 4);
+  const hole = circle(v(3, 2), 0.8, 32).vertices.slice().reverse();
+  const curves = [
+    new ArcPolyline2([v(-0.5, 1.2), v(2, 2), v(4, 0.6), v(6.5, 1.6)], [0.4, -0.5, 0.3]),
+    new Polyline2([v(4.6, -0.5), v(3.6, 2.4), v(4.4, 4.5)]),
+  ];
+  const pieces = Cut2.byCurves([plate, new Polygon2(hole)], curves);
+  const roles: Role[] = ["fill", "tint", "deep"];
+  return [
+    ...pieces.map((piece, i) => {
+      const loops = piece.regions?.length ? piece.regions.map((r) => r.toPolygon(0.01)) : piece.polygons;
+      return area(roles[i % roles.length]!, ...loops);
+    }),
+    outline("ink", plate.vertices),
+    outline("ink", hole),
+    ...curves.map((c) => outline("accent", (c instanceof ArcPolyline2 ? c.toPolyline(0.01) : c).vertices, false)),
+  ];
 }
 
 /** Triangles of a constrained Delaunay mesh whose centre lies inside `loops`. */

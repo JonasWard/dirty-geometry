@@ -15,10 +15,10 @@ Folders are layered. A module may only import from its own layer or a lower one,
 | ----- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0     | `core/epsilon`, `hash/`, `analysis/` | tolerances, spatial hashing, clustering                                                                                                                                                                                                                       |
 | 1     | `core/`, `bounds/interval2`          | `Vec2`, `Angle`, `Mat3`, `Frame2`, exact predicates, intervals                                                                                                                                                                                                |
-| 2     | `bounds/aabb2`, `spatial/`           | boxes, vertex dedup                                                                                                                                                                                                                                           |
+| 2     | `bounds/aabb2`, `spatial/`           | boxes, vertex dedup, box index                                                                                                                                                                                                                                |
 | 3     | `geometry/`                          | primitives (`Line2`, `Arc2`, `Ray2`, `InfiniteLine2`, `Hesse2`), curves (`Polyline2`, `ArcPolyline2`), regions (`Polygon2`, `ArcPolygon2`, `Circle2`, `TriMesh2`), type tags and guards in `geometry/kinds`                                                   |
 | 4     | `grid/`                              | `Grid2`, axes, cells and grid regions                                                                                                                                                                                                                         |
-| 5     | `operations/`                        | static-only classes: `Boolean2` (also on arcs, exact or approximate), `Contains2`, `Overlap2`, `Intersection2`, `DouglasPeucker`, `ConstrainedDelaunay`, `RectilinearGrid2`, `ConvexDecomposition2`, `Minkowski2`; their plumbing (CDT core, constraint edges, grid paths, convex pieces) in `operations/helpers/` |
+| 5     | `operations/`                        | static-only classes: `Boolean2` (also on arcs, exact or approximate), `Contains2`, `Overlap2`, `Intersection2`, `DouglasPeucker`, `ConstrainedDelaunay`, `RectilinearGrid2`, `ConvexDecomposition2`, `Minkowski2`, `Distance2`, `Relation2`, `Cut2`; their plumbing (CDT core, constraint edges, grid paths, convex pieces, boundary pieces, arc arrangements and cutting) in `operations/helpers/` |
 | 6     | `io/`                                | JSON codecs                                                                                                                                                                                                                                                   |
 | 7     | `recording/`                         | definitions: cells of expressions, their evaluation, recording calls by reflection, migration from version 3 (reads only the generated schema; nothing else imports it)                                                                                       |
 
@@ -31,7 +31,7 @@ Folders are layered. A module may only import from its own layer or a lower one,
 - **Number types.** Parameters and JSON fields that store a number say what it is, with a type from `core/numbers.ts`: `Coordinate`, `Length` (non-negative), `Radians`, `Parameter` (0 to 1 along a curve), `Integer`, `Index` (non-negative) or `Tolerance`. They are plain `number`s; the schema generator reads the names, and dense packing uses their ranges.
 - **Dispatch uses the `type` tag.** Every geometry class has `static type` and a matching `get type()`, so `switch (g.type)` narrows `Geometry2`. The guards are in `geometry/kinds`.
 - **Tolerances:**
-  - `Epsilon` is a length (default `1e-6`). `preferIn` and `preferOut` decide which way boundary cases fall.
+  - `Epsilon` is a length (default `1e-6`). `preferIn` and `preferOut` decide which way boundary cases fall (for `Overlap2` on bounded shapes, `preferOut` means the interiors meet).
   - Parameter tolerances are `Epsilon.parameter(length)`.
   - Orientation and in-circle tests are exact (`core/predicates`).
 - **Angle precision is in degrees**, for both hashing and `equals`.
@@ -62,6 +62,25 @@ Folders are layered. A module may only import from its own layer or a lower one,
 - `convexSumDisc(polygon, radius)` and `sumDisc(shape, radius)`: the rounded offset, with exact arcs in `regions`. A non-convex shape is united with a capsule around every edge.
 - `sum(a, b)`: any shapes. Each is split into convex pieces (loops that are already convex are used as they are, otherwise `ConvexDecomposition2.decompose`, below), the pieces are summed pairwise and united. That is |pieces of a| · |pieces of b| sums; past `maxPieces` (default 20 000) it throws.
 - `sumNegated(a, b)` is `a ⊕ (−b)`, the offsets at which `b` meets `a`. `erode(a, b)` is `a ⊖ b`, the points `x` where `x + b` fits in `a`, built from the complement of `a` in a box.
+
+## Box index
+
+`BoxIndex.build(boxes)` (`spatial/box-index`) is a static packed R-tree: built once, never edited. Queries return indices into the caller's array, ascending, and leave the exact shape tests to the caller: `overlapping(box)` (the boxes that meet it), `containing(point)` (the boxes that contain the point) and `pairs()` (every `[i, j]`, `i < j`, whose boxes meet). Slack follows `Overlap2`'s box rule: with `preferIn` touching counts, with `preferOut` the boxes must overlap. Boxes with an infinite extent (a ray's, a line's, `Aabb2.infinite()`) cannot be sorted by their centre, so they are kept in a side list and tested on every query. It has no `type` tag and no `toJson` and is not recordable (`SKIP_CLASSES` in `schema/policy.ts`): the one deliberate exception to "`toJson()` on every type".
+
+## Distance
+
+`Distance2.closest(a, b)` returns `{ distance, a, b }`: the shortest distance and the closest point on each shape (`a` on the first, `b` on the second). Regions count their interior, so shapes that touch, cross or nest are 0 apart, with a common point. `Ray2`, `InfiniteLine2`, `Hesse2` and infinite `Aabb2` throw. Segments within `Epsilon` count as meeting, so gaps of at most `Epsilon` may report 0.
+
+## Relations
+
+`Relation2.relate(a, b)` gives one tag per pair of bounded shapes, read from `a` to `b`: `disjoint` (no common point, `!Overlap2.overlaps(a, b)`), `touch` (common points, but the interiors do not meet), `overlap` (the interiors meet and neither covers the other), `inside` (`a` is covered by `b`, which is `Contains2.contains(b, a)`), `contains` (the reverse) or `equal` (each covers the other). The `contains` tag is strict, while `Contains2.contains` means covers. In flatten-js terms, intersect is "not `disjoint`", flatten's inside is `inside` or `equal`, and covered / cover is `Contains2.contains`. Interiors are a region's inside, a curve without its two ends (a closed polyline's first and last vertex too, so it is boundary there) and a point itself; `Overlap2.overlaps(a, b, Epsilon.preferOut)` on bounded shapes is exactly "the interiors meet". Shapes within `Epsilon` (1e-6) count as meeting, so near-contact, a gap or an overlap that thin, reads as `touch`. `Ray2`, `InfiniteLine2`, `Hesse2` and infinite `Aabb2` throw.
+
+## Cutting
+
+`Cut2` splits regions (loops as for `Boolean2`) into pieces; pieces are `Boolean2Result`s, with exact arcs in `regions` when any input has an arc. Values are immutable, so editing a region means building new loop lists from the pieces.
+
+- `byLine(subject, line)` returns `{ left, right }`: `left` is where `line.signedDistance` is positive (left of `line.direction`), `right` where it is negative. Either side may have several loops, or none when the line misses.
+- `byCurves(subject, curves)` cuts along `Polyline2`s and `ArcPolyline2`s and returns one result per piece (an outer loop with its holes). A cut through a hole opens it into the outline. Cuts that separate nothing are ignored: dangling ends, cuts wholly inside, cuts along the outline and slits (to a hole, say).
 
 ## Convex decomposition
 

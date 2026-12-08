@@ -180,19 +180,19 @@ const tangentCircle = new Circle2(new Vec2(11, 5), 1);
 
 const meshOnEdge = new TriMesh2([new Vec2(10, 5), new Vec2(12, 5), new Vec2(11, 8)], [[0, 1, 2]]);
 
-/** Zero-measure contact: overlap with preferIn, disjoint with preferOut. */
+/** Contact without the interiors meeting: overlap with preferIn, disjoint with preferOut. */
 export const overlap2TouchingScenarios: Overlap2Scenario[] = [
   {
-    name: 'Point on segment (preferIn)',
+    name: 'Point on segment end (preferIn)',
     section: 'touching',
-    a: new Vec2(1, 0),
+    a: new Vec2(2, 0),
     b: new Line2(new Vec2(0, 0), new Vec2(2, 0)),
     slack: Epsilon.preferIn,
   },
   {
-    name: 'Point on segment (preferOut)',
+    name: 'Point on segment end (preferOut)',
     section: 'touching',
-    a: new Vec2(1, 0),
+    a: new Vec2(2, 0),
     b: new Line2(new Vec2(0, 0), new Vec2(2, 0)),
     slack: Epsilon.preferOut,
   },

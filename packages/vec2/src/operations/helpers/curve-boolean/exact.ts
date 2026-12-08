@@ -25,22 +25,25 @@ export function exactCurveBoolean(
   const kept: ArrangementEdge[] = [];
 
   for (const edge of edges) {
-    // Probe either side of the piece's middle on its source curve, which the piece follows within tolerance.
-    const { source } = edge;
-    const t = (edge.t0 + edge.t1) / 2;
-    const middle = source.evaluate(t);
-    const normal = source.type === 'Arc2' ? source.normal(t) : source.direction().unit().perpendicular();
-    // Crossings are split and snapped at `tolerance`, so other boundaries are much further away than this.
-    const reach = Math.min(
-      tolerance / 64,
-      (source.length() * (edge.t1 - edge.t0)) / 4,
-      source.type === 'Arc2' ? source.radius() / 4 : Infinity,
-    );
-    const left = inside(middle.add(normal.scale(reach)));
-    const right = inside(middle.subtract(normal.scale(reach)));
+    const [left, right] = sideProbes(edge, tolerance).map(inside);
     if (left === right) continue;
     kept.push(left ? edge : { ...edge, from: edge.to, to: edge.from, sagitta: -edge.sagitta });
   }
 
-  return traceLoops(vertices, kept, slack);
+  return traceLoops(vertices, kept, slack).map(({ region }) => region);
+}
+
+/** @internal Points just left and right of the middle of `edge`, on its source curve (which it follows within tolerance). */
+export function sideProbes(edge: ArrangementEdge, tolerance: number): [Vec2, Vec2] {
+  const { source } = edge;
+  const t = (edge.t0 + edge.t1) / 2;
+  const middle = source.evaluate(t);
+  const normal = source.type === 'Arc2' ? source.normal(t) : source.direction().unit().perpendicular();
+  // Crossings are split and snapped at `tolerance`, so other boundaries are much further away than this.
+  const reach = Math.min(
+    tolerance / 64,
+    (source.length() * (edge.t1 - edge.t0)) / 4,
+    source.type === 'Arc2' ? source.radius() / 4 : Infinity,
+  );
+  return [middle.add(normal.scale(reach)), middle.subtract(normal.scale(reach))];
 }

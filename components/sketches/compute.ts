@@ -8,7 +8,12 @@ import { Vec2 } from "@dirty-geometry/vec2/core/vec2";
 import { Aabb2 } from "@dirty-geometry/vec2/bounds/aabb2";
 import { ArcPolyline2 } from "@dirty-geometry/vec2/geometry/curves/arc-polyline2";
 import { Polyline2 } from "@dirty-geometry/vec2/geometry/curves/polyline2";
+import { Arc2 } from "@dirty-geometry/vec2/geometry/primitives/arc2";
+import { InfiniteLine2 } from "@dirty-geometry/vec2/geometry/primitives/infinite-line2";
 import { Line2 } from "@dirty-geometry/vec2/geometry/primitives/line2";
+import { Ray2 } from "@dirty-geometry/vec2/geometry/primitives/ray2";
+import { ArcPolygon2 } from "@dirty-geometry/vec2/geometry/regions/arc-polygon2";
+import { Circle2 } from "@dirty-geometry/vec2/geometry/regions/circle2";
 import { Polygon2 } from "@dirty-geometry/vec2/geometry/regions/polygon2";
 import { Boolean2 } from "@dirty-geometry/vec2/operations/boolean2";
 import { ConstrainedDelaunay } from "@dirty-geometry/vec2/operations/constrained-delaunay";
@@ -317,5 +322,109 @@ export function hero(): Marks {
     ...triangles.map((t) => outline("ghost", t)),
     outline("ink", logoShape.vertices),
     ...logoShape.vertices.map((p) => dot("hollow", p)),
+  ];
+}
+
+/* Overview steps: one small sketch per step, from a single vector up to an operation. */
+
+/** Vec2: two vectors and their sum. */
+export function stepVec2(): Marks {
+  const o = v(0, 0);
+  const a = v(3, 1);
+  const b = v(1, 2.4);
+  const sum = a.add(b);
+  return [
+    outline("ghost", [a, sum, b], false),
+    outline("ink", [o, a], false),
+    outline("ink", [o, b], false),
+    outline("accent", [o, sum], false),
+    ...[o, a, b, sum].map((p) => dot("dot", p)),
+  ];
+}
+
+/** Line-like types: a segment, a ray and an infinite line, and where they meet (Intersection2.lines). */
+export function stepLines(): Marks {
+  const segment = new Line2(v(0.2, 0.4), v(3.6, 2.6));
+  const ray = new Ray2(v(0.6, 3.2), v(1, -0.7).unit());
+  const line = new InfiniteLine2(v(2.6, 0), v(-0.35, 1).unit());
+  const meets = [
+    Intersection2.lines(segment, ray),
+    Intersection2.lines(segment, line),
+    Intersection2.lines(ray, line),
+  ].filter((m): m is Vec2 => m instanceof Vec2);
+  return [
+    outline("ghost", [line.evaluate(-0.4), line.evaluate(3.6)], false),
+    outline("accent", [ray.start, ray.evaluate(3.8)], false),
+    outline("ink", [segment.from, segment.to], false),
+    dot("hollow", ray.start),
+    dot("hollow", segment.from),
+    dot("hollow", segment.to),
+    ...meets.map((m) => dot("dot", m)),
+  ];
+}
+
+/** Circles and arcs: a circle, and an arc through three points with its centre (Arc2.fromThreePoints). */
+export function stepArcs(): Marks {
+  const disc = new Circle2(v(0.9, 0.9), 0.8);
+  const points = [v(1.4, 3.2), v(2.9, 3.4), v(3.8, 1.6)] as const;
+  const arc = Arc2.fromThreePoints(...points);
+  return [
+    outline("ghost", [arc.centre(), points[0]], false),
+    outline("ghost", [arc.centre(), points[2]], false),
+    area("tint", Polygon2.fromCircle2(disc, 64)),
+    outline("ink", Polygon2.fromCircle2(disc, 64).vertices),
+    outline("ink", arc.toPolyline(0.005), false),
+    ...points.map((p) => dot("hollow", p)),
+    dot("dot", arc.centre()),
+    dot("dot", disc.center),
+  ];
+}
+
+/** Clusters: segments and arcs chained into an open curve and a closed region (ArcPolyline2, ArcPolygon2). */
+export function stepClusters(): Marks {
+  const vertices = [v(0, 0), v(3, 0), v(3.6, 1.8), v(1.8, 3), v(0, 2)];
+  const region = new ArcPolygon2(vertices, [0, -0.5, 0.4, 0, 0.3]);
+  const curveVertices = [v(-0.2, 3.6), v(1, 4.2), v(2.4, 3.8), v(3.8, 4.4)];
+  const curve = new ArcPolyline2(curveVertices, [0.3, 0, -0.3]);
+  return [
+    area("tint", region.toPolygon(0.005)),
+    outline("ink", region.toPolygon(0.005).vertices),
+    outline("accent", curve.toPolyline(0.005).vertices, false),
+    ...[...vertices, ...curveVertices].map((p) => dot("hollow", p)),
+  ];
+}
+
+/** Distance logic: boxes first, then the closest points between what they hold (Aabb2, Distance2.closest). */
+export function stepDistance(): Marks {
+  const a = star(5, 0.5, 1.1, v(1, 1), 0.3);
+  const b = new Circle2(v(3.4, 2.8), 0.7);
+  const bPolygon = Polygon2.fromCircle2(b, 48);
+  const closest = Distance2.closest(a, b);
+  return [
+    outline("ghost", Aabb2.fromPointList(a.vertices).corners()),
+    outline("ghost", Aabb2.fromPointList(bPolygon.vertices).corners()),
+    area("fill", a),
+    area("fill", bPolygon),
+    outline("ink", a.vertices),
+    outline("ink", bPolygon.vertices),
+    outline("accent", [closest.a, closest.b], false),
+    dot("dot", closest.a),
+    dot("dot", closest.b),
+  ];
+}
+
+/** Operations: a union minus a disc, and the triangulation it is computed on (Boolean2, ConstrainedDelaunay). */
+export function stepOperations(): Marks {
+  const square = loop(0, 0, 2.6, 0, 2.6, 2.6, 0, 2.6);
+  const disc = circle(v(2.6, 2.4), 1.2, 14);
+  const bite = circle(v(0.9, 0.9), 0.5, 9);
+  const union = Boolean2.union([square, disc]).polygons;
+  const result = Boolean2.subtract(union, [bite]).polygons;
+  const inside = [v(1.9, 0.6), v(1.6, 1.8), v(0.5, 2.1), v(2.9, 2.6), v(2.2, 3), v(3.1, 1.7)];
+  const triangles = triangulateInside(result, inside);
+  return [
+    area("tint", ...result),
+    ...triangles.map((t) => outline("ghost", t)),
+    ...result.map((p) => outline("ink", p.vertices)),
   ];
 }

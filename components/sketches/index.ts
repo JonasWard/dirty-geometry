@@ -40,33 +40,61 @@ export const sketches: readonly SketchEntry[] = [
   { key: "pathSearch", call: "searchPath · A*", demo: { library: "graph", id: "path-search" }, marks: compute.pathSearch },
 ];
 
-/** What each layer of the overview holds, bottom to top; a name with a demo links to it. */
-export const layers: readonly (readonly { name: string; demo?: { library: DemoLibrary; id: string } }[])[] = [
-  [{ name: "orient · inCircle" }, { name: "Epsilon" }, { name: "spatial hash" }, { name: "Interval2", demo: { library: "vec2", id: "interval2" } }],
-  [{ name: "Vec2" }, { name: "Line2" }, { name: "Arc2", demo: { library: "vec2", id: "arcs" } }, { name: "Ray2" }, { name: "Aabb2", demo: { library: "vec2", id: "aabb2" } }, { name: "BoxIndex", demo: { library: "vec2", id: "box-index" } }],
-  [
-    { name: "Polyline2", demo: { library: "vec2", id: "curves" } },
-    { name: "ArcPolygon2", demo: { library: "vec2", id: "arcs" } },
-    { name: "Polygon2" },
-    { name: "TriMesh2", demo: { library: "vec2", id: "tri-mesh2" } },
-    { name: "Grid2", demo: { library: "vec2", id: "grid2" } },
-  ],
-  [
-    { name: "Intersection2", demo: { library: "vec2", id: "intersection-lines" } },
-    { name: "Contains2", demo: { library: "vec2", id: "contains2" } },
-    { name: "Overlap2", demo: { library: "vec2", id: "overlap2" } },
-    { name: "Distance2", demo: { library: "vec2", id: "distance2" } },
-    { name: "ConstrainedDelaunay", demo: { library: "vec2", id: "constrained-delaunay" } },
-  ],
-  [
-    { name: "Relation2", demo: { library: "vec2", id: "relation2" } },
-    { name: "Boolean2", demo: { library: "vec2", id: "boolean2" } },
-    { name: "Cut2", demo: { library: "vec2", id: "cut2" } },
-    { name: "ConvexDecomposition2", demo: { library: "vec2", id: "convex-decomposition2" } },
-    { name: "Minkowski2", demo: { library: "vec2", id: "minkowski2" } },
-  ],
-  [{ name: "definitions", demo: { library: "vec2", id: "definitions" } }, { name: "playground" }],
+type Chip = { name: string; demo?: { library: DemoLibrary; id: string } };
+const vec2Demo = (id: string) => ({ library: "vec2" as const, id });
+
+/** The overview's steps in reading order: a sketch and the types it covers (a type with a demo links to it). */
+export const overviewSteps: readonly { marks: () => Marks; chips: readonly Chip[] }[] = [
+  { marks: compute.stepVec2, chips: [{ name: "Vec2" }, { name: "orient · inCircle" }, { name: "Epsilon" }, { name: "Mat3 · Frame2" }] },
+  {
+    marks: compute.stepLines,
+    chips: [
+      { name: "Line2", demo: vec2Demo("intersection-lines") },
+      { name: "Ray2" },
+      { name: "InfiniteLine2" },
+      { name: "Hesse2" },
+    ],
+  },
+  {
+    marks: compute.stepArcs,
+    chips: [{ name: "Circle2" }, { name: "Arc2", demo: vec2Demo("arcs") }],
+  },
+  {
+    marks: compute.stepClusters,
+    chips: [
+      { name: "Polyline2", demo: vec2Demo("curves") },
+      { name: "ArcPolyline2", demo: vec2Demo("arcs") },
+      { name: "Polygon2" },
+      { name: "ArcPolygon2", demo: vec2Demo("arcs") },
+      { name: "TriMesh2", demo: vec2Demo("tri-mesh2") },
+      { name: "Grid2", demo: vec2Demo("grid2") },
+    ],
+  },
+  {
+    marks: compute.stepDistance,
+    chips: [
+      { name: "Aabb2", demo: vec2Demo("aabb2") },
+      { name: "BoxIndex", demo: vec2Demo("box-index") },
+      { name: "Distance2", demo: vec2Demo("distance2") },
+      { name: "Contains2", demo: vec2Demo("contains2") },
+      { name: "Overlap2", demo: vec2Demo("overlap2") },
+      { name: "Relation2", demo: vec2Demo("relation2") },
+    ],
+  },
+  {
+    marks: compute.stepOperations,
+    chips: [
+      { name: "ConstrainedDelaunay", demo: vec2Demo("constrained-delaunay") },
+      { name: "Boolean2", demo: vec2Demo("boolean2") },
+      { name: "Cut2", demo: vec2Demo("cut2") },
+      { name: "ConvexDecomposition2", demo: vec2Demo("convex-decomposition2") },
+      { name: "Minkowski2", demo: vec2Demo("minkowski2") },
+    ],
+  },
 ];
+
+/** Recorded definitions, built on top of every step. */
+export const definitionChips: readonly Chip[] = [{ name: "definitions", demo: vec2Demo("definitions") }];
 
 /** The graph library's demos, shown beside the layers. */
 export const graphDemos = [

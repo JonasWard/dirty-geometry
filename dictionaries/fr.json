@@ -78,34 +78,35 @@
     },
     "overview": {
       "heading": "Comment tout s'articule",
-      "intro": "La bibliothèque est en couches : chaque couche n'utilise que celles du dessous, et un test le vérifie. Les algorithmes du haut sont des compositions de ceux du bas, pas de nouveaux chemins de code.",
-      "graph": "À côté, la bibliothèque de graphes : graphes non orientés et maillages en demi-arêtes sur les mêmes vecteurs.",
-      "layers": [
+      "intro": "vec2 part d'un seul vecteur. Chaque étape est faite des précédentes, et rien ne remonte.",
+      "steps": [
         {
-          "title": "Prédicats exacts et tolérances",
-          "body": "Tests d'orientation et de cercle circonscrit calculés exactement, et une tolérance explicite passée partout où il en faut une. Aucun nombre magique caché dans le code."
+          "title": "Vecteurs",
+          "body": "Tout commence par un point : une paire de nombres immuable, avec des tests exacts d'orientation et de cercle circonscrit, et une tolérance explicite."
         },
         {
-          "title": "Primitives et boîtes",
-          "body": "Vecteurs, segments, arcs, rayons et droites, plus des boîtes et un index par-dessus. Des valeurs immuables : chaque méthode en renvoie une nouvelle."
+          "title": "Types linéaires",
+          "body": "Segments, rayons, droites et forme de Hesse : quatre façons de dire droit, et là où deux d'entre eux se rencontrent."
         },
         {
-          "title": "Courbes et régions",
-          "body": "Polylignes, polygones, cercles et maillages. Les arcs sont des citoyens à part entière, stockés comme corde et flèche plutôt que comme points échantillonnés."
+          "title": "Cercles et arcs",
+          "body": "Un arc est stocké comme une corde et une flèche, pour qu'une courbe reste exacte au lieu de devenir des points."
         },
         {
-          "title": "Opérations de base",
-          "body": "Intersection, inclusion, chevauchement, distance et triangulation contrainte : les questions que tout ce qui est au-dessus repose sans cesse. Distance, chevauchement et inclusion découpent les formes de la même façon en morceaux de bord."
+          "title": "Assemblages",
+          "body": "Segments et arcs enchaînés en courbes ouvertes et en régions fermées avec trous, puis en maillages et en grilles."
         },
         {
-          "title": "Opérations composées",
-          "body": "Les relations sont chevauchement plus inclusion ; les booléens sont une triangulation plus des indices d'enroulement ; les découpes réutilisent le suivi de boucles des booléens ; la décomposition convexe est une triangulation plus des fusions ; les sommes de Minkowski sont une décomposition, des sommes convexes et une union. Améliorer une couche basse améliore tout ce qui est au-dessus."
+          "title": "Logique de distance",
+          "body": "À quelle distance, dedans ou non, qui se touchent ou se chevauchent. Les boîtes trouvent les paires candidates, les morceaux de bord donnent la réponse exacte, et les relations combinent chevauchement et inclusion."
         },
         {
-          "title": "Définitions",
-          "body": "De la géométrie enregistrée comme cellules d'expressions sur les opérations de la bibliothèque, compactée dans un lien. Le playground les édite, et un modèle de langage peut les écrire, vérifiées avant d'être exécutées."
+          "title": "Opérations",
+          "body": "Booléens, décomposition convexe et sommes de Minkowski reposent sur une triangulation contrainte ; les découpes réutilisent le suivi de boucles des booléens."
         }
-      ]
+      ],
+      "definitions": "Au-dessus : les définitions, de la géométrie enregistrée comme expressions sur ces opérations et compactée dans un lien.",
+      "graph": "À côté de vec2 : la bibliothèque de graphes, graphes non orientés et maillages en demi-arêtes sur les mêmes vecteurs."
     },
     "why": {
       "heading": "Pourquoi ce projet ?",

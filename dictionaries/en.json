@@ -78,34 +78,35 @@
     },
     "overview": {
       "heading": "How it fits together",
-      "intro": "The library is layered: each layer only uses the ones below it, and a test enforces that. The higher algorithms are compositions of the lower ones, not new code paths.",
-      "graph": "Beside it, the graph library: undirected graphs and half-edge meshes on the same vectors.",
-      "layers": [
+      "intro": "vec2 grows from a single vector. Each step is made of the ones before it, and nothing reaches back up.",
+      "steps": [
         {
-          "title": "Exact predicates and tolerances",
-          "body": "Orientation and in-circle tests computed exactly, and one explicit tolerance passed wherever one is needed. No magic numbers hidden in the code."
+          "title": "Vectors",
+          "body": "Everything starts as a point: an immutable pair of numbers, with exact orientation and in-circle tests and one explicit tolerance."
         },
         {
-          "title": "Primitives and boxes",
-          "body": "Vectors, segments, arcs, rays and lines, plus boxes and an index over them. Immutable values: every method returns a new one."
+          "title": "Line-like types",
+          "body": "Segments, rays, infinite lines and the Hesse form: four ways to say straight, and where any two of them meet."
         },
         {
-          "title": "Curves and regions",
-          "body": "Polylines, polygons, circles and meshes. Arcs are first-class, stored as a chord and a bulge rather than as sampled points."
+          "title": "Circles and arcs",
+          "body": "An arc is stored as a chord and a bulge, so a curve stays exact instead of turning into points."
         },
         {
-          "title": "Core operations",
-          "body": "Intersection, containment, overlap, distance and constrained triangulation: the questions everything above keeps asking. Distance, overlap and containment share one way of breaking shapes into boundary pieces."
+          "title": "Clusters",
+          "body": "Segments and arcs chained into open curves and closed regions with holes, then into meshes and grids."
         },
         {
-          "title": "Composed operations",
-          "body": "Relations are overlap plus containment; booleans are triangulation plus winding numbers; cuts reuse the booleans' loop tracing; convex decomposition is triangulation plus merging; Minkowski sums are decomposition, convex sums and a union. Improve a lower layer and everything above it improves."
+          "title": "Distance logic",
+          "body": "How far apart, inside or not, touching or overlapping. Boxes find the candidate pairs, boundary pieces give the exact answer, and relations combine overlap and containment."
         },
         {
-          "title": "Definitions",
-          "body": "Geometry recorded as cells of expressions over the library's operations, packed into a link. The playground edits them, and a language model can write them, checked before they run."
+          "title": "Operations",
+          "body": "Booleans, convex decomposition and Minkowski sums build on one constrained triangulation; cuts reuse the booleans' loop tracing."
         }
-      ]
+      ],
+      "definitions": "On top: definitions, geometry recorded as expressions over these operations and packed into a link.",
+      "graph": "Beside vec2: the graph library, undirected graphs and half-edge meshes on the same vectors."
     },
     "why": {
       "heading": "Why do this?",

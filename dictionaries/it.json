@@ -78,34 +78,35 @@
     },
     "overview": {
       "heading": "Come si incastra tutto",
-      "intro": "La libreria è a strati: ogni strato usa solo quelli sottostanti, e un test lo garantisce. Gli algoritmi più alti sono composizioni di quelli più bassi, non nuovi percorsi di codice.",
-      "graph": "Accanto, la libreria dei grafi: grafi non orientati e mesh half-edge sugli stessi vettori.",
-      "layers": [
+      "intro": "vec2 cresce da un singolo vettore. Ogni passo è fatto di quelli precedenti, e niente torna verso l'alto.",
+      "steps": [
         {
-          "title": "Predicati esatti e tolleranze",
-          "body": "Test di orientamento e di cerchio circoscritto calcolati in modo esatto, e una tolleranza esplicita passata ovunque ne serva una. Nessun numero magico nascosto nel codice."
+          "title": "Vettori",
+          "body": "Tutto comincia da un punto: una coppia di numeri immutabile, con test esatti di orientamento e di cerchio circoscritto e una tolleranza esplicita."
         },
         {
-          "title": "Primitive e box",
-          "body": "Vettori, segmenti, archi, raggi e rette, più box e un indice su di essi. Valori immutabili: ogni metodo ne restituisce uno nuovo."
+          "title": "Tipi lineari",
+          "body": "Segmenti, raggi, rette e la forma di Hesse: quattro modi di dire dritto, e dove due di essi si incontrano."
         },
         {
-          "title": "Curve e regioni",
-          "body": "Polilinee, poligoni, cerchi e mesh. Gli archi sono di prima classe, memorizzati come corda e freccia invece che come punti campionati."
+          "title": "Cerchi e archi",
+          "body": "Un arco è memorizzato come corda e freccia, così una curva resta esatta invece di diventare punti."
         },
         {
-          "title": "Operazioni di base",
-          "body": "Intersezione, contenimento, sovrapposizione, distanza e triangolazione vincolata: le domande che tutto ciò che sta sopra continua a porre. Distanza, sovrapposizione e contenimento scompongono le forme allo stesso modo in pezzi di bordo."
+          "title": "Aggregati",
+          "body": "Segmenti e archi concatenati in curve aperte e regioni chiuse con buchi, poi in mesh e griglie."
         },
         {
-          "title": "Operazioni composte",
-          "body": "Le relazioni sono sovrapposizione più contenimento; le booleane sono triangolazione più numeri di avvolgimento; i tagli riusano il tracciamento dei loop delle booleane; la scomposizione convessa è triangolazione più fusione; le somme di Minkowski sono scomposizione, somme convesse e un'unione. Migliora uno strato basso e migliora tutto ciò che sta sopra."
+          "title": "Logica della distanza",
+          "body": "Quanto distanti, dentro o fuori, che si toccano o si sovrappongono. I box trovano le coppie candidate, i pezzi di bordo danno la risposta esatta, e le relazioni combinano sovrapposizione e contenimento."
         },
         {
-          "title": "Definizioni",
-          "body": "Geometria registrata come celle di espressioni sulle operazioni della libreria, compressa in un link. Il playground le modifica, e un modello linguistico può scriverle, verificate prima di essere eseguite."
+          "title": "Operazioni",
+          "body": "Booleane, scomposizione convessa e somme di Minkowski si basano su una triangolazione vincolata; i tagli riusano il tracciamento dei loop delle booleane."
         }
-      ]
+      ],
+      "definitions": "Sopra: le definizioni, geometria registrata come espressioni su queste operazioni e compressa in un link.",
+      "graph": "Accanto a vec2: la libreria dei grafi, grafi non orientati e mesh half-edge sugli stessi vettori."
     },
     "why": {
       "heading": "Perché farlo?",

@@ -78,34 +78,35 @@
     },
     "overview": {
       "heading": "Wie alles zusammenhängt",
-      "intro": "Die Bibliothek ist geschichtet: Jede Schicht verwendet nur die darunter, und ein Test stellt das sicher. Die höheren Algorithmen setzen sich aus den tieferen zusammen, statt neue Wege zu gehen.",
-      "graph": "Daneben die Graph-Bibliothek: ungerichtete Graphen und Half-Edge-Meshes auf denselben Vektoren.",
-      "layers": [
+      "intro": "vec2 wächst aus einem einzigen Vektor. Jeder Schritt besteht aus den vorherigen, und nichts greift nach oben zurück.",
+      "steps": [
         {
-          "title": "Exakte Prädikate und Toleranzen",
-          "body": "Orientierungs- und Inkreistests werden exakt berechnet, und eine explizite Toleranz wird überall mitgegeben, wo es eine braucht. Keine im Code versteckten magischen Zahlen."
+          "title": "Vektoren",
+          "body": "Alles beginnt als Punkt: ein unveränderliches Zahlenpaar, mit exakten Orientierungs- und Inkreistests und einer expliziten Toleranz."
         },
         {
-          "title": "Grundelemente und Boxen",
-          "body": "Vektoren, Strecken, Bögen, Strahlen und Geraden, dazu Boxen und ein Index darüber. Unveränderliche Werte: Jede Methode gibt einen neuen zurück."
+          "title": "Geradenartige Typen",
+          "body": "Strecken, Strahlen, Geraden und die Hessesche Normalform: vier Arten, gerade zu sagen, und wo sich je zwei davon treffen."
         },
         {
-          "title": "Kurven und Regionen",
-          "body": "Polylinien, Polygone, Kreise und Meshes. Bögen sind vollwertig, gespeichert als Sehne und Wölbung statt als abgetastete Punkte."
+          "title": "Kreise und Bögen",
+          "body": "Ein Bogen wird als Sehne und Wölbung gespeichert, damit eine Kurve exakt bleibt, statt zu Punkten zu werden."
         },
         {
-          "title": "Kernoperationen",
-          "body": "Schnitt, Enthaltensein, Überlappung, Abstand und Constrained-Triangulierung: die Fragen, die alles darüber immer wieder stellt. Abstand, Überlappung und Enthaltensein zerlegen Formen auf dieselbe Weise in Randstücke."
+          "title": "Verbünde",
+          "body": "Strecken und Bögen, verkettet zu offenen Kurven und geschlossenen Regionen mit Löchern, dann zu Meshes und Rastern."
         },
         {
-          "title": "Zusammengesetzte Operationen",
-          "body": "Relationen sind Überlappung plus Enthaltensein; Boolesche Operationen sind Triangulierung plus Windungszahlen; Schnitte verwenden die Schleifenverfolgung der Booleschen Operationen; die konvexe Zerlegung ist Triangulierung plus Verschmelzen; Minkowski-Summen sind Zerlegung, konvexe Summen und eine Vereinigung. Wird eine tiefere Schicht besser, wird alles darüber besser."
+          "title": "Abstandslogik",
+          "body": "Wie weit auseinander, innen oder nicht, berührend oder überlappend. Boxen finden die Kandidatenpaare, Randstücke liefern die exakte Antwort, und Relationen verbinden Überlappung und Enthaltensein."
         },
         {
-          "title": "Definitionen",
-          "body": "Geometrie, aufgezeichnet als Zellen von Ausdrücken über den Operationen der Bibliothek und in einen Link gepackt. Der Playground bearbeitet sie, und ein Sprachmodell kann sie schreiben, geprüft bevor sie laufen."
+          "title": "Operationen",
+          "body": "Boolesche Operationen, konvexe Zerlegung und Minkowski-Summen bauen auf einer Constrained-Triangulierung auf; Schnitte verwenden die Schleifenverfolgung der Booleschen Operationen."
         }
-      ]
+      ],
+      "definitions": "Darüber: Definitionen, Geometrie als Ausdrücke über diesen Operationen aufgezeichnet und in einen Link gepackt.",
+      "graph": "Neben vec2: die Graph-Bibliothek, ungerichtete Graphen und Half-Edge-Meshes auf denselben Vektoren."
     },
     "why": {
       "heading": "Warum das Ganze?",

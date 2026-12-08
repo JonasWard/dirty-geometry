@@ -2,6 +2,10 @@
 
 Pure functions shared by the geometry libraries: math, lists with callbacks, and seeded random numbers. It also holds the expression forms definitions are built from. Nothing here knows about geometry, and the package imports no other workspace package (a test checks this).
 
+```bash
+npm install @dirty-geometry/fn
+```
+
 ```ts
 import { BINARY, compare } from '@dirty-geometry/fn/math';
 import { generate, sortBy } from '@dirty-geometry/fn/lists';

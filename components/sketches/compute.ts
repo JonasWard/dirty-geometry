@@ -171,14 +171,15 @@ const relationRole: Record<Relation2Kind, Role> = {
 /** Relations: discs against one square, each drawn by its tag (Relation2.relate). */
 export function relations(): Marks {
   const square = loop(0, 0, 4, 0, 4, 4, 0, 4);
+  const r = 0.6;
   const discs = [
-    circle(v(1.2, 1.2), 0.7, 40), // inside
-    circle(v(4, 3), 0.8, 40), // overlap
-    circle(v(5, 1), 1, 40), // touch
-    circle(v(2, 5.2), 0.6, 40), // disjoint
-    circle(v(-1.4, 2.6), 0.7, 40), // disjoint
-    circle(v(2.7, 2.2), 0.6, 40), // inside
-    circle(v(0, 4), 0.6, 40), // overlap
+    circle(v(1.2, 1.2), r, 40), // inside
+    circle(v(4, 3), r, 40), // overlap
+    circle(v(4 + r, 1), r, 40), // touch
+    circle(v(2, 5.2), r, 40), // disjoint
+    circle(v(-1.4, 2.6), r, 40), // disjoint
+    circle(v(2.7, 2.2), r, 40), // inside
+    circle(v(0, 4), r, 40), // overlap
   ];
   return [
     outline("ink", square.vertices),

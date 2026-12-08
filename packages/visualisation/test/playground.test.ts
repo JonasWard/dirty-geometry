@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import type { Definition, Expr } from '@dirty-geometry/vec2/recording/definition';
-import { evaluate } from '@dirty-geometry/vec2/recording/evaluate';
+import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
+import { evaluate } from '@dirty-geometry/vec2-recording/evaluate';
 import { defaultRegistry } from '@dirty-geometry/vec2/io/default-registry';
-import { operationById } from '@dirty-geometry/vec2/schema/schema';
-import { checkDefinition, typer, widen } from '@dirty-geometry/vec2/schema/typing';
+import { operationById } from '@dirty-geometry/vec2-recording/schema/schema';
+import { checkDefinition, typer, widen } from '@dirty-geometry/vec2-recording/schema/typing';
 import { DEFAULT_VALUES } from '../src/playground/defaults';
 import { drawableOutputs, drawnItems, isPlainType, outputColor, PLAYGROUND_COLORS } from '../src/playground/draw';
 import {
@@ -20,7 +20,7 @@ import { STARTERS } from '../src/playground/starters';
 import { choosePresets } from '../src/playground/presets';
 import { parseDefinition } from '../src/playground/model/parse';
 import { printDefinition } from '../src/playground/model/print';
-import { createDefinitionSchema } from '@dirty-geometry/vec2/schema/dense/definition';
+import { createDefinitionSchema } from '@dirty-geometry/vec2-recording/schema/dense/definition';
 import { createPlaygroundStore, favourites } from '../src/playground/store';
 import spiral from './fixtures/arc-spiral.json';
 

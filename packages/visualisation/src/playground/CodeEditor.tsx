@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
 import { CodeError, parseDefinition } from './model/parse';
 import { printDefinition } from './model/print';
 

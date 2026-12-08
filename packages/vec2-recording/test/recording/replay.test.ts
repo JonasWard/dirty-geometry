@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { createRecorder } from '../../src/recording/recorder';
-import { DefinitionError } from '../../src/recording/definition';
-import { evaluateDefinition } from '../../src/recording/replay';
-import type { DefinitionV3 as Definition } from '../../src/recording/v3';
-import { ConstrainedDelaunay } from '../../src/operations/constrained-delaunay';
-import { Vec2 } from '../../src/core/vec2';
+import { createRecorder } from '../../src/recorder';
+import { DefinitionError } from '../../src/definition';
+import { evaluateDefinition } from '../../src/replay';
+import type { DefinitionV3 as Definition } from '../../src/v3';
+import { ConstrainedDelaunay } from '@dirty-geometry/vec2/operations/constrained-delaunay';
+import { Vec2 } from '@dirty-geometry/vec2/core/vec2';
 import { recordPlate } from '../../examples/definitions/plate';
 
 /** JSON form of any output (vec2 values, arrays of them, numbers). */

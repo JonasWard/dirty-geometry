@@ -1,6 +1,6 @@
 /** Picking presets for a definition: the cheapest ranges that keep every number literal exactly. */
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
-import { NUMBER_TYPES } from '@dirty-geometry/vec2/schema/schema';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
+import { NUMBER_TYPES } from '@dirty-geometry/vec2-recording/schema/schema';
 import {
   createDefinitionSchema,
   numberLiterals,
@@ -10,7 +10,7 @@ import {
   type CustomPreset,
   type DenseDefinitionSchema,
   type NumericOptions,
-} from '@dirty-geometry/vec2/schema/dense/definition';
+} from '@dirty-geometry/vec2-recording/schema/dense/definition';
 
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-12;
 /** Whether `value` packs exactly with `preset`. */

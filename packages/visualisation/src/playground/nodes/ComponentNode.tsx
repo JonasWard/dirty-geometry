@@ -7,8 +7,8 @@
  */
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { memo, useRef, useState } from 'react';
-import type { Expr } from '@dirty-geometry/vec2/recording/definition';
-import { typeName } from '@dirty-geometry/vec2/schema/typing';
+import type { Expr } from '@dirty-geometry/vec2-recording/definition';
+import { typeName } from '@dirty-geometry/vec2-recording/schema/typing';
 import { defaultLiteral } from '../defaults';
 import type { GraphNode, Port, PortLiteral } from '../model/graph';
 import { formatNumber } from '../model/print';

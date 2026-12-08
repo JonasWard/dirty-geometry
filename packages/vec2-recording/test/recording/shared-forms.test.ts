@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { white } from '@dirty-geometry/fn/random';
-import { Vec2 } from '../../src/core/vec2';
-import type { Cell, Definition, Expr, Fn } from '../../src/recording/definition';
-import { evaluate } from '../../src/recording/evaluate';
+import { Vec2 } from '@dirty-geometry/vec2/core/vec2';
+import type { Cell, Definition, Expr, Fn } from '../../src/definition';
+import { evaluate } from '../../src/evaluate';
 import { decodeDefinition, encodeDefinition } from '../../schema/dense/definition';
 import { checkDefinition } from '../../schema/typing';
 

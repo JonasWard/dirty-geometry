@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
 import { DEFAULT_REQUEST_TIMEOUT_MS, generate, LIMITS, type Progress, type Target } from './generate';
 import type { Mode } from './prompt';
 import { modelKey, PROVIDERS, resolveModel, type Provider } from './providers';

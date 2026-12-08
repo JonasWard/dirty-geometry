@@ -4,8 +4,8 @@
  * Every dimension is a named param and flows through vec2 operations only (the plate from its bounds, the hole sampled
  * from its circle, its centre from `Vec2.scale`), so replaying with new params moves everything.
  */
-import { createRecorder } from '../../src/recording/recorder';
-import type { DefinitionV3 as Definition } from '../../src/recording/v3';
+import { createRecorder } from '../../src/recorder';
+import type { DefinitionV3 as Definition } from '../../src/v3';
 
 export type PlateParams = { width: number; height: number; holeRadius: number; holeX: number; holeSegments: number };
 

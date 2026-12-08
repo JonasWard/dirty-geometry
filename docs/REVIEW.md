@@ -134,9 +134,9 @@ wall-graph keeps its own copy of the old code, so these only affect code that us
 
 ### Added after the fix pass
 
-- **Recorded definitions** (`packages/vec2/src/recording/`). Calls through `createRecorder().lib` are recorded into a JSON DAG with named params and outputs. They replay with new params (`evaluateDefinition`), and the DAG can be inspected (`definitionGraph`).
+- **Recorded definitions** (`packages/vec2-recording/src/`). Calls through `createRecorder().lib` are recorded into a JSON DAG with named params and outputs. They replay with new params (`evaluateDefinition`), and the DAG can be inspected (`definitionGraph`).
   - It relies on the immutability work in Phase 2: every method is pure, so replaying the calls rebuilds the same values.
-  - The class files are untouched. Operations are resolved through a schema generated from the source (`packages/vec2/schema/`) and kept current by `bun run schema:check`.
+  - The class files are untouched. Operations are resolved through a schema generated from the source (`packages/vec2-recording/schema/`) and kept current by `bun run schema:check`.
   - Commits: 0511356 (schema), 9e5f3cc (recorder), 807811c (replay), f47ad42 (graph and demo).
 
 ### Still open

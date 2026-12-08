@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import type { Definition, Expr } from '@dirty-geometry/vec2/recording/definition';
-import { evaluate } from '@dirty-geometry/vec2/recording/evaluate';
-import { createDefinitionSchema } from '@dirty-geometry/vec2/schema/dense/definition';
-import { checkDefinition, typeName } from '@dirty-geometry/vec2/schema/typing';
+import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
+import { evaluate } from '@dirty-geometry/vec2-recording/evaluate';
+import { createDefinitionSchema } from '@dirty-geometry/vec2-recording/schema/dense/definition';
+import { checkDefinition, typeName } from '@dirty-geometry/vec2-recording/schema/typing';
 import { validateJson } from '../src/playground/ai/validate';
 import { toDefinition, toGraph } from '../src/playground/model/graph';
 import { CodeError, parseDefinition } from '../src/playground/model/parse';

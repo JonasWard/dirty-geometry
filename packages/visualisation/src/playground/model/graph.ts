@@ -10,10 +10,10 @@
 import { formFields, isSharedForm } from '@dirty-geometry/fn/forms';
 import { isArcOp, isLogOp, isTrigOp } from '@dirty-geometry/fn/math';
 import { toCall } from '@dirty-geometry/fn/calls';
-import type { Cell, Definition, Expr, Fn, Input, SharedExpr } from '@dirty-geometry/vec2/recording/definition';
-import { setAt, type ExprPath } from '@dirty-geometry/vec2/recording/expr';
-import { isOptional, isRest, operationById, slotType, type Type } from '@dirty-geometry/vec2/schema/schema';
-import { parseTypeName, roleOf, type Analysis } from '@dirty-geometry/vec2/schema/typing';
+import type { Cell, Definition, Expr, Fn, Input, SharedExpr } from '@dirty-geometry/vec2-recording/definition';
+import { setAt, type ExprPath } from '@dirty-geometry/vec2-recording/expr';
+import { isOptional, isRest, operationById, slotType, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
+import { parseTypeName, roleOf, type Analysis } from '@dirty-geometry/vec2-recording/schema/typing';
 import { operationLabel } from '../operations';
 import { describeJson } from '../describe';
 

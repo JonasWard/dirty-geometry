@@ -3,11 +3,11 @@
  * evaluates to, and a hand-written reference solution that passes them (test/ai.test.ts makes sure), so a failed
  * case is the model's, never the check's.
  */
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
-import { evaluate, type Evaluation } from '@dirty-geometry/vec2/recording/evaluate';
-import { classNameOf } from '@dirty-geometry/vec2/recording/runtime';
-import { readLiteral } from '@dirty-geometry/vec2/recording/evaluate';
-import { callsItself } from '@dirty-geometry/vec2/schema/typing';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
+import { evaluate, type Evaluation } from '@dirty-geometry/vec2-recording/evaluate';
+import { classNameOf } from '@dirty-geometry/vec2-recording/runtime';
+import { readLiteral } from '@dirty-geometry/vec2-recording/evaluate';
+import { callsItself } from '@dirty-geometry/vec2-recording/schema/typing';
 import { STARTERS } from '../src/playground/starters';
 
 export type Tier = 'easy' | 'medium' | 'hard' | 'edit';

@@ -87,7 +87,7 @@ describe('vec2 schema', () => {
   test('a bare `number` in a parameter fails generation', () => {
     const copy = mkdtempSync(path.join(tmpdir(), 'vec2-src-'));
     try {
-      cpSync(path.join(import.meta.dir, '../../src'), copy, { recursive: true });
+      cpSync(path.join(import.meta.dir, '../../../vec2/src'), copy, { recursive: true });
       const file = path.join(copy, 'core/vec2.ts');
       writeFileSync(file, readFileSync(file, 'utf8').replace('scale(factor: Coordinate)', 'scale(factor: number)'));
       expect(() => generateSchema(copy)).toThrow(/Bare `number`.*Vec2\.scale\(factor\)/);

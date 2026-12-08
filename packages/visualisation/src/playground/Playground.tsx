@@ -5,7 +5,7 @@ import {
   createDefinitionSchema,
   decodeDefinition,
   encodeDefinition,
-} from '@dirty-geometry/vec2/schema/dense/definition';
+} from '@dirty-geometry/vec2-recording/schema/dense/definition';
 import { VisualisationLegend } from '../core/VisualisationLegend';
 import { PromptBar } from './ai/PromptBar';
 import { CodeEditor, type CodeSeed } from './CodeEditor';
@@ -542,9 +542,9 @@ function InputSliders({
   range,
   onChange,
 }: {
-  inputs: readonly import('@dirty-geometry/vec2/recording/definition').Input[];
+  inputs: readonly import('@dirty-geometry/vec2-recording/definition').Input[];
   range: (type: string) => ReturnType<typeof rangeOf>;
-  onChange: (name: string, value: import('@dirty-geometry/vec2/recording/definition').Input['value']) => void;
+  onChange: (name: string, value: import('@dirty-geometry/vec2-recording/definition').Input['value']) => void;
 }) {
   if (!inputs.length) return <p className='text-dg-subtle'>No inputs to change.</p>;
   return (

@@ -1,5 +1,5 @@
 /** Replays a recorded (version 3) definition by name: every node runs on real values, with optional param overrides. */
-import { defaultRegistry } from '../io/default-registry';
+import { defaultRegistry } from '@dirty-geometry/vec2/io/default-registry';
 import type { ArgV3 as Arg, DefinitionV3 as Definition, NodeV3 as Node, SourceV3 as Source } from './v3';
 import { DefinitionError, fail as raise } from './definition';
 import { classTable, helperTable, mapValues, typeOf } from './runtime';

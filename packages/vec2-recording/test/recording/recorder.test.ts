@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { RecordingError } from '../../src/recording/definition';
-import { createRecorder } from '../../src/recording/recorder';
-import { Scalar } from '../../src/recording/scalar';
-import type { DefinitionV3 as Definition } from '../../src/recording/v3';
-import { evaluateDefinition } from '../../src/recording/replay';
-import { Line2 } from '../../src/geometry/primitives/line2';
-import { Vec2 } from '../../src/core/vec2';
+import { RecordingError } from '../../src/definition';
+import { createRecorder } from '../../src/recorder';
+import { Scalar } from '../../src/scalar';
+import type { DefinitionV3 as Definition } from '../../src/v3';
+import { evaluateDefinition } from '../../src/replay';
+import { Line2 } from '@dirty-geometry/vec2/geometry/primitives/line2';
+import { Vec2 } from '@dirty-geometry/vec2/core/vec2';
 
 const nodeOf = (definition: Definition, op: string) => definition.nodes.find((node) => node.op === op);
 

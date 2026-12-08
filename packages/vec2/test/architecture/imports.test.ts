@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { buildImportGraph, findCycles, relativeModule } from '../../../../scripts/import-graph';
 import { vec2Layer } from './layers';
 
@@ -35,15 +36,11 @@ describe('vec2 import architecture', () => {
     expect(violations.sort()).toEqual([...ALLOWED_LAYER_VIOLATIONS].sort());
   });
 
-  test('src never imports from examples or other packages (recording may read the generated schema)', () => {
+  test('src never imports from examples or other packages', () => {
     const outside: string[] = [];
     for (const [file, targets] of graph) {
-      const from = relativeModule(SRC, file);
       for (const target of targets) {
-        const to = relativeModule(SRC, target);
-        const schemaRead =
-          (from.startsWith('recording/') && to.startsWith('../schema/')) || from.startsWith('../schema/');
-        if (to.startsWith('..') && !schemaRead) {
+        if (relativeModule(SRC, target).startsWith('..')) {
           outside.push(`${relativeModule(SRC, file)} -> ${relativeModule(EXAMPLES, target)}`);
         }
       }
@@ -51,30 +48,10 @@ describe('vec2 import architecture', () => {
     expect(outside).toEqual([]);
   });
 
-  test('nothing outside recording/ imports the recording layer', () => {
-    const users: string[] = [];
-    for (const [file, targets] of graph) {
-      const from = relativeModule(SRC, file);
-      if (from.startsWith('recording/')) continue;
-      for (const target of targets) {
-        if (relativeModule(SRC, target).startsWith('recording/'))
-          users.push(`${from} -> ${relativeModule(SRC, target)}`);
-      }
-    }
-    expect(users).toEqual([]);
-  });
-
-  test('the schema and dense packing use only the definition types from recording/, never the recorder or replay', () => {
-    const SCHEMA = 'packages/vec2/schema';
-    const uses: string[] = [];
-    for (const [file, targets] of buildImportGraph([SCHEMA])) {
-      for (const target of targets) {
-        const to = relativeModule(SRC, target);
-        if (to.startsWith('recording/')) uses.push(`${relativeModule(SCHEMA, file)} -> ${to}`);
-      }
-    }
-    expect(uses.filter((use) => !/-> recording\/(definition|v3)$/.test(use))).toEqual([]);
-    expect(uses).toContain('dense/definition -> recording/definition');
+  test('src imports no workspace package', () => {
+    const files = new Bun.Glob('**/*.ts').scanSync(SRC);
+    const uses = [...files].filter((file) => /from '@dirty-geometry\//.test(readFileSync(`${SRC}/${file}`, 'utf8')));
+    expect(uses).toEqual([]);
   });
 
   test('examples only import vec2 itself', () => {

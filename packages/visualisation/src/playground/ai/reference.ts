@@ -14,9 +14,9 @@ import {
   types,
   type Operation,
   type Type,
-} from '@dirty-geometry/vec2/schema/schema';
-import { typeName } from '@dirty-geometry/vec2/schema/typing';
-import docs from '@dirty-geometry/vec2/schema/vec2.docs.json';
+} from '@dirty-geometry/vec2-recording/schema/schema';
+import { typeName } from '@dirty-geometry/vec2-recording/schema/typing';
+import docs from '@dirty-geometry/vec2-recording/schema/vec2.docs.json';
 import { DEFAULT_FAVOURITES } from '../operations';
 
 /** The compact reference: the playground's favourites and what the examples and common shapes need. */

@@ -3,7 +3,7 @@
  * trailing commas) and browsers report a syntax error without saying where (Safari), so the reader is lenient
  * about the habits and exact about the place. The writer prints a definition one input, function and cell per line.
  */
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
 
 /** A syntax error and where it is (offset, 1-based line and column). */
 export class JsonError extends Error {

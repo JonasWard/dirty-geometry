@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import path from 'node:path';
 import ts from 'typescript';
-import { recordPlate } from '@dirty-geometry/vec2/examples/definitions/plate';
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
-import { evaluate } from '@dirty-geometry/vec2/recording/evaluate';
-import { fromV3 } from '@dirty-geometry/vec2/recording/migrate';
+import { recordPlate } from '@dirty-geometry/vec2-recording/examples/definitions/plate';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
+import { evaluate } from '@dirty-geometry/vec2-recording/evaluate';
+import { fromV3 } from '@dirty-geometry/vec2-recording/migrate';
 import { CodeError, parseDefinition } from '../src/playground/model/parse';
 import { printDefinition } from '../src/playground/model/print';
 import { choosePresets } from '../src/playground/presets';
 import { encodeAppState } from '../src/playground/url';
-import { createDefinitionSchema } from '@dirty-geometry/vec2/schema/dense/definition';
-import { arbitraryDefinition } from '../../vec2/test/recording/arbitrary';
+import { createDefinitionSchema } from '@dirty-geometry/vec2-recording/schema/dense/definition';
+import { arbitraryDefinition } from '../../vec2-recording/test/recording/arbitrary';
 
 const plate = () => fromV3(recordPlate());
 const json = (value: unknown) => JSON.parse(JSON.stringify(value, (_, v) => (v?.toJson ? v.toJson() : v)));
@@ -30,7 +30,7 @@ describe('printing and parsing', () => {
   test('the plate prints as a function of its inputs, one const per cell', () => {
     const code = printDefinition(plate());
     expect(code).toContain(
-      "import { Aabb2, Boolean2, Circle2, Polygon2, TriMesh2, Vec2 } from '@dirty-geometry/vec2/schema/bindings';",
+      "import { Aabb2, Boolean2, Circle2, Polygon2, TriMesh2, Vec2 } from '@dirty-geometry/vec2-recording/schema/bindings';",
     );
     expect(code).toContain(
       'export function definition(\n  width: Coordinate = 6,\n  height: Coordinate = 4,\n  holeRadius: Length = 1,\n',
@@ -188,8 +188,8 @@ export function definition(r: Length = 2): { p: Vec2; n: number } {
   });
   test('a model’s spiral (helper consts and casts) evaluates', () => {
     const spiral = `import * as lib from '@dirty-geometry/fn/lib';
-import { Circle2, Polyline2, Vec2 } from '@dirty-geometry/vec2/schema/bindings';
-import type { Coordinate, Index, Length } from '@dirty-geometry/vec2/schema/bindings';
+import { Circle2, Polyline2, Vec2 } from '@dirty-geometry/vec2-recording/schema/bindings';
+import type { Coordinate, Index, Length } from '@dirty-geometry/vec2-recording/schema/bindings';
 
 function spiralPoint(
   i: Index,

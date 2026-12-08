@@ -3,7 +3,7 @@
  * `fromCircle2`, holes with `Boolean2.subtract`, copies with `generate` and a `Mat3` each. Kept apart from the eval
  * suite's cases. Written as code (it reads better) and sent as JSON; test/ai.test.ts checks each one evaluates.
  */
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
 import { parseDefinition } from '../model/parse';
 import { STARTERS } from '../starters';
 

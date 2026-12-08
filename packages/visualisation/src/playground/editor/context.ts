@@ -1,7 +1,7 @@
 /** What an expression editor needs from where its expression stands. */
-import type { Expr, Fn } from '@dirty-geometry/vec2/recording/definition';
-import type { ExprPath } from '@dirty-geometry/vec2/recording/expr';
-import type { Type } from '@dirty-geometry/vec2/schema/schema';
+import type { Expr, Fn } from '@dirty-geometry/vec2-recording/definition';
+import type { ExprPath } from '@dirty-geometry/vec2-recording/expr';
+import type { Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import type { Scope } from '../model/ops';
 
 export type Editing = {

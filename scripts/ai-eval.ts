@@ -26,7 +26,7 @@ import {
   type Chat,
   type Usage,
 } from '../packages/visualisation/src/playground/ai/providers';
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
 import { compactJson, operationsUsed } from '../packages/visualisation/src/playground/ai/json';
 import { parseDefinition } from '../packages/visualisation/src/playground/model/parse';
 import { runChecks, startOf, SUITE, type Case, type Tier } from '../packages/visualisation/test/ai-suite';
@@ -193,7 +193,7 @@ for (const { provider, model } of targets) {
             ? runChecks(
                 c,
                 result.definition,
-                (await import('@dirty-geometry/vec2/recording/evaluate')).evaluate(result.definition),
+                (await import('@dirty-geometry/vec2-recording/evaluate')).evaluate(result.definition),
               )
             : [];
           const pass = result.ok && failures.length === 0;

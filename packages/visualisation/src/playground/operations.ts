@@ -1,4 +1,4 @@
-import { operationById } from '@dirty-geometry/vec2/schema/schema';
+import { operationById } from '@dirty-geometry/vec2-recording/schema/schema';
 
 /** The favourite operations until the viewer picks their own (the picker lists favourites first). */
 export const DEFAULT_FAVOURITES: readonly string[] = [

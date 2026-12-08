@@ -1,7 +1,7 @@
 /** The selected node's value: its expression run as a cell of its own (cells before it are reused), for drawing. */
 import { useMemo } from 'react';
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
-import { evaluate, type Evaluation } from '@dirty-geometry/vec2/recording/evaluate';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
+import { evaluate, type Evaluation } from '@dirty-geometry/vec2-recording/evaluate';
 import { freeName } from '../model/ops';
 import { toGraph, withPreviewCell, type Graph } from '../model/graph';
 

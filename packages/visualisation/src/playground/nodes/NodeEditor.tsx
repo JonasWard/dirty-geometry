@@ -28,9 +28,9 @@ import {
   type NodeChange,
 } from '@xyflow/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Definition, Expr } from '@dirty-geometry/vec2/recording/definition';
-import type { Evaluation } from '@dirty-geometry/vec2/recording/evaluate';
-import { inputTypes, type Analysis } from '@dirty-geometry/vec2/schema/typing';
+import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
+import type { Evaluation } from '@dirty-geometry/vec2-recording/evaluate';
+import { inputTypes, type Analysis } from '@dirty-geometry/vec2-recording/schema/typing';
 import { describeValue } from '../describe';
 import { issuesByNode, type Canvas, type Graph, type GraphNode } from '../model/graph';
 import * as edits from '../model/graph-edits';

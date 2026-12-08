@@ -1,8 +1,8 @@
 'use client';
 
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import type { Definition, Input } from '@dirty-geometry/vec2/recording/definition';
-import type { ActivePresets, NumericOptions } from '@dirty-geometry/vec2/schema/dense/definition';
+import type { Definition, Input } from '@dirty-geometry/vec2-recording/definition';
+import type { ActivePresets, NumericOptions } from '@dirty-geometry/vec2-recording/schema/dense/definition';
 import { describeValue } from './describe';
 import { drawableOutputs, isPlainType } from './draw';
 import { withInputValues } from './model/ops';

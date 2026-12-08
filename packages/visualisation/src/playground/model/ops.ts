@@ -6,8 +6,8 @@
 import { toCall } from '@dirty-geometry/fn/calls';
 import { isSharedForm } from '@dirty-geometry/fn/forms';
 import { isUnary, type UnaryOp } from '@dirty-geometry/fn/math';
-import type { Cell, Definition, Expr, Fn, Input, MathOp } from '@dirty-geometry/vec2/recording/definition';
-import { mapExpr, setAt, type ExprPath } from '@dirty-geometry/vec2/recording/expr';
+import type { Cell, Definition, Expr, Fn, Input, MathOp } from '@dirty-geometry/vec2-recording/definition';
+import { mapExpr, setAt, type ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import {
   isKind,
   isOptional,
@@ -16,7 +16,7 @@ import {
   operations,
   slotType,
   type Type,
-} from '@dirty-geometry/vec2/schema/schema';
+} from '@dirty-geometry/vec2-recording/schema/schema';
 import {
   assignable,
   checkDefinition,
@@ -28,8 +28,8 @@ import {
   parseTypeName,
   roleOf,
   typeName,
-} from '@dirty-geometry/vec2/schema/typing';
-import { PACKABLE_TYPES } from '@dirty-geometry/vec2/schema/dense/definition';
+} from '@dirty-geometry/vec2-recording/schema/typing';
+import { PACKABLE_TYPES } from '@dirty-geometry/vec2-recording/schema/dense/definition';
 import { DEFAULT_NUMBER, DEFAULT_VALUES, defaultLiteral } from '../defaults';
 
 export type { ExprPath };

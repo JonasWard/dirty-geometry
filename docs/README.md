@@ -10,7 +10,8 @@ The site is a Bun workspace. The geometry code lives in `packages/` and is moved
 
 | Package | What |
 | --- | --- |
-| [`@dirty-geometry/vec2`](../packages/vec2) | 2D math library; recording, its schema and dense packing |
+| [`@dirty-geometry/vec2`](../packages/vec2) | 2D math library |
+| [`@dirty-geometry/vec2-recording`](../packages/vec2-recording) | recorded vec2 definitions, their schema and dense packing |
 | [`@dirty-geometry/graph`](../packages/graph) | undirected and half-edge graphs |
 | [`@dirty-geometry/visualisation`](../packages/visualisation) | react-three-fiber demos, shown under `/lab` |
 

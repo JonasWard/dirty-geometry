@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { Definition } from '../../src/recording/definition';
+import type { Definition } from '../../src/definition';
 import { operations, slotType } from '../../schema/schema';
 import { assignable, checkDefinition, nameProblem, parseTypeName, typeName, widen } from '../../schema/typing';
 

@@ -9,7 +9,7 @@
  */
 import { isSharedForm } from '@dirty-geometry/fn/forms';
 import { NULLABLE_OPS } from '@dirty-geometry/fn/math';
-import type { Definition, Expr, Fn, SharedExpr } from '../src/recording/definition';
+import type { Definition, Expr, Fn, SharedExpr } from '../src/definition';
 import {
   classes,
   classJson,

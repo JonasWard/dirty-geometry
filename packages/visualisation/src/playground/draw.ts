@@ -1,8 +1,8 @@
 /** What the playground canvas draws, and in which colour; kept apart from three.js so it can be tested. */
 import { isGeometry2, type Geometry2 } from '@dirty-geometry/vec2/geometry/kinds';
-import type { Definition } from '@dirty-geometry/vec2/recording/definition';
-import type { Evaluation } from '@dirty-geometry/vec2/recording/evaluate';
-import { NUMBER_TYPES } from '@dirty-geometry/vec2/schema/schema';
+import type { Definition } from '@dirty-geometry/vec2-recording/definition';
+import type { Evaluation } from '@dirty-geometry/vec2-recording/evaluate';
+import { NUMBER_TYPES } from '@dirty-geometry/vec2-recording/schema/schema';
 
 export const PLAYGROUND_COLORS = {
   intermediate: '#5b6577',

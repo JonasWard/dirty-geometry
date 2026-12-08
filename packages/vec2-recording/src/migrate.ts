@@ -2,8 +2,8 @@
  * Version 3 → version 4. Params become inputs; each node used exactly once (and not an output) is written into the
  * expression that uses it; every other node becomes a cell, in node order, so cells only refer to earlier ones.
  */
-import { isRest, operationById, slotType, type Type } from '../../schema/schema';
-import { checkDefinition, nameProblem, nonNull, roleOf, typeName } from '../../schema/typing';
+import { isRest, operationById, slotType, type Type } from '../schema/schema';
+import { checkDefinition, nameProblem, nonNull, roleOf, typeName } from '../schema/typing';
 import type { Cell, Definition, Expr, Input } from './definition';
 import { DefinitionError } from './definition';
 import type { ArgV3, DefinitionV3, NodeV3, SourceV3 } from './v3';

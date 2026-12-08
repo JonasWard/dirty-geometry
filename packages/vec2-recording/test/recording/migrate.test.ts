@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { recordPlate } from '../../examples/definitions/plate';
 import { checkDefinition } from '../../schema/typing';
-import { evaluate } from '../../src/recording/evaluate';
-import { fromV3 } from '../../src/recording/migrate';
-import { createRecorder } from '../../src/recording/recorder';
-import { evaluateDefinition } from '../../src/recording/replay';
-import type { DefinitionV3 } from '../../src/recording/v3';
+import { evaluate } from '../../src/evaluate';
+import { fromV3 } from '../../src/migrate';
+import { createRecorder } from '../../src/recorder';
+import { evaluateDefinition } from '../../src/replay';
+import type { DefinitionV3 } from '../../src/v3';
 import fixtureJson from '../schema/dense/v3/fixtures.json';
 
 const fixtures = fixtureJson as unknown as { name: string; definition: DefinitionV3 }[];

@@ -2,7 +2,7 @@
  * Seeded random version 4 definitions that type-check: for round-trip properties (dense packing, printing and
  * parsing). Literals sit on the default ranges' grids, so packing keeps them exactly.
  */
-import type { Definition, Expr, Fn } from '../../src/recording/definition';
+import type { Definition, Expr, Fn } from '../../src/definition';
 import dense from '../../schema/vec2.dense.json';
 import { isKind, isOptional, isRest, operations, slotType, type Type } from '../../schema/schema';
 import { assignable, isNumeric, members, nonNull, roleOf, typeName, typer, widen } from '../../schema/typing';

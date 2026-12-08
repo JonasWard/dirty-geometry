@@ -9,10 +9,10 @@ import {
   LOG_OPS,
   TRIG_OPS,
 } from '@dirty-geometry/fn/math';
-import type { Expr } from '@dirty-geometry/vec2/recording/definition';
-import type { ExprPath } from '@dirty-geometry/vec2/recording/expr';
-import { operations, type Operation, type Type } from '@dirty-geometry/vec2/schema/schema';
-import { assignable, isNumeric, members, roleOf, typeName } from '@dirty-geometry/vec2/schema/typing';
+import type { Expr } from '@dirty-geometry/vec2-recording/definition';
+import type { ExprPath } from '@dirty-geometry/vec2-recording/expr';
+import { operations, type Operation, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
+import { assignable, isNumeric, members, roleOf, typeName } from '@dirty-geometry/vec2-recording/schema/typing';
 import { DEFAULT_VALUES, defaultLiteral, literalShape } from '../defaults';
 import { callFunction, chain, changeOp, formChoices, methodsOf, partsOf, unchain, wrapMath } from '../model/ops';
 import { operationLabel } from '../operations';

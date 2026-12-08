@@ -6,8 +6,8 @@
  * core operations and two fixed examples.
  */
 import { fromCall, type CallName } from '@dirty-geometry/fn/calls';
-import type { Definition, Expr } from '@dirty-geometry/vec2/recording/definition';
-import { operations } from '@dirty-geometry/vec2/schema/schema';
+import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
+import { operations } from '@dirty-geometry/vec2-recording/schema/schema';
 import { EXAMPLES } from './examples';
 import { compactJson, operationsUsed } from './json';
 import { compactReference, fullReference, operationById, referenceLine, signature } from './reference';

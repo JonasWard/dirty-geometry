@@ -622,3 +622,40 @@ export function halfEdges(): Marks {
     ...mesh.vertices.map((p) => dot("dot", p)),
   ];
 }
+
+/** Single arcs: through three points, leaving along a tangent, and as a fillet in a corner (Arc2.from…). */
+export function arcSingles(): Marks {
+  const three = [v(0, 0.4), v(1, 1.8), v(2.4, 1.2)] as const;
+  const throughThree = Arc2.fromThreePoints(...three);
+  const start = v(3.2, 0.2);
+  const tangent = v(1, 1.2).unit();
+  const tangentArc = Arc2.fromTangent(start, tangent, v(5, 1.4));
+  const corner = [v(0.2, 2.8), v(1.6, 4.4), v(4.6, 3.4)] as const;
+  const fillet = Arc2.fromFillet(...corner, 2);
+  return [
+    outline("ghost", [corner[0], corner[1], corner[2]], false),
+    outline("ghost", [start, start.add(tangent.scale(1.2))], false),
+    outline("ink", [corner[0], fillet.from], false),
+    outline("ink", [fillet.to, corner[2]], false),
+    ...[throughThree, tangentArc, fillet].map((arc) => outline("accent", arc.toPolyline(0.005), false)),
+    ...three.map((p) => dot("hollow", p)),
+    dot("hollow", start),
+    dot("hollow", v(5, 1.4)),
+    dot("dot", fillet.from),
+    dot("dot", fillet.to),
+  ];
+}
+
+/** Arcs chained: a scalloped closed region and a wave, each vertex a joint (ArcPolygon2, ArcPolyline2). */
+export function arcChains(): Marks {
+  const corners = [v(0, 0), v(2, 0), v(4, 0), v(4, 2), v(4, 4), v(2, 4), v(0, 4), v(0, 2)];
+  const region = new ArcPolygon2(corners, corners.map((_, i) => (i % 2 === 0 ? 0.45 : -0.45)));
+  const wave = [v(0, 5.2), v(1.3, 5.2), v(2.6, 5.2), v(4, 5.2)];
+  const curve = new ArcPolyline2(wave, [0.5, -0.5, 0.5]);
+  return [
+    area("tint", region.toPolygon(0.005)),
+    outline("ink", region.toPolygon(0.005).vertices),
+    outline("accent", curve.toPolyline(0.005).vertices, false),
+    ...[...corners, ...wave].map((p) => dot("hollow", p)),
+  ];
+}

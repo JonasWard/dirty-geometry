@@ -7,6 +7,8 @@ export const sketchFns = {
   hero: compute.hero,
   crossings: compute.crossings,
   arcs: compute.arcs,
+  arcSingles: compute.arcSingles,
+  arcChains: compute.arcChains,
   boxIndex: compute.boxIndex,
   containment: compute.containment,
   closestPoints: compute.closestPoints,
@@ -166,13 +168,22 @@ export const demoSketches: Readonly<Record<string, SketchName>> = {
 };
 
 /**
+ * One demo shown as several cards, keyed `id:variant`: each card links to the same demo page but carries its own
+ * label, title and picture, so a demo spanning two steps can sit in both.
+ */
+export const demoVariants: Readonly<Record<string, { label: string; title: string; sketch: SketchName }>> = {
+  "arcs:single": { label: "Arc2", title: "Arc2", sketch: "arcSingles" },
+  "arcs:chains": { label: "ArcPolyline2 / ArcPolygon2", title: "ArcPolyline2 / ArcPolygon2", sketch: "arcChains" },
+};
+
+/**
  * vec2's demos grouped by the overview's steps (index into `home.overview.steps`), in reading order. Step 0
  * (vectors) has no demo of its own; definitions come last, after the operations.
  */
 export const vec2DemoGroups: readonly { step: number | "definitions"; ids: readonly string[] }[] = [
   { step: 1, ids: ["intersection-lines"] },
-  { step: 2, ids: ["arcs"] },
-  { step: 3, ids: ["curves", "tri-mesh2", "grid2", "grid2-rectangle-detection"] },
+  { step: 2, ids: ["arcs:single"] },
+  { step: 3, ids: ["curves", "arcs:chains", "tri-mesh2", "grid2", "grid2-rectangle-detection"] },
   { step: 4, ids: ["aabb2", "interval2", "box-index", "contains2", "overlap2", "distance2", "relation2"] },
   { step: 5, ids: ["constrained-delaunay", "boolean2", "arc-boolean2", "cut2", "convex-decomposition2", "minkowski2"] },
   { step: "definitions", ids: ["definitions"] },

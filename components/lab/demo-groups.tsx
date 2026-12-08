@@ -1,5 +1,5 @@
 import DemoCard from "@/components/lab/demo-card";
-import { vec2DemoGroups } from "@/components/sketches";
+import { demoVariants, vec2DemoGroups } from "@/components/sketches";
 import type { Locale } from "@/config";
 import { getDemoPath, getTranslations } from "@/utilities/l10n";
 import { demosFor, type DemoLibrary, type DemoMeta } from "@dirty-geometry/visualisation/meta";
@@ -21,23 +21,30 @@ const spans = [
 export default function DemoGroups({ locale, library }: { locale: Locale; library: DemoLibrary }) {
   const t = getTranslations(locale);
   const demos = demosFor(library);
-  const card = (demo: DemoMeta) => (
+  const summaries = t.lab.summaries as Record<string, string>;
+  /** `key` is a demo id, or `id:variant` for one of several cards of the same demo. */
+  const card = (demo: DemoMeta, key = demo.id) => (
     <DemoCard
-      key={demo.id}
+      key={key}
       demo={demo}
       href={getDemoPath(locale, library, demo.id)}
-      summary={(t.lab.summaries as Record<string, string>)[demo.id]}
+      summary={summaries[key]}
+      variant={demoVariants[key]}
     />
   );
-  if (library !== "vec2") return <div className={grid}>{demos.map(card)}</div>;
+  if (library !== "vec2") return <div className={grid}>{demos.map((demo) => card(demo))}</div>;
 
   const byId = new Map(demos.map((demo) => [demo.id, demo]));
-  const grouped = new Set(vec2DemoGroups.flatMap((group) => group.ids));
+  const baseId = (key: string) => key.split(":")[0]!;
+  const grouped = new Set(vec2DemoGroups.flatMap((group) => group.ids.map(baseId)));
   const rest = demos.filter((demo) => !grouped.has(demo.id));
   return (
     <div className="grid gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {vec2DemoGroups.map(({ step, ids }) => {
-        const members = ids.map((id) => byId.get(id)).filter((demo): demo is DemoMeta => demo !== undefined);
+        const members = ids.flatMap((key) => {
+          const demo = byId.get(baseId(key));
+          return demo ? [{ demo, key }] : [];
+        });
         if (members.length === 0) return null;
         const heading = step === "definitions" ? t.lab.groups.definitions : t.home.overview.steps[step]!.title;
         return (
@@ -50,11 +57,11 @@ export default function DemoGroups({ locale, library }: { locale: Locale; librar
               )}
               <span className="text-base font-extrabold tracking-tight">{heading}</span>
             </h3>
-            <div className={spans[Math.min(members.length, 4) - 1]!.inner}>{members.map(card)}</div>
+            <div className={spans[Math.min(members.length, 4) - 1]!.inner}>{members.map(({ demo, key }) => card(demo, key))}</div>
           </section>
         );
       })}
-      {rest.length > 0 && <div className={`${spans[3].outer} ${grid}`}>{rest.map(card)}</div>}
+      {rest.length > 0 && <div className={`${spans[3].outer} ${grid}`}>{rest.map((demo) => card(demo))}</div>}
     </div>
   );
 }

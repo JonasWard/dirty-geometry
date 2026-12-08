@@ -183,7 +183,8 @@
     "openPlayground": "Spielwiese öffnen",
     "summaries": {
       "curves": "Polylinien und Polygone: Punkte nach Index und nach Länge entlang der Kurve, und nächste Punkte.",
-      "arcs": "Bögen als Sehne plus Wölbung, verkettet zu Bogen-Polylinien und Bogen-Polygonen.",
+      "arcs:single": "Einzelne Bögen: durch drei Punkte, entlang einer Tangente oder als Ausrundung einer Ecke.",
+      "arcs:chains": "Bögen, verkettet zu offenen Polylinien und geschlossenen Polygonen, jeder Stoss ein Eckpunkt.",
       "intersection-lines": "Wo sich Strecken, Strahlen und Geraden kreuzen, auch parallele und überlappende.",
       "constrained-delaunay": "Triangulierungen, die vorgegebene Kanten behalten, vom einzelnen Dreieck bis zu sich selbst kreuzenden Umrissen.",
       "contains2": "Ob Punkte, Strecken und Formen in einem Container liegen.",

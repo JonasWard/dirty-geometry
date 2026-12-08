@@ -183,7 +183,8 @@
     "openPlayground": "Apri il playground",
     "summaries": {
       "curves": "Polilinee e poligoni: punti per indice e per lunghezza lungo la curva, e punti più vicini.",
-      "arcs": "Archi come corda più freccia, concatenati in polilinee e poligoni ad archi.",
+      "arcs:single": "Archi singoli: per tre punti, lungo una tangente o come raccordo in un angolo.",
+      "arcs:chains": "Archi concatenati in polilinee aperte e poligoni chiusi, ogni giunto un vertice.",
       "intersection-lines": "Dove segmenti, raggi e rette si incrociano, anche paralleli e sovrapposti.",
       "constrained-delaunay": "Triangolazioni che mantengono spigoli dati, da un singolo triangolo a contorni che si autointersecano.",
       "contains2": "Se punti, segmenti e forme stanno dentro un contenitore.",

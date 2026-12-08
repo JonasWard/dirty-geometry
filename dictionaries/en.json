@@ -183,7 +183,8 @@
     "openPlayground": "Open the playground",
     "summaries": {
       "curves": "Polylines and polygons: points by index and by length along them, and closest points.",
-      "arcs": "Arcs as a chord plus a bulge, chained into arc polylines and arc polygons.",
+      "arcs:single": "Single arcs: through three points, leaving along a tangent, or filleting a corner.",
+      "arcs:chains": "Arcs chained into open polylines and closed polygons, each joint a vertex.",
       "intersection-lines": "Where segments, rays and lines cross, including parallel and overlapping ones.",
       "constrained-delaunay": "Triangulations that keep given edges, from a single triangle to self-crossing outlines.",
       "contains2": "Whether points, segments and shapes lie inside a container.",

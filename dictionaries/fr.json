@@ -183,7 +183,8 @@
     "openPlayground": "Ouvrir le bac à sable",
     "summaries": {
       "curves": "Polylignes et polygones : points par indice et par longueur le long de la courbe, et points les plus proches.",
-      "arcs": "Des arcs comme corde plus flèche, enchaînés en polylignes et polygones d'arcs.",
+      "arcs:single": "Arcs simples : par trois points, le long d'une tangente ou en congé dans un angle.",
+      "arcs:chains": "Arcs enchaînés en polylignes ouvertes et en polygones fermés, chaque jonction étant un sommet.",
       "intersection-lines": "Là où segments, rayons et droites se croisent, y compris parallèles et superposés.",
       "constrained-delaunay": "Des triangulations qui gardent des arêtes données, d'un seul triangle à des contours qui se recoupent.",
       "contains2": "Si des points, segments et formes sont à l'intérieur d'un conteneur.",

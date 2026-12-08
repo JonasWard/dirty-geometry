@@ -1,18 +1,28 @@
+import { demoSketches } from "@/components/sketches";
+import Sketch from "@/components/sketches/sketch";
 import type { DemoMeta } from "@dirty-geometry/visualisation/meta";
 import Link from "next/link";
 
-/** Card linking to one demo page; metadata only, so it renders without three.js. */
-export default function DemoCard({ demo, href }: { demo: DemoMeta; href: string }) {
+/** Card linking to one demo page: its computed picture, title and one-line summary; renders without three.js. */
+export default function DemoCard({ demo, href, summary }: { demo: DemoMeta; href: string; summary?: string }) {
+  const sketch = demoSketches[`${demo.library}/${demo.id}`];
   return (
     <Link
       href={href}
-      className="group block border border-dg-border p-4 hover:border-dg-steel-600 transition-colors duration-200"
+      className="group flex flex-col border border-dg-border bg-dg-surface hover:border-dg-steel-600 transition-colors duration-200"
     >
-      <p className="text-[10px] font-bold tracking-[0.3em] uppercase text-dg-sky-600 mb-2">{demo.label}</p>
-      <h3 className="text-base font-bold mb-2 group-hover:text-dg-steel-600 transition-colors duration-200">
-        {demo.title}
-      </h3>
-      <p className="text-sm text-dg-muted leading-relaxed line-clamp-3">{demo.description}</p>
+      {sketch && (
+        <div className="relative aspect-[3/2] border-b border-dg-border bg-dg-elevated">
+          <Sketch name={sketch} label={demo.title} className="absolute inset-3 h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)]" />
+        </div>
+      )}
+      <div className="p-4">
+        <p className="font-mono text-[11px] text-dg-sky-600 mb-1">{demo.label}</p>
+        <h3 className="text-base font-bold mb-1.5 group-hover:text-dg-steel-600 transition-colors duration-200">
+          {demo.title}
+        </h3>
+        <p className="text-sm text-dg-muted leading-relaxed">{summary ?? demo.description}</p>
+      </div>
     </Link>
   );
 }

@@ -1,6 +1,6 @@
-import DemoCard from "@/components/lab/demo-card";
-import { getDemoPath, getLocale, getPlaygroundPath, getTranslations } from "@/utilities/l10n";
-import { demoLibraryInfo, demosFor, type DemoLibrary } from "@dirty-geometry/visualisation/meta";
+import DemoGroups from "@/components/lab/demo-groups";
+import { getLocale, getPlaygroundPath, getTranslations } from "@/utilities/l10n";
+import { demoLibraryInfo, type DemoLibrary } from "@dirty-geometry/visualisation/meta";
 import Link from "next/link";
 
 /** `/lab/<library>/`: one library's demos. */
@@ -20,11 +20,7 @@ export default function LibraryIndex({ locale, library }: { locale?: string; lib
         <p className="text-base text-dg-muted leading-relaxed">{t.lab.libraries[library]}</p>
       </section>
       {library === "vec2" && <PlaygroundCallout locale={activeLocale} />}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {demosFor(library).map((demo) => (
-          <DemoCard key={demo.id} demo={demo} href={getDemoPath(activeLocale, library, demo.id)} />
-        ))}
-      </div>
+      <DemoGroups locale={activeLocale} library={library} />
     </div>
   );
 }

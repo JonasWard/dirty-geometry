@@ -22,7 +22,7 @@ export default function SketchGrid({ locale }: { locale: Locale }) {
               <li key={sketch.key}>
                 <Link href={getDemoPath(locale, sketch.demo.library, sketch.demo.id)} className="group block">
                   <div className="aspect-square mb-4 border border-dg-border bg-dg-elevated p-4 group-hover:border-dg-steel-600 transition-colors duration-200">
-                    <Sketch marks={sketch.marks()} label={item.title} className="h-full w-full" />
+                    <Sketch name={sketch.sketch} label={item.title} className="h-full w-full" />
                   </div>
                   <div className="flex items-baseline gap-3 mb-1">
                     <span className="font-mono text-xs text-dg-sky-600">{String(i + 1).padStart(2, "0")}</span>

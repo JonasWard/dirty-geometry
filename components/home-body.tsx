@@ -2,7 +2,6 @@ import Overview from '@/components/home/overview';
 import SketchGrid from '@/components/home/sketch-grid';
 import Why from '@/components/home/why';
 import SiteHeader from '@/components/site-header';
-import { hero } from '@/components/sketches/compute';
 import Sketch from '@/components/sketches/sketch';
 import { Page } from '@/config';
 import { getDemoPath, getLocale, getPath, getPlaygroundPath, getTranslations } from '@/utilities/l10n';
@@ -73,7 +72,7 @@ export default function HomeBody({ locale, page = 'home' }: { locale?: string; p
               {demoLibraries.map((library) => `${demoLibraryInfo[library].label} · ${demosFor(library).length} ${t.lab.demos}`).join('   /   ')}
             </p>
           </div>
-          <Sketch marks={hero()} label={t.home.hero.heading} className="w-full max-w-[420px] md:w-[min(38vw,520px)] md:max-w-none aspect-square" />
+          <Sketch name="hero" eager label={t.home.hero.heading} className="w-full max-w-[420px] md:w-[min(38vw,520px)] md:max-w-none aspect-square" />
         </div>
       </section>
 

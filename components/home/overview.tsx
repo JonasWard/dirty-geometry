@@ -53,7 +53,7 @@ export default function Overview({ locale }: { locale: Locale }) {
                   )}
                 </div>
                 <div className="relative aspect-[4/3] mb-3 bg-dg-elevated border border-dg-border">
-                  <Sketch marks={step.marks()} label={text.title} className="absolute inset-3 h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)]" />
+                  <Sketch name={step.sketch} label={text.title} className="absolute inset-3 h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)]" />
                 </div>
                 <p className="text-sm text-dg-muted leading-relaxed mb-3">{text.body}</p>
                 <div className="mt-auto">

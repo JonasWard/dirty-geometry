@@ -5,35 +5,136 @@
   "pages": {
     "home": "Home",
     "about": "About",
-    "frame": "3D Frame",
+    "frame": "Notes",
     "lab": "Lab",
     "vec2": "vec2",
     "graph": "graph"
   },
   "home": {
     "meta": {
-      "title": "dirty-geometry — The Pattern Guy",
-      "description": "Portfolio of dirty-geometry, a creative pattern designer based in Switzerland."
+      "title": "dirty-geometry — 2D geometry libraries and demos",
+      "description": "dirty-geometry: small TypeScript geometry libraries, with interactive demos and a playground, from Switzerland."
     },
     "hero": {
-      "eyebrow": "Pattern Designer",
+      "eyebrow": "Research · Computational Geometry",
       "heading": "dirty-geometry",
       "tagline": "Messing about",
-      "cta": "View Work"
+      "lede": "A research project on how to describe geometry: as coordinates, as operations, and as short definitions that rebuild a shape. The libraries are what falls out along the way."
     },
-    "problems": {
-      "entries": "Entries",
-      "how-to-define-a-frame": {
+    "sketches": {
+      "heading": "From simple to complex",
+      "intro": "Twelve algorithms, roughly in the order they build on each other. Every picture is computed by the libraries when the site is built, not drawn.",
+      "demo": "Demo",
+      "items": {
+        "crossings": {
+          "title": "Crossings",
+          "caption": "Where segments cross. Everything later rests on getting this exactly right, so the orientation tests behind it are exact."
+        },
+        "arcs": {
+          "title": "Arcs",
+          "caption": "Curves as chains of arcs, each a chord and a bulge, so offsets and intersections stay exact instead of sampled."
+        },
+        "boxIndex": {
+          "title": "Box index",
+          "caption": "A packed R-tree over boxes: which ones meet a query, without testing every box. The cheap first pass before exact tests."
+        },
+        "containment": {
+          "title": "Inside or out",
+          "caption": "Point in polygon by winding number: the question every boolean and every triangulation keeps asking."
+        },
+        "closestPoints": {
+          "title": "Closest points",
+          "caption": "The shortest segment between two shapes. Regions count their inside, so touching or nested shapes are zero apart."
+        },
+        "relations": {
+          "title": "Relations",
+          "caption": "Every pair gets exactly one tag: disjoint, touch, overlap, inside, contains or equal. Overlap plus containment, nothing new."
+        },
+        "triangulation": {
+          "title": "Constrained Delaunay",
+          "caption": "A triangulation that keeps the input's edges. It is the workhorse the next three are built on."
+        },
+        "booleans": {
+          "title": "Booleans",
+          "caption": "Union and subtraction: triangulate all edges together, then keep the regions whose winding number says so."
+        },
+        "cuts": {
+          "title": "Cuts",
+          "caption": "Regions split along a line or along curves, arcs kept exact. A cut only counts where it actually separates."
+        },
+        "convexPieces": {
+          "title": "Convex pieces",
+          "caption": "Triangles merged back into convex pieces, across every edge whose removal leaves no dent."
+        },
+        "minkowski": {
+          "title": "Minkowski sum",
+          "caption": "One shape swept along another: easy for convex pieces, so decompose, sum in pairs, then unite."
+        },
+        "pathSearch": {
+          "title": "Path search",
+          "caption": "A* across a graph with gaps. The graph library carries the same ideas over to networks and meshes."
+        }
+      }
+    },
+    "overview": {
+      "heading": "How it fits together",
+      "intro": "vec2 grows from a single vector. Each step is made of the ones before it, and nothing reaches back up.",
+      "steps": [
+        {
+          "title": "Vectors",
+          "body": "Everything starts as a point: an immutable pair of numbers, with exact orientation and in-circle tests and one explicit tolerance."
+        },
+        {
+          "title": "Line-like types",
+          "body": "Segments, rays, infinite lines and the Hesse form: four ways to say straight, and where any two of them meet."
+        },
+        {
+          "title": "Circles and arcs",
+          "body": "An arc is stored as a chord and a bulge, so a curve stays exact instead of turning into points."
+        },
+        {
+          "title": "Clusters",
+          "body": "Segments and arcs chained into open curves and closed regions with holes, then into meshes and grids."
+        },
+        {
+          "title": "Distance logic",
+          "body": "How far apart, inside or not, touching or overlapping. Boxes find the candidate pairs, boundary pieces give the exact answer, and relations combine overlap and containment."
+        },
+        {
+          "title": "Operations",
+          "body": "Booleans, convex decomposition and Minkowski sums build on one constrained triangulation; cuts reuse the booleans' loop tracing."
+        }
+      ],
+      "definitions": "On top: definitions, geometry recorded as expressions over these operations and packed into a link.",
+      "graph": "Beside vec2: the graph library, undirected graphs and half-edge meshes on the same vectors."
+    },
+    "why": {
+      "heading": "Why do this?",
+      "points": [
+        {
+          "title": "One description is never enough",
+          "body": "The same shape can be a list of coordinates, a sequence of operations, or a short definition that rebuilds it. Each is good at something different; the project is about moving between them without losing anything."
+        },
+        {
+          "title": "Robust before fast",
+          "body": "Geometry code usually breaks on the edge cases: collinear points, touching shapes, slivers. Exact predicates and explicit tolerances make those cases the starting point, not an afterthought."
+        },
+        {
+          "title": "Few algorithms, composed",
+          "body": "Booleans, decomposition and Minkowski sums reuse one triangulation; relations are overlap plus containment; one box index culls the candidate pairs for distance, overlap and containment. Fewer code paths to get right, and every fix travels upward."
+        },
+        {
+          "title": "See it to trust it",
+          "body": "Geometry bugs are visual. Every algorithm has a demo of its hard cases, and the sketches on this page are computed, not drawn."
+        }
+      ]
+    },
+    "entries": {
+      "heading": "Notes",
+      "read": "Read",
+      "frame": {
         "title": "a Frame in Space",
         "desc": "How one goes about defining a frame in 3D space."
-      },
-      "item2": {
-        "title": "Surface Design",
-        "desc": "Bold repeating motifs for print & digital media."
-      },
-      "item3": {
-        "title": "Brand Patterns",
-        "desc": "Signature patterns that define identity systems."
       }
     },
     "contact": {
@@ -43,10 +144,10 @@
   },
   "about": {
     "meta": {
-      "description": "About dirty-geometry, a creative pattern designer based in Switzerland."
+      "description": "About dirty-geometry: small geometry libraries and demos from Switzerland."
     },
     "heading": "About dirty-geometry",
-    "subheading": "Based in Switzerland, I create patterns that bridge tradition and contemporary design. Find me at <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
+    "subheading": "Based in Switzerland, I write small geometry libraries and the demos that go with them. Find me at <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
   },
   "notFound": {
     "meta": {
@@ -79,6 +180,36 @@
     },
     "playground": "Playground",
     "playgroundIntro": "Build a vec2 definition from inputs, your own functions and cells, each cell one expression edited in place or as code. Every cell's geometry is drawn, and the whole definition lives in the link as a densing string. Its View tab leaves only the input values to play with, kept in the link as well. Or describe a shape in words: a free model writes the code, and the playground checks it before it opens.",
-    "openPlayground": "Open the playground"
+    "openPlayground": "Open the playground",
+    "summaries": {
+      "curves": "Polylines and polygons: points by index and by length along them, and closest points.",
+      "arcs:single": "Single arcs: through three points, leaving along a tangent, or filleting a corner.",
+      "arcs:chains": "Arcs chained into open polylines and closed polygons, each joint a vertex.",
+      "intersection-lines": "Where segments, rays and lines cross, including parallel and overlapping ones.",
+      "constrained-delaunay": "Triangulations that keep given edges, from a single triangle to self-crossing outlines.",
+      "contains2": "Whether points, segments and shapes lie inside a container.",
+      "tri-mesh2": "The mesh as data: shared vertices, inner and boundary edges, and the loops they close.",
+      "overlap2": "Whether two shapes share any point, with touching counted or not.",
+      "boolean2": "Union, intersection and subtraction of polygons, built on a triangulation.",
+      "arc-boolean2": "The same operations on curved shapes, with exact arcs in the result.",
+      "minkowski2": "Shapes swept along each other: convex sums, rounded offsets and differences.",
+      "convex-decomposition2": "Shapes split into convex pieces, step by step, as Minkowski sums do it.",
+      "distance2": "The shortest segment between two shapes, zero when they touch.",
+      "relation2": "One tag per pair of shapes: disjoint, touch, overlap, inside, contains or equal.",
+      "cut2": "Regions cut into pieces along a line or along curves.",
+      "box-index": "A packed R-tree over boxes for fast box, point and pair queries.",
+      "aabb2": "Axis-aligned bounding boxes, including those of unbounded rays and lines.",
+      "interval2": "One-dimensional intervals: merging, complements and the longest gap.",
+      "grid2": "Grids with uniform or custom cells: lines, polygon fills and cell set operations.",
+      "grid2-rectangle-detection": "Rectilinear outlines snapped to a grid and covered by as few rectangles as possible.",
+      "definitions": "A plate recorded once as a definition, stored as JSON and replayed with new values.",
+      "path-search": "BFS, Dijkstra and A* across a weighted graph.",
+      "edge-subgraph": "Working on a subset of a graph's edges: cycles, spurs and components.",
+      "half-edge": "Half-edge meshes built from n-gon faces."
+    },
+    "groups": {
+      "definitions": "Definitions",
+      "step": "Step"
+    }
   }
 }

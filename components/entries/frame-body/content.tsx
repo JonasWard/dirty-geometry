@@ -1,147 +1,147 @@
-import AxesGraphic from "@/components/entries/frame-body/axes-graphic.svg";
-import OrientationVsFrameGraphic from "@/components/entries/frame-body/orientation-vs-frame-graphic.svg";
-import MatrixGraphic from "@/components/entries/frame-body/matrix-graphic.svg";
-import ThreePointsGraphic from "@/components/entries/frame-body/three-points-graphic.svg";
-import type { StaticImageData } from "next/image";
+import {
+  AxesGraphic,
+  MatrixGraphic,
+  OrientationGraphic,
+  PoseGraphic,
+  ThreePointsGraphic,
+} from '@/components/entries/frame-body/graphics';
+import type { ReactNode } from 'react';
 
-const toImageSrc = (graphic: string | StaticImageData) =>
-  typeof graphic === "string" ? graphic : graphic.src;
+/** A diagram above a title and a short text, styled like the lab's demo cards. */
+function Card({ picture, title, children }: { picture: ReactNode; title: string; children: ReactNode }) {
+  return (
+    <article className='flex flex-col border border-dg-border bg-dg-surface'>
+      <div className='border-b border-dg-border bg-dg-elevated p-3'>
+        <div className='mx-auto max-w-[320px]'>{picture}</div>
+      </div>
+      <div className='p-4'>
+        <h3 className='text-base font-bold mb-1.5'>{title}</h3>
+        <div className='space-y-1.5 text-sm text-dg-muted leading-relaxed'>{children}</div>
+      </div>
+    </article>
+  );
+}
+
+/** A section heading in the landing page's style: a mono number and a title over a rule. */
+function Heading({ number, children }: { number: string; children: string }) {
+  return (
+    <h2 className='flex items-baseline gap-2 border-b-2 border-dg-navy-900 pb-1.5 mb-6'>
+      <span className='font-mono text-xs text-dg-sky-600'>{number}</span>
+      <span className='text-xl font-extrabold tracking-tight'>{children}</span>
+    </h2>
+  );
+}
 
 const methods = [
   {
-    title: '1) Origin + two orthonormal directions',
-    idea: 'Pick an origin O, then choose x and y as unit vectors with x dot y = 0. The third axis is z = x x y.',
-    unique: 'Unique when x and y are non-zero, orthogonal, normalized, and the handedness convention is fixed.'
+    title: 'Origin + two orthonormal directions',
+    idea: 'Pick an origin O, then choose x and y as unit vectors with x · y = 0. The third axis is z = x × y.',
+    unique: 'x and y are non-zero, orthogonal, normalized, and the handedness convention is fixed.',
   },
   {
-    title: '2) Origin + three points (O, A, B)',
+    title: 'Origin + three points (O, A, B)',
     idea: 'Use OA as the first axis. Project OB to remove its component along OA to get the second axis. Cross-product gives the third.',
-    unique: 'Unique when A != O, B is not collinear with OA, and you enforce right-handed orientation.'
+    unique: 'A ≠ O, B is not collinear with OA, and you enforce right-handed orientation.',
   },
   {
-    title: '3) Translation + rotation matrix R',
+    title: 'Translation + rotation matrix R',
     idea: 'A rigid transform [R | t] already encodes a frame: columns of R are axes, t is the origin.',
-    unique: 'Unique when R is orthonormal (R^T R = I, det(R)=+1).'
+    unique: 'R is orthonormal (RᵀR = I, det R = +1).',
   },
   {
-    title: '4) Translation + quaternion q',
+    title: 'Translation + quaternion q',
     idea: 'Convert q to a rotation matrix and pair it with origin t.',
-    unique: 'Unique up to sign because q and -q represent the same rotation.'
+    unique: 'q has unit length, and only up to sign: q and −q give the same rotation.',
   },
   {
-    title: '5) Plane normal + in-plane direction + point',
-    idea: 'Given point O, normal n, and tangent u in the plane, normalize n and u then set v = n x u.',
-    unique: 'Unique when n and u are non-zero and not parallel.'
-  }
+    title: 'Plane normal + in-plane direction + point',
+    idea: 'Given point O, normal n, and tangent u in the plane, normalize n and u then set v = n × u.',
+    unique: 'n and u are non-zero and not parallel.',
+  },
 ];
 
 export default function FrameBody() {
   return (
-    <div className="max-w-5xl space-y-16">
-      <section className="max-w-3xl">
-        <p className="text-xs font-bold tracking-[0.45em] uppercase mb-6 text-dg-sky-600">
-          3D Geometry Notes
-        </p>
-        <h1 className="text-4xl md:text-6xl font-extrabold leading-tight tracking-tight mb-6">
+    <div className='max-w-[1100px] space-y-16'>
+      <section className='max-w-3xl'>
+        <p className='text-xs font-bold tracking-[0.45em] uppercase mb-6 text-dg-sky-600'>Notes · 3D geometry</p>
+        <h1 className='font-bold leading-tight tracking-tight mb-6' style={{ fontSize: 'clamp(2.25rem, 5vw, 4rem)' }}>
           Ways to uniquely define a frame in 3D space
         </h1>
-        <p className="text-lg text-dg-muted leading-relaxed">
+        <p className='text-lg text-dg-muted leading-relaxed'>
           A frame is an origin and three orthonormal axes. Different data can define the same frame, as long as you
           remove ambiguities such as scale, collinearity, and handedness.
         </p>
       </section>
 
-      <section className="grid gap-8 md:grid-cols-2">
-        <article className="border border-dg-border bg-dg-surface">
-          <img
-            src={toImageSrc(AxesGraphic)}
-            alt="3D frame axes"
-            className="w-full h-auto"
-          />
-          <div className="p-6">
-            <h2 className="text-xl font-bold mb-3">Canonical frame components</h2>
-            <p className="text-dg-muted leading-relaxed">
-              Start from O and choose unit vectors x and y with x dot y = 0. Then z = x x y. This is the most direct
+      <section>
+        <Heading number='01'>Three ways to write one down</Heading>
+        <div className='grid gap-4 md:grid-cols-3'>
+          <Card picture={<AxesGraphic />} title='Canonical frame components'>
+            <p>
+              Start from O and choose unit vectors x and y with x · y = 0. Then z = x × y. This is the most direct
               definition.
             </p>
-          </div>
-        </article>
-
-        <article className="border border-dg-border bg-dg-surface">
-          <img
-            src={toImageSrc(ThreePointsGraphic)}
-            alt="Frame from three points"
-            className="w-full h-auto"
-          />
-          <div className="p-6">
-            <h2 className="text-xl font-bold mb-3">Build from points and constraints</h2>
-            <p className="text-dg-muted leading-relaxed">
-              O, A, and B define OA and a plane direction OB. Orthogonalize OB against OA to create a stable second
-              axis.
+          </Card>
+          <Card picture={<ThreePointsGraphic />} title='Build from points and constraints'>
+            <p>
+              O, A and B define OA and a plane direction OB. Orthogonalize OB against OA to get a stable second axis.
             </p>
-          </div>
-        </article>
-      </section>
-
-      <section className="border border-dg-border bg-dg-surface">
-        <img
-          src={toImageSrc(MatrixGraphic)}
-          alt="Frame from rigid transform"
-          className="w-full h-auto"
-        />
-        <div className="p-6">
-          <h2 className="text-xl font-bold mb-3">Rigid transform representation</h2>
-          <p className="text-dg-muted leading-relaxed">
-            In graphics and robotics, frames are often carried as transforms. The matrix columns are axis directions and
-            translation is the origin.
-          </p>
+          </Card>
+          <Card picture={<MatrixGraphic />} title='Rigid transform representation'>
+            <p>
+              In graphics and robotics, frames are carried as transforms. The matrix columns are the axes; the
+              translation is the origin.
+            </p>
+          </Card>
         </div>
       </section>
 
-      <section className="space-y-6">
-        <h2 className="text-2xl font-bold">Quaternion vs Euler angles vs frame in space</h2>
-        <p className="text-dg-muted leading-relaxed max-w-4xl">
-          Quaternion and Euler angles are both ways to encode <span className="font-semibold">orientation</span> only. A
-          frame in space is larger: it includes orientation <span className="font-semibold">and</span> position. In
-          other words, orientation answers &quot;which way is it pointing?&quot;, while a frame answers both &quot;which
-          way?&quot; and &quot;where?&quot;.
+      <section>
+        <Heading number='02'>Quaternion vs Euler angles vs frame in space</Heading>
+        <p className='text-dg-muted leading-relaxed max-w-3xl mb-6'>
+          Quaternions and Euler angles both encode <span className='font-semibold text-dg-ink'>orientation</span> only.
+          A frame in space includes orientation <span className='font-semibold text-dg-ink'>and</span>
+          {
+            ' position: orientation answers “which way is it pointing?”, a frame answers both “which way?” and “where?”.'
+          }
         </p>
-
-        <div className="border border-dg-border bg-dg-surface">
-          <img
-            src={toImageSrc(OrientationVsFrameGraphic)}
-            alt="Orientation versus frame comparison"
-            className="w-full h-auto"
-          />
+        <div className='grid gap-4 md:grid-cols-2 mb-4'>
+          <Card picture={<OrientationGraphic />} title='Orientation only'>
+            <p>Quaternion, Euler angles or a rotation matrix: three directions, but nowhere to stand.</p>
+          </Card>
+          <Card picture={<PoseGraphic />} title='Full frame in space'>
+            <p>Add a translation t and the same axes are placed in the world: a pose.</p>
+          </Card>
         </div>
-
-        <div className="grid gap-4 md:grid-cols-3">
-          <article className="border border-dg-border bg-dg-elevated/80 p-5">
-            <h3 className="font-bold mb-2">Euler angles</h3>
-            <p className="text-sm text-dg-muted mb-2">Three sequential rotations (for example yaw, pitch, roll).</p>
-            <p className="text-sm text-dg-subtle">
-              Intuitive to read, but depends on axis order and can suffer gimbal lock.
-            </p>
-          </article>
-
-          <article className="border border-dg-border bg-dg-elevated/80 p-5">
-            <h3 className="font-bold mb-2">Quaternion</h3>
-            <p className="text-sm text-dg-muted mb-2">Compact 4D representation of rotation.</p>
-            <p className="text-sm text-dg-subtle">
-              Stable for interpolation and composition; q and -q encode the same orientation.
-            </p>
-          </article>
-
-          <article className="border border-dg-border bg-dg-elevated/80 p-5">
-            <h3 className="font-bold mb-2">Frame (pose)</h3>
-            <p className="text-sm text-dg-muted mb-2">Position t plus orientation (Euler, quaternion, or matrix).</p>
-            <p className="text-sm text-dg-subtle">This is what uniquely places an object in world coordinates.</p>
-          </article>
+        <div className='grid gap-4 md:grid-cols-3 mb-4'>
+          {[
+            [
+              'Euler angles',
+              'Three sequential rotations, for example yaw, pitch and roll.',
+              'Intuitive to read, but depends on axis order and can suffer gimbal lock.',
+            ],
+            [
+              'Quaternion',
+              'Compact 4D representation of rotation.',
+              'Stable for interpolation and composition; q and −q encode the same orientation.',
+            ],
+            [
+              'Frame (pose)',
+              'Position t plus orientation (Euler, quaternion or matrix).',
+              'This is what uniquely places an object in world coordinates.',
+            ],
+          ].map(([title, what, note]) => (
+            <article key={title} className='border border-dg-border bg-dg-surface p-4'>
+              <h3 className='text-base font-bold mb-1.5'>{title}</h3>
+              <p className='text-sm text-dg-muted leading-relaxed mb-1.5'>{what}</p>
+              <p className='text-sm text-dg-subtle leading-relaxed'>{note}</p>
+            </article>
+          ))}
         </div>
-
-        <div className="border border-dg-border bg-dg-elevated/90 p-6">
-          <h3 className="font-bold mb-3">Practical rule of thumb</h3>
-          <p className="text-dg-muted leading-relaxed">
+        <div className='border-l-2 border-dg-navy-900 pl-4'>
+          <h3 className='text-base font-bold mb-1.5'>Practical rule of thumb</h3>
+          <p className='text-sm text-dg-muted leading-relaxed max-w-3xl'>
             If your data has only Euler angles or only a quaternion, you still need an origin (translation) to define a
             full frame. If you have both translation and orientation, you have a complete 3D pose.
           </p>
@@ -149,18 +149,20 @@ export default function FrameBody() {
       </section>
 
       <section>
-        <h2 className="text-2xl font-bold mb-6">Equivalently valid definitions</h2>
-        <div className="space-y-4">
+        <Heading number='03'>Equivalently valid definitions</Heading>
+        <ol className='divide-y divide-dg-border border-y border-dg-border'>
           {methods.map((method) => (
-            <article key={method.title} className="border border-dg-border bg-dg-elevated/70 p-6">
-              <h3 className="text-lg font-bold mb-2">{method.title}</h3>
-              <p className="text-dg-ink/90 mb-2">{method.idea}</p>
-              <p className="text-sm text-dg-subtle">
-                <span className="font-semibold">Uniqueness condition:</span> {method.unique}
-              </p>
-            </article>
+            <li key={method.title} className='grid gap-1 py-4 md:grid-cols-[18rem_1fr] md:gap-6'>
+              <h3 className='text-base font-bold'>{method.title}</h3>
+              <div>
+                <p className='text-sm text-dg-ink/90 leading-relaxed mb-1'>{method.idea}</p>
+                <p className='text-sm text-dg-subtle leading-relaxed'>
+                  <span className='font-semibold'>Unique when:</span> {method.unique}
+                </p>
+              </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
     </div>
   );

@@ -3,7 +3,7 @@ import type { VisualisationMeta } from '../../../core/meta';
 export const triMesh2VisualisationMeta: VisualisationMeta = {
   id: 'tri-mesh2',
   label: 'TriMesh2',
-  title: 'TriMesh2 containment',
+  title: 'TriMesh2',
   description:
     'Sample grid colored by TriMesh2.containsPoint. Green = inside, red = outside. Rows: simple shapes → multi-hole plates → irregular footprints. Columns compare slack: preferIn counts boundary as inside; preferOut is strict; larger |ε| widens the boundary band.',
   legend: [

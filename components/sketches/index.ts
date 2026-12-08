@@ -169,12 +169,11 @@ export const demoSketches: Readonly<Record<string, SketchName>> = {
 
 /**
  * One demo shown as several cards, keyed `id:variant`: each card links to the same demo page but carries its own
- * label, title and picture, so a demo spanning two steps can sit in both. A plain id overrides a single card.
+ * label, title and picture, so a demo spanning two steps can sit in both.
  */
 export const demoVariants: Readonly<Record<string, { label: string; title: string; sketch: SketchName }>> = {
   "arcs:single": { label: "Arc2", title: "Arc2", sketch: "arcSingles" },
   "arcs:chains": { label: "ArcPolyline2 / ArcPolygon2", title: "ArcPolyline2 / ArcPolygon2", sketch: "arcChains" },
-  "tri-mesh2": { label: "TriMesh2", title: "TriMesh2", sketch: "triMesh" },
 };
 
 /**

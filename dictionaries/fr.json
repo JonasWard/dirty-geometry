@@ -5,35 +5,136 @@
   "pages": {
     "home": "Accueil",
     "about": "À propos",
-    "frame": "Repère 3D",
+    "frame": "Notes",
     "lab": "Labo",
     "vec2": "vec2",
     "graph": "graph"
   },
   "home": {
     "meta": {
-      "title": "dirty-geometry — L'homme aux motifs",
-      "description": "Portfolio de dirty-geometry, un créateur de motifs basé en Suisse."
+      "title": "dirty-geometry — bibliothèques et démos de géométrie 2D",
+      "description": "dirty-geometry : de petites bibliothèques de géométrie en TypeScript, avec des démos interactives et un playground, depuis la Suisse."
     },
     "hero": {
-      "eyebrow": "Créateur de motifs",
+      "eyebrow": "Recherche · Géométrie algorithmique",
       "heading": "dirty-geometry",
       "tagline": "En train de bidouiller",
-      "cta": "Voir les créations"
+      "lede": "Un projet de recherche sur la manière de décrire la géométrie : par des coordonnées, par des opérations, et par de courtes définitions qui reconstruisent une forme. Les bibliothèques en sont le produit dérivé."
     },
-    "problems": {
-      "entries": "Entrées sélectionnées",
-      "how-to-define-a-frame": {
+    "sketches": {
+      "heading": "Du simple au complexe",
+      "intro": "Douze algorithmes, à peu près dans l'ordre où ils s'appuient les uns sur les autres. Chaque image est calculée par les bibliothèques à la construction du site, pas dessinée.",
+      "demo": "Démo",
+      "items": {
+        "crossings": {
+          "title": "Croisements",
+          "caption": "Là où des segments se croisent. Tout le reste en dépend, donc les tests d'orientation derrière sont exacts."
+        },
+        "arcs": {
+          "title": "Arcs",
+          "caption": "Des courbes comme chaînes d'arcs, chacun une corde et une flèche, pour que décalages et intersections restent exacts au lieu d'échantillonnés."
+        },
+        "boxIndex": {
+          "title": "Index de boîtes",
+          "caption": "Un R-tree compacté sur des boîtes : lesquelles touchent une requête, sans tester chaque boîte. Le premier tri bon marché avant les tests exacts."
+        },
+        "containment": {
+          "title": "Dedans ou dehors",
+          "caption": "Point dans un polygone par l'indice d'enroulement : la question que chaque opération booléenne et chaque triangulation repose sans cesse."
+        },
+        "closestPoints": {
+          "title": "Points les plus proches",
+          "caption": "Le plus court segment entre deux formes. Les régions comptent leur intérieur, donc des formes qui se touchent ou s'emboîtent sont à distance nulle."
+        },
+        "relations": {
+          "title": "Relations",
+          "caption": "Chaque paire reçoit exactement une étiquette : disjointes, se touchent, se chevauchent, dedans, contient ou égales. Chevauchement plus inclusion, rien de nouveau."
+        },
+        "triangulation": {
+          "title": "Delaunay contrainte",
+          "caption": "Une triangulation qui garde les arêtes de l'entrée. Le cheval de trait sur lequel reposent les trois suivants."
+        },
+        "booleans": {
+          "title": "Opérations booléennes",
+          "caption": "Union et soustraction : trianguler toutes les arêtes ensemble, puis garder les régions que l'indice d'enroulement désigne."
+        },
+        "cuts": {
+          "title": "Découpes",
+          "caption": "Des régions coupées le long d'une droite ou de courbes, les arcs restant exacts. Une découpe ne compte que là où elle sépare vraiment."
+        },
+        "convexPieces": {
+          "title": "Pièces convexes",
+          "caption": "Des triangles refondus en pièces convexes, par-dessus chaque arête dont le retrait ne crée pas de creux."
+        },
+        "minkowski": {
+          "title": "Somme de Minkowski",
+          "caption": "Une forme balayée le long d'une autre : facile pour des pièces convexes, donc décomposer, sommer par paires, puis unir."
+        },
+        "pathSearch": {
+          "title": "Recherche de chemin",
+          "caption": "A* à travers un graphe troué. La bibliothèque de graphes transpose les mêmes idées aux réseaux et aux maillages."
+        }
+      }
+    },
+    "overview": {
+      "heading": "Comment tout s'articule",
+      "intro": "vec2 part d'un seul vecteur. Chaque étape est faite des précédentes, et rien ne remonte.",
+      "steps": [
+        {
+          "title": "Vecteurs",
+          "body": "Tout commence par un point : une paire de nombres immuable, avec des tests exacts d'orientation et de cercle circonscrit, et une tolérance explicite."
+        },
+        {
+          "title": "Types linéaires",
+          "body": "Segments, rayons, droites et forme de Hesse : quatre façons de dire droit, et là où deux d'entre eux se rencontrent."
+        },
+        {
+          "title": "Cercles et arcs",
+          "body": "Un arc est stocké comme une corde et une flèche, pour qu'une courbe reste exacte au lieu de devenir des points."
+        },
+        {
+          "title": "Assemblages",
+          "body": "Segments et arcs enchaînés en courbes ouvertes et en régions fermées avec trous, puis en maillages et en grilles."
+        },
+        {
+          "title": "Logique de distance",
+          "body": "À quelle distance, dedans ou non, qui se touchent ou se chevauchent. Les boîtes trouvent les paires candidates, les morceaux de bord donnent la réponse exacte, et les relations combinent chevauchement et inclusion."
+        },
+        {
+          "title": "Opérations",
+          "body": "Booléens, décomposition convexe et sommes de Minkowski reposent sur une triangulation contrainte ; les découpes réutilisent le suivi de boucles des booléens."
+        }
+      ],
+      "definitions": "Au-dessus : les définitions, de la géométrie enregistrée comme expressions sur ces opérations et compactée dans un lien.",
+      "graph": "À côté de vec2 : la bibliothèque de graphes, graphes non orientés et maillages en demi-arêtes sur les mêmes vecteurs."
+    },
+    "why": {
+      "heading": "Pourquoi ce projet ?",
+      "points": [
+        {
+          "title": "Une seule description ne suffit jamais",
+          "body": "Une même forme peut être une liste de coordonnées, une suite d'opérations, ou une courte définition qui la reconstruit. Chacune excelle à autre chose ; le projet consiste à passer de l'une à l'autre sans rien perdre."
+        },
+        {
+          "title": "Robuste avant rapide",
+          "body": "Le code géométrique casse surtout sur les cas limites : points alignés, formes qui se touchent, éclats. Prédicats exacts et tolérances explicites en font le point de départ, pas une réflexion après coup."
+        },
+        {
+          "title": "Peu d'algorithmes, composés",
+          "body": "Booléens, décomposition et sommes de Minkowski réutilisent une même triangulation ; les relations sont chevauchement plus inclusion ; un seul index de boîtes trie les paires candidates pour la distance, le chevauchement et l'inclusion. Moins de chemins de code à fiabiliser, et chaque correction profite à tout ce qui est au-dessus."
+        },
+        {
+          "title": "Voir pour faire confiance",
+          "body": "Les bugs géométriques se voient. Chaque algorithme a une démo de ses cas difficiles, et les croquis de cette page sont calculés, pas dessinés."
+        }
+      ]
+    },
+    "entries": {
+      "heading": "Notes",
+      "read": "Lire",
+      "frame": {
         "title": "un repère dans l'espace",
         "desc": "Comment définir un repère dans l'espace."
-      },
-      "item2": {
-        "title": "Design de surface",
-        "desc": "Motifs répétitifs pour l'impression et le numérique."
-      },
-      "item3": {
-        "title": "Motifs de marque",
-        "desc": "Motifs signatures qui définissent les systèmes d'identité."
       }
     },
     "contact": {
@@ -43,10 +144,10 @@
   },
   "about": {
     "meta": {
-      "description": "À propos de dirty-geometry, créateur de motifs basé en Suisse."
+      "description": "À propos de dirty-geometry : petites bibliothèques de géométrie et démos, depuis la Suisse."
     },
     "heading": "À propos de dirty-geometry",
-    "subheading": "Basé en Suisse, je crée des motifs qui allient tradition et design contemporain. Retrouvez-moi sur <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
+    "subheading": "Basé en Suisse, j'écris de petites bibliothèques de géométrie et les démos qui vont avec. Retrouvez-moi sur <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
   },
   "notFound": {
     "meta": {
@@ -79,6 +180,36 @@
     },
     "playground": "Bac à sable",
     "playgroundIntro": "Construisez une définition vec2 à partir d’entrées, de vos propres fonctions et de cellules, chaque cellule étant une expression modifiée sur place ou sous forme de code. La géométrie de chaque cellule est dessinée, et toute la définition tient dans le lien sous forme de chaîne densing. L’onglet View ne laisse modifier que les valeurs des entrées, elles aussi gardées dans le lien. Ou décrivez une forme en mots : un modèle gratuit écrit le code, et le playground le vérifie avant de l’ouvrir.",
-    "openPlayground": "Ouvrir le bac à sable"
+    "openPlayground": "Ouvrir le bac à sable",
+    "summaries": {
+      "curves": "Polylignes et polygones : points par indice et par longueur le long de la courbe, et points les plus proches.",
+      "arcs:single": "Arcs simples : par trois points, le long d'une tangente ou en congé dans un angle.",
+      "arcs:chains": "Arcs enchaînés en polylignes ouvertes et en polygones fermés, chaque jonction étant un sommet.",
+      "intersection-lines": "Là où segments, rayons et droites se croisent, y compris parallèles et superposés.",
+      "constrained-delaunay": "Des triangulations qui gardent des arêtes données, d'un seul triangle à des contours qui se recoupent.",
+      "contains2": "Si des points, segments et formes sont à l'intérieur d'un conteneur.",
+      "tri-mesh2": "Le maillage comme donnée : sommets partagés, arêtes intérieures et de bord, et les boucles qu'elles ferment.",
+      "overlap2": "Si deux formes ont un point commun, contact compté ou non.",
+      "boolean2": "Union, intersection et soustraction de polygones, construites sur une triangulation.",
+      "arc-boolean2": "Les mêmes opérations sur des formes courbes, avec des arcs exacts dans le résultat.",
+      "minkowski2": "Des formes balayées l'une le long de l'autre : sommes convexes, décalages arrondis et différences.",
+      "convex-decomposition2": "Des formes découpées en pièces convexes, étape par étape, comme le font les sommes de Minkowski.",
+      "distance2": "Le plus court segment entre deux formes, nul quand elles se touchent.",
+      "relation2": "Une étiquette par paire de formes : disjointes, se touchent, se chevauchent, dedans, contient ou égales.",
+      "cut2": "Des régions coupées en morceaux le long d'une droite ou de courbes.",
+      "box-index": "Un R-tree compacté sur des boîtes pour des requêtes rapides par boîte, par point et par paires.",
+      "aabb2": "Boîtes englobantes alignées sur les axes, y compris pour des rayons et droites non bornés.",
+      "interval2": "Intervalles à une dimension : fusion, complément et plus grand écart.",
+      "grid2": "Grilles à cellules uniformes ou personnalisées : lignes, remplissage de polygones et opérations ensemblistes sur les cellules.",
+      "grid2-rectangle-detection": "Des contours orthogonaux calés sur une grille et couverts par le moins de rectangles possible.",
+      "definitions": "Une plaque enregistrée une fois comme définition, stockée en JSON et rejouée avec de nouvelles valeurs.",
+      "path-search": "BFS, Dijkstra et A* à travers un graphe pondéré.",
+      "edge-subgraph": "Travailler sur un sous-ensemble des arêtes d'un graphe : cycles, branches mortes et composantes.",
+      "half-edge": "Des maillages en demi-arêtes construits à partir de faces polygonales."
+    },
+    "groups": {
+      "definitions": "Définitions",
+      "step": "Étape"
+    }
   }
 }

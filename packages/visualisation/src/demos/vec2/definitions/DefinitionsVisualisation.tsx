@@ -15,6 +15,7 @@ import {
 import { fitPointsToFrame, frameCorners, labelPosition, vec2ToTuple } from '../../../core/frame';
 import { ScenarioGridVisualisation } from '../../../core/ScenarioGridVisualisation';
 import { GeometryRender } from '../../../geometry/components/GeometryRender';
+import { ContainerInteriorMesh } from '../../../geometry/components/ContainerInteriorMesh';
 import { DEFINITION_COLORS as C } from './colors';
 
 type Cell = { name: 'Replayed result' | 'Definition graph' };
@@ -39,6 +40,15 @@ function ResultCell({ replay, offset }: { replay: Replay; offset: Vec2 }) {
       <Line points={frameCorners(offset)} color='#3a4150' lineWidth={1} />
       {'error' in replay ? null : (
         <>
+          {replay.mesh && (
+            <ContainerInteriorMesh
+              container={replay.mesh}
+              fit={resultFit}
+              offset={offset}
+              color={C.plate}
+              opacity={0.6}
+            />
+          )}
           {replay.mesh?.triangles.map(([a, b, c], index) => (
             <Line
               key={`tri-${index}`}

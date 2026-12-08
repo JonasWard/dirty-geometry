@@ -74,6 +74,8 @@ export type ShapeFillDisplay = {
 export type BufferFillDisplay = {
   threeKind: typeof CONTAINER_FILL_THREE_KIND.TriMesh2;
   geometry: BufferGeometry;
+  /** One of four colour indices per triangle, so triangles sharing an edge are shaded apart. */
+  faceColours?: readonly number[];
 };
 
 export type FillDisplay = ShapeFillDisplay | BufferFillDisplay;

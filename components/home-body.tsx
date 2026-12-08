@@ -1,60 +1,28 @@
-import SiteHeader from "@/components/site-header";
-import { Page, basePath } from '@/config';
-import { getDemoPath, getLocale, getPath, getPlaygroundPath, getTranslations } from '@/utilities/l10n';
+import Overview from '@/components/home/overview';
+import SketchGrid from '@/components/home/sketch-grid';
+import Why from '@/components/home/why';
+import SiteHeader from '@/components/site-header';
+import Sketch from '@/components/sketches/sketch';
+import { Page } from '@/config';
+import { getLocale, getPath, getPlaygroundPath, getTranslations } from '@/utilities/l10n';
 import { demoLibraries, demoLibraryInfo, demosFor } from '@dirty-geometry/visualisation/meta';
 import Link from 'next/link';
 
-const heroWatermarkSrc = `${basePath}/icon.svg`.replace(/\/{2,}/g, '/');
+const primaryButton =
+  'inline-flex items-center gap-3 border-2 border-dg-navy-900 bg-dg-navy-900 px-8 py-4 text-xs font-bold tracking-[0.25em] uppercase text-dg-sky-200 hover:bg-transparent hover:text-dg-navy-900 transition-all duration-300';
+const secondaryButton =
+  'inline-flex items-center gap-3 border-2 border-dg-navy-900 px-8 py-4 text-xs font-bold tracking-[0.25em] uppercase hover:bg-dg-navy-900 hover:text-dg-sky-200 transition-all duration-300';
 
-const workItems = [
-  { key: 'how-to-define-a-frame' as const, bg: '#cce8f4' },
-  { key: 'item2' as const, bg: '#b8dff0' },
-  { key: 'item3' as const, bg: '#a8d4ea' }
-];
-
-function GridPattern() {
+/** Three axes from one origin: the thumbnail of the frame entry. */
+function FrameGlyph() {
   return (
-    <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-          <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(5, 12, 24, 0.14)" strokeWidth="1" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#grid)" />
+    <svg viewBox="0 0 64 64" className="h-16 w-16 shrink-0" aria-hidden="true" fill="none" strokeWidth="3" strokeLinecap="round">
+      <path d="M22 42 L22 8" stroke="#4a9ec4" />
+      <path d="M22 42 L58 42" stroke="#2d5580" />
+      <path d="M22 42 L6 58" stroke="#050c18" />
+      <circle cx="22" cy="42" r="4" fill="#050c18" stroke="none" />
     </svg>
   );
-}
-
-function StripesPattern() {
-  return (
-    <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <pattern id="stripes" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="16" stroke="rgba(5, 12, 24, 0.14)" strokeWidth="7" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#stripes)" />
-    </svg>
-  );
-}
-
-function DotsPattern() {
-  return (
-    <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
-          <circle cx="10" cy="10" r="3.5" fill="rgba(5, 12, 24, 0.14)" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#dots)" />
-    </svg>
-  );
-}
-
-function PatternPreview({ index }: { index: number }) {
-  if (index === 0) return <GridPattern />;
-  if (index === 1) return <StripesPattern />;
-  return <DotsPattern />;
 }
 
 export default function HomeBody({ locale, page = 'home' }: { locale?: string; page?: Page }) {
@@ -65,7 +33,7 @@ export default function HomeBody({ locale, page = 'home' }: { locale?: string; p
     <div className="min-h-screen bg-dg-canvas text-dg-ink">
       <SiteHeader locale={activeLocale} page={page} />
 
-      <section className="relative flex flex-col justify-center px-4 md:px-8 py-12 md:py-16 overflow-hidden min-h-[50vh]">
+      <section className="relative px-4 md:px-8 py-14 md:py-20 overflow-hidden">
         <div
           className="absolute inset-0 pointer-events-none"
           aria-hidden="true"
@@ -74,117 +42,85 @@ export default function HomeBody({ locale, page = 'home' }: { locale?: string; p
               'linear-gradient(rgba(5, 12, 24, 0.06) 1px, transparent 1px)',
               'linear-gradient(90deg, rgba(5, 12, 24, 0.06) 1px, transparent 1px)'
             ].join(', '),
-            backgroundSize: '60px 60px'
+            backgroundSize: '60px 60px',
+            maskImage: 'linear-gradient(to bottom, black 60%, transparent)'
           }}
         />
 
-        <div className="max-w-[1400px] mx-auto w-full relative z-10">
-          <div className="relative">
+        <div className="max-w-[1400px] mx-auto w-full relative z-10 grid items-center gap-10 md:grid-cols-[1fr_auto]">
+          <div>
             <p className="text-xs font-bold tracking-[0.45em] uppercase mb-6 text-dg-sky-600">{t.home.hero.eyebrow}</p>
             <h1
               className="font-extrabold leading-[0.88] tracking-tight mb-6"
-              style={{ fontSize: 'clamp(3.5rem, 11vw, 9rem)' }}
+              style={{ fontSize: 'clamp(2.75rem, 7vw, 7rem)' }}
             >
               {t.home.hero.heading}
             </h1>
-            <p className="font-light text-dg-muted mb-8" style={{ fontSize: 'clamp(1.25rem, 2.5vw, 2.25rem)' }}>
+            <p className="font-light text-dg-muted mb-6" style={{ fontSize: 'clamp(1.25rem, 2.5vw, 2.25rem)' }}>
               {t.home.hero.tagline}
             </p>
-            <a
-              href="#work"
-              className="inline-flex items-center gap-3 border-2 border-dg-navy-900 px-8 py-4 text-xs font-bold tracking-[0.25em] uppercase hover:bg-dg-navy-900 hover:text-dg-sky-200 transition-all duration-300"
-            >
-              {t.home.hero.cta} <span aria-hidden="true">↓</span>
-            </a>
-          </div>
-          <div
-            className="absolute right-[0] top-[0] w-[min(32vw,800px)] aspect-square select-none pointer-events-none opacity-[0.07]"
-            aria-hidden="true"
-          >
-            <img src={heroWatermarkSrc} alt="" className="w-full h-full object-contain object-bottom object-center" />
-          </div>
-        </div>
-      </section>
-
-      <section id="work" className="border-t border-dg-border px-4 md:px-8 py-12 md:py-16">
-        <div className="max-w-[1400px] mx-auto">
-          <p className="text-xs font-bold tracking-[0.45em] uppercase mb-8 text-dg-sky-600">
-            {t.home.problems.entries}
-          </p>
-          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-8 lg:gap-12">
-            {workItems.map(({ key, bg }, i) => {
-              const item = t.home.problems[key];
-              return (
-                <article key={key}>
-                  <div className="aspect-square mb-5 overflow-hidden" style={{ backgroundColor: bg }}>
-                    <PatternPreview index={i} />
-                  </div>
-                  <h3 className="text-sm font-bold tracking-wide uppercase mb-2">{item.title}</h3>
-                  <p className="text-sm text-dg-muted leading-relaxed">{item.desc}</p>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section id="lab" className="border-t border-dg-border px-4 md:px-8 py-12 md:py-16">
-        <div className="max-w-[1400px] mx-auto">
-          <div className="flex flex-wrap items-end justify-between gap-6 mb-8">
-            <div>
-              <p className="text-xs font-bold tracking-[0.45em] uppercase mb-6 text-dg-sky-600">{t.lab.homeSection}</p>
-              <h2 className="font-bold leading-tight max-w-2xl" style={{ fontSize: 'clamp(2rem, 4vw, 3.25rem)' }}>
-                {t.lab.homeHeading}
-              </h2>
+            <p className="text-lg text-dg-ink/80 leading-relaxed max-w-xl mb-8">{t.home.hero.lede}</p>
+            <div className="flex flex-wrap gap-4 mb-8">
+              <Link href={getPath(activeLocale, 'lab')} className={primaryButton}>
+                {t.lab.homeCta} <span aria-hidden="true">→</span>
+              </Link>
+              <Link href={getPlaygroundPath(activeLocale)} className={secondaryButton}>
+                {t.lab.openPlayground} <span aria-hidden="true">→</span>
+              </Link>
             </div>
-            <Link
-              href={getPath(activeLocale, 'lab')}
-              className="inline-flex items-center gap-3 border-2 border-dg-navy-900 px-8 py-4 text-xs font-bold tracking-[0.25em] uppercase hover:bg-dg-navy-900 hover:text-dg-sky-200 transition-all duration-300"
-            >
+            <p className="font-mono text-xs tracking-widest text-dg-subtle">
+              {demoLibraries.map((library) => `${demoLibraryInfo[library].label} · ${demosFor(library).length} ${t.lab.demos}`).join('   /   ')}
+            </p>
+          </div>
+          <Sketch name="hero" eager label={t.home.hero.heading} className="w-full max-w-[420px] md:w-[min(38vw,520px)] md:max-w-none aspect-square" />
+        </div>
+      </section>
+
+      <SketchGrid locale={activeLocale} />
+      <Overview locale={activeLocale} />
+      <Why locale={activeLocale} />
+
+      <section id="lab" className="border-t border-dg-border px-4 md:px-8 py-10 md:py-12">
+        <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-6">
+          <div>
+            <p className="text-xs font-bold tracking-[0.45em] uppercase mb-3 text-dg-sky-600">{t.lab.homeSection}</p>
+            <h2 className="text-2xl md:text-3xl font-bold leading-tight max-w-2xl">{t.lab.homeHeading}</h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            {demoLibraries.map((library) => (
+              <Link
+                key={library}
+                href={getPath(activeLocale, library)}
+                className="font-mono text-xs tracking-widest text-dg-subtle hover:text-dg-steel-600 transition-colors duration-200"
+              >
+                {demoLibraryInfo[library].label} · {demosFor(library).length} {t.lab.demos}
+              </Link>
+            ))}
+            <Link href={getPath(activeLocale, 'lab')} className={secondaryButton}>
               {t.lab.homeCta} <span aria-hidden="true">→</span>
             </Link>
           </div>
-          <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-            {demoLibraries.map((library) => {
-              const demos = demosFor(library);
-              return (
-                <article key={library} className="border border-dg-border p-6 flex flex-col">
-                  <Link href={getPath(activeLocale, library)} className="group">
-                    <h3 className="text-3xl font-extrabold tracking-tight mb-2 group-hover:text-dg-steel-600 transition-colors duration-200">
-                      {demoLibraryInfo[library].label}
-                    </h3>
-                    <p className="text-sm text-dg-muted leading-relaxed mb-6">{t.lab.libraries[library]}</p>
-                  </Link>
-                  {library === 'vec2' && (
-                    <Link
-                      href={getPlaygroundPath(activeLocale)}
-                      className="mb-4 inline-flex w-fit items-center gap-2 border-2 border-dg-navy-900 px-4 py-2 text-xs font-bold tracking-[0.2em] uppercase hover:bg-dg-navy-900 hover:text-dg-sky-200 transition-all duration-300"
-                    >
-                      {t.lab.openPlayground} <span aria-hidden="true">→</span>
-                    </Link>
-                  )}
-                  <ul className="flex flex-wrap gap-2 mb-6">
-                    {demos.map((demo) => (
-                      <li key={demo.id}>
-                        <Link
-                          href={getDemoPath(activeLocale, library, demo.id)}
-                          className="inline-block border border-dg-border px-3 py-1.5 text-xs tracking-widest uppercase font-medium text-dg-subtle hover:border-dg-steel-600 hover:text-dg-steel-600 transition-colors duration-200"
-                        >
-                          {demo.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href={getPath(activeLocale, library)}
-                    className="mt-auto text-xs font-bold tracking-[0.25em] uppercase text-dg-subtle hover:text-dg-steel-600 transition-colors duration-200"
-                  >
-                    {t.lab.openLibrary} ({demos.length} {t.lab.demos}) →
-                  </Link>
-                </article>
-              );
-            })}
-          </div>
+        </div>
+      </section>
+
+      <section id="entries" className="border-t border-dg-border px-4 md:px-8 py-12 md:py-16">
+        <div className="max-w-[1400px] mx-auto">
+          <p className="text-xs font-bold tracking-[0.45em] uppercase mb-8 text-dg-sky-600">{t.home.entries.heading}</p>
+          <Link
+            href={getPath(activeLocale, 'frame')}
+            className="group flex items-center gap-6 border border-dg-border p-6 hover:border-dg-steel-600 transition-colors duration-200"
+          >
+            <FrameGlyph />
+            <div className="flex-1">
+              <h3 className="text-2xl font-extrabold tracking-tight mb-1 group-hover:text-dg-steel-600 transition-colors duration-200">
+                {t.home.entries.frame.title}
+              </h3>
+              <p className="text-sm text-dg-muted leading-relaxed">{t.home.entries.frame.desc}</p>
+            </div>
+            <span className="hidden sm:inline text-xs font-bold tracking-[0.25em] uppercase text-dg-subtle group-hover:text-dg-steel-600 transition-colors duration-200">
+              {t.home.entries.read} →
+            </span>
+          </Link>
         </div>
       </section>
 

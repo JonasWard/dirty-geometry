@@ -1,7 +1,7 @@
-import DemoCard from "@/components/lab/demo-card";
+import DemoGroups from "@/components/lab/demo-groups";
 import LegacyHashRedirect from "@/components/lab/legacy-hash-redirect";
 import { PlaygroundCallout } from "@/components/lab/library-index";
-import { getDemoPath, getLocale, getPath, getTranslations } from "@/utilities/l10n";
+import { getLocale, getPath, getTranslations } from "@/utilities/l10n";
 import { demoLibraries, demoLibraryInfo, demosFor } from "@dirty-geometry/visualisation/meta";
 import Link from "next/link";
 
@@ -40,11 +40,7 @@ export default function LabHub({ locale }: { locale?: string }) {
               </Link>
             </div>
             {library === "vec2" && <PlaygroundCallout locale={activeLocale} />}
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {demos.map((demo) => (
-                <DemoCard key={demo.id} demo={demo} href={getDemoPath(activeLocale, library, demo.id)} />
-              ))}
-            </div>
+            <DemoGroups locale={activeLocale} library={library} />
           </section>
         );
       })}

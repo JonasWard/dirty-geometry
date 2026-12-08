@@ -5,35 +5,136 @@
   "pages": {
     "home": "Startseite",
     "about": "Über mich",
-    "frame": "3D-Rahmen",
+    "frame": "Notizen",
     "lab": "Labor",
     "vec2": "vec2",
     "graph": "graph"
   },
   "home": {
     "meta": {
-      "title": "dirty-geometry — Der Muster Man",
-      "description": "Portfolio von dirty-geometry, einem kreativen Musterdesigner aus der Schweiz."
+      "title": "dirty-geometry — 2D-Geometriebibliotheken und Demos",
+      "description": "dirty-geometry: kleine Geometriebibliotheken in TypeScript, mit interaktiven Demos und einem Playground, aus der Schweiz."
     },
     "hero": {
-      "eyebrow": "Musterdesigner",
+      "eyebrow": "Forschung · Computergeometrie",
       "heading": "dirty-geometry",
       "tagline": "Am Rumprobieren",
-      "cta": "Arbeiten ansehen"
+      "lede": "Ein Forschungsprojekt darüber, wie man Geometrie beschreibt: als Koordinaten, als Operationen und als kurze Definitionen, die eine Form neu aufbauen. Die Bibliotheken sind, was dabei abfällt."
     },
-    "problems": {
-      "entries": "Ausgewählte Einträge",
-      "how-to-define-a-frame": {
+    "sketches": {
+      "heading": "Vom Einfachen zum Komplexen",
+      "intro": "Zwölf Algorithmen, ungefähr in der Reihenfolge, in der sie aufeinander aufbauen. Jedes Bild wird beim Bauen der Seite von den Bibliotheken berechnet, nicht gezeichnet.",
+      "demo": "Demo",
+      "items": {
+        "crossings": {
+          "title": "Schnittpunkte",
+          "caption": "Wo sich Strecken kreuzen. Alles Spätere hängt davon ab, dass das exakt stimmt, deshalb sind die Orientierungstests dahinter exakt."
+        },
+        "arcs": {
+          "title": "Bögen",
+          "caption": "Kurven als Ketten von Bögen, jeder eine Sehne und eine Wölbung, damit Offsets und Schnitte exakt bleiben statt abgetastet."
+        },
+        "boxIndex": {
+          "title": "Box-Index",
+          "caption": "Ein gepackter R-Baum über Boxen: welche eine Abfrage treffen, ohne jede Box zu testen. Der günstige erste Durchgang vor den exakten Tests."
+        },
+        "containment": {
+          "title": "Innen oder aussen",
+          "caption": "Punkt im Polygon über die Windungszahl: die Frage, die jede Boolesche Operation und jede Triangulierung immer wieder stellt."
+        },
+        "closestPoints": {
+          "title": "Nächste Punkte",
+          "caption": "Die kürzeste Strecke zwischen zwei Formen. Regionen zählen ihr Inneres, also liegen sich berührende oder verschachtelte Formen null auseinander."
+        },
+        "relations": {
+          "title": "Relationen",
+          "caption": "Jedes Paar bekommt genau ein Etikett: disjunkt, berührt, überlappt, innen, enthält oder gleich. Überlappung plus Enthaltensein, nichts Neues."
+        },
+        "triangulation": {
+          "title": "Constrained Delaunay",
+          "caption": "Eine Triangulierung, die die Kanten der Eingabe behält. Das Arbeitspferd, auf dem die nächsten drei aufbauen."
+        },
+        "booleans": {
+          "title": "Boolesche Operationen",
+          "caption": "Vereinigung und Differenz: alle Kanten gemeinsam triangulieren, dann die Regionen behalten, die die Windungszahl verlangt."
+        },
+        "cuts": {
+          "title": "Schnitte",
+          "caption": "Regionen, entlang einer Geraden oder entlang Kurven geteilt, Bögen bleiben exakt. Ein Schnitt zählt nur, wo er wirklich trennt."
+        },
+        "convexPieces": {
+          "title": "Konvexe Teile",
+          "caption": "Dreiecke, wieder zu konvexen Teilen verschmolzen, über jede Kante, deren Wegfall keine Delle hinterlässt."
+        },
+        "minkowski": {
+          "title": "Minkowski-Summe",
+          "caption": "Eine Form entlang einer anderen geführt: einfach für konvexe Teile, also zerlegen, paarweise summieren, dann vereinigen."
+        },
+        "pathSearch": {
+          "title": "Pfadsuche",
+          "caption": "A* über einen Graphen mit Lücken. Die Graph-Bibliothek überträgt dieselben Ideen auf Netze und Meshes."
+        }
+      }
+    },
+    "overview": {
+      "heading": "Wie alles zusammenhängt",
+      "intro": "vec2 wächst aus einem einzigen Vektor. Jeder Schritt besteht aus den vorherigen, und nichts greift nach oben zurück.",
+      "steps": [
+        {
+          "title": "Vektoren",
+          "body": "Alles beginnt als Punkt: ein unveränderliches Zahlenpaar, mit exakten Orientierungs- und Inkreistests und einer expliziten Toleranz."
+        },
+        {
+          "title": "Geradenartige Typen",
+          "body": "Strecken, Strahlen, Geraden und die Hessesche Normalform: vier Arten, gerade zu sagen, und wo sich je zwei davon treffen."
+        },
+        {
+          "title": "Kreise und Bögen",
+          "body": "Ein Bogen wird als Sehne und Wölbung gespeichert, damit eine Kurve exakt bleibt, statt zu Punkten zu werden."
+        },
+        {
+          "title": "Verbünde",
+          "body": "Strecken und Bögen, verkettet zu offenen Kurven und geschlossenen Regionen mit Löchern, dann zu Meshes und Rastern."
+        },
+        {
+          "title": "Abstandslogik",
+          "body": "Wie weit auseinander, innen oder nicht, berührend oder überlappend. Boxen finden die Kandidatenpaare, Randstücke liefern die exakte Antwort, und Relationen verbinden Überlappung und Enthaltensein."
+        },
+        {
+          "title": "Operationen",
+          "body": "Boolesche Operationen, konvexe Zerlegung und Minkowski-Summen bauen auf einer Constrained-Triangulierung auf; Schnitte verwenden die Schleifenverfolgung der Booleschen Operationen."
+        }
+      ],
+      "definitions": "Darüber: Definitionen, Geometrie als Ausdrücke über diesen Operationen aufgezeichnet und in einen Link gepackt.",
+      "graph": "Neben vec2: die Graph-Bibliothek, ungerichtete Graphen und Half-Edge-Meshes auf denselben Vektoren."
+    },
+    "why": {
+      "heading": "Warum das Ganze?",
+      "points": [
+        {
+          "title": "Eine Beschreibung reicht nie",
+          "body": "Dieselbe Form kann eine Liste von Koordinaten sein, eine Folge von Operationen oder eine kurze Definition, die sie neu aufbaut. Jede kann etwas anderes gut; im Projekt geht es darum, zwischen ihnen zu wechseln, ohne etwas zu verlieren."
+        },
+        {
+          "title": "Robust vor schnell",
+          "body": "Geometriecode scheitert meist an den Sonderfällen: kollineare Punkte, sich berührende Formen, Splitter. Exakte Prädikate und explizite Toleranzen machen diese Fälle zum Ausgangspunkt statt zum Nachgedanken."
+        },
+        {
+          "title": "Wenige Algorithmen, zusammengesetzt",
+          "body": "Boolesche Operationen, Zerlegung und Minkowski-Summen verwenden dieselbe Triangulierung; Relationen sind Überlappung plus Enthaltensein; ein Box-Index sortiert die Kandidatenpaare für Abstand, Überlappung und Enthaltensein vor. Weniger Codepfade, die stimmen müssen, und jede Korrektur wirkt nach oben."
+        },
+        {
+          "title": "Sehen, um zu vertrauen",
+          "body": "Geometriefehler sind sichtbar. Jeder Algorithmus hat eine Demo seiner schwierigen Fälle, und die Skizzen auf dieser Seite sind berechnet, nicht gezeichnet."
+        }
+      ]
+    },
+    "entries": {
+      "heading": "Notizen",
+      "read": "Lesen",
+      "frame": {
         "title": "ein Rahmen im Raum",
         "desc": "Wie man einen Rahmen im 3D-Raum definiert."
-      },
-      "item2": {
-        "title": "Oberflächendesign",
-        "desc": "Einprägsame Wiederholungsmotive für Druck und digitale Medien."
-      },
-      "item3": {
-        "title": "Markenmuster",
-        "desc": "Charakteristische Muster für Identitätssysteme."
       }
     },
     "contact": {
@@ -43,10 +144,10 @@
   },
   "about": {
     "meta": {
-      "description": "Über dirty-geometry, einen kreativen Musterdesigner aus der Schweiz."
+      "description": "Über dirty-geometry: kleine Geometriebibliotheken und Demos aus der Schweiz."
     },
     "heading": "Über dirty-geometry",
-    "subheading": "Aus der Schweiz heraus schaffe ich Muster, die Tradition und zeitgenössisches Design verbinden. Besuche mich auf <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
+    "subheading": "Aus der Schweiz schreibe ich kleine Geometriebibliotheken und die Demos dazu. Besuche mich auf <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
   },
   "notFound": {
     "meta": {
@@ -79,6 +180,36 @@
     },
     "playground": "Spielwiese",
     "playgroundIntro": "Baue eine vec2-Definition aus Eingaben, eigenen Funktionen und Zellen; jede Zelle ist ein Ausdruck, direkt oder als Code bearbeitet. Die Geometrie jeder Zelle wird gezeichnet, und die ganze Definition steckt als densing-Zeichenkette im Link. Im Tab „View“ lassen sich nur die Werte der Eingaben verändern; auch sie stehen im Link. Oder beschreiben Sie eine Form in Worten: Ein freies Modell schreibt den Code, und der Playground prüft ihn, bevor er sich öffnet.",
-    "openPlayground": "Spielwiese öffnen"
+    "openPlayground": "Spielwiese öffnen",
+    "summaries": {
+      "curves": "Polylinien und Polygone: Punkte nach Index und nach Länge entlang der Kurve, und nächste Punkte.",
+      "arcs:single": "Einzelne Bögen: durch drei Punkte, entlang einer Tangente oder als Ausrundung einer Ecke.",
+      "arcs:chains": "Bögen, verkettet zu offenen Polylinien und geschlossenen Polygonen, jeder Stoss ein Eckpunkt.",
+      "intersection-lines": "Wo sich Strecken, Strahlen und Geraden kreuzen, auch parallele und überlappende.",
+      "constrained-delaunay": "Triangulierungen, die vorgegebene Kanten behalten, vom einzelnen Dreieck bis zu sich selbst kreuzenden Umrissen.",
+      "contains2": "Ob Punkte, Strecken und Formen in einem Container liegen.",
+      "tri-mesh2": "Das Netz als Datenstruktur: geteilte Eckpunkte, innere und Randkanten und die Schleifen, die sie schliessen.",
+      "overlap2": "Ob zwei Formen einen Punkt gemeinsam haben, mit oder ohne Berührung.",
+      "boolean2": "Vereinigung, Schnitt und Differenz von Polygonen, aufgebaut auf einer Triangulierung.",
+      "arc-boolean2": "Dieselben Operationen auf gekrümmten Formen, mit exakten Bögen im Ergebnis.",
+      "minkowski2": "Formen entlang einander geführt: konvexe Summen, gerundete Offsets und Differenzen.",
+      "convex-decomposition2": "Formen, Schritt für Schritt in konvexe Teile zerlegt, wie es Minkowski-Summen tun.",
+      "distance2": "Die kürzeste Strecke zwischen zwei Formen, null, wenn sie sich berühren.",
+      "relation2": "Ein Etikett pro Formpaar: disjunkt, berührt, überlappt, innen, enthält oder gleich.",
+      "cut2": "Regionen, entlang einer Geraden oder entlang Kurven in Teile geschnitten.",
+      "box-index": "Ein gepackter R-Baum über Boxen für schnelle Box-, Punkt- und Paarabfragen.",
+      "aabb2": "Achsenparallele Begrenzungsboxen, auch für unbeschränkte Strahlen und Geraden.",
+      "interval2": "Eindimensionale Intervalle: Verschmelzen, Komplemente und die längste Lücke.",
+      "grid2": "Raster mit gleichmässigen oder eigenen Zellen: Linien, Polygonfüllungen und Mengenoperationen auf Zellen.",
+      "grid2-rectangle-detection": "Rechtwinklige Umrisse, auf ein Raster gelegt und mit möglichst wenigen Rechtecken überdeckt.",
+      "definitions": "Eine Platte, einmal als Definition aufgezeichnet, als JSON gespeichert und mit neuen Werten neu abgespielt.",
+      "path-search": "BFS, Dijkstra und A* über einen gewichteten Graphen.",
+      "edge-subgraph": "Arbeiten mit einer Teilmenge der Kanten eines Graphen: Zyklen, Ausläufer und Komponenten.",
+      "half-edge": "Half-Edge-Meshes, aus n-Eck-Flächen aufgebaut."
+    },
+    "groups": {
+      "definitions": "Definitionen",
+      "step": "Schritt"
+    }
   }
 }

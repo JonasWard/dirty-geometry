@@ -5,35 +5,136 @@
   "pages": {
     "home": "Home",
     "about": "Chi sono",
-    "frame": "Riferimento 3D",
+    "frame": "Note",
     "lab": "Laboratorio",
     "vec2": "vec2",
     "graph": "graph"
   },
   "home": {
     "meta": {
-      "title": "dirty-geometry — L'uomo dei motivi",
-      "description": "Portfolio di dirty-geometry, un designer di motivi con sede in Svizzera."
+      "title": "dirty-geometry — librerie e demo di geometria 2D",
+      "description": "dirty-geometry: piccole librerie di geometria in TypeScript, con demo interattive e un playground, dalla Svizzera."
     },
     "hero": {
-      "eyebrow": "Designer di motivi",
+      "eyebrow": "Ricerca · Geometria computazionale",
       "heading": "dirty-geometry",
       "tagline": "A pasticciare",
-      "cta": "Vedi i lavori"
+      "lede": "Un progetto di ricerca su come descrivere la geometria: come coordinate, come operazioni e come brevi definizioni che ricostruiscono una forma. Le librerie sono ciò che ne viene fuori lungo la strada."
     },
-    "problems": {
-      "entries": "Voci selezionate",
-      "how-to-define-a-frame": {
+    "sketches": {
+      "heading": "Dal semplice al complesso",
+      "intro": "Dodici algoritmi, più o meno nell'ordine in cui si appoggiano l'uno sull'altro. Ogni immagine è calcolata dalle librerie quando il sito viene generato, non disegnata.",
+      "demo": "Demo",
+      "items": {
+        "crossings": {
+          "title": "Incroci",
+          "caption": "Dove i segmenti si incrociano. Tutto il resto dipende da questo, quindi i test di orientamento dietro sono esatti."
+        },
+        "arcs": {
+          "title": "Archi",
+          "caption": "Curve come catene di archi, ognuno una corda e una freccia, così offset e intersezioni restano esatti invece che campionati."
+        },
+        "boxIndex": {
+          "title": "Indice di box",
+          "caption": "Un R-tree compatto su box: quali incontrano una query, senza testare ogni box. Il primo passaggio economico prima dei test esatti."
+        },
+        "containment": {
+          "title": "Dentro o fuori",
+          "caption": "Punto nel poligono tramite il numero di avvolgimento: la domanda che ogni operazione booleana e ogni triangolazione continua a porre."
+        },
+        "closestPoints": {
+          "title": "Punti più vicini",
+          "caption": "Il segmento più corto tra due forme. Le regioni contano il loro interno, quindi forme che si toccano o sono annidate distano zero."
+        },
+        "relations": {
+          "title": "Relazioni",
+          "caption": "Ogni coppia riceve esattamente un'etichetta: disgiunte, si toccano, si sovrappongono, dentro, contiene o uguali. Sovrapposizione più contenimento, niente di nuovo."
+        },
+        "triangulation": {
+          "title": "Delaunay vincolata",
+          "caption": "Una triangolazione che mantiene gli spigoli dell'input. Il cavallo da tiro su cui si basano i tre successivi."
+        },
+        "booleans": {
+          "title": "Operazioni booleane",
+          "caption": "Unione e sottrazione: triangolare tutti gli spigoli insieme, poi tenere le regioni indicate dal numero di avvolgimento."
+        },
+        "cuts": {
+          "title": "Tagli",
+          "caption": "Regioni divise lungo una retta o lungo curve, con gli archi esatti. Un taglio conta solo dove separa davvero."
+        },
+        "convexPieces": {
+          "title": "Pezzi convessi",
+          "caption": "Triangoli fusi di nuovo in pezzi convessi, attraverso ogni spigolo la cui rimozione non lascia rientranze."
+        },
+        "minkowski": {
+          "title": "Somma di Minkowski",
+          "caption": "Una forma trascinata lungo un'altra: facile per pezzi convessi, quindi scomporre, sommare a coppie, poi unire."
+        },
+        "pathSearch": {
+          "title": "Ricerca di percorsi",
+          "caption": "A* attraverso un grafo con lacune. La libreria dei grafi porta le stesse idee su reti e mesh."
+        }
+      }
+    },
+    "overview": {
+      "heading": "Come si incastra tutto",
+      "intro": "vec2 cresce da un singolo vettore. Ogni passo è fatto di quelli precedenti, e niente torna verso l'alto.",
+      "steps": [
+        {
+          "title": "Vettori",
+          "body": "Tutto comincia da un punto: una coppia di numeri immutabile, con test esatti di orientamento e di cerchio circoscritto e una tolleranza esplicita."
+        },
+        {
+          "title": "Tipi lineari",
+          "body": "Segmenti, raggi, rette e la forma di Hesse: quattro modi di dire dritto, e dove due di essi si incontrano."
+        },
+        {
+          "title": "Cerchi e archi",
+          "body": "Un arco è memorizzato come corda e freccia, così una curva resta esatta invece di diventare punti."
+        },
+        {
+          "title": "Aggregati",
+          "body": "Segmenti e archi concatenati in curve aperte e regioni chiuse con buchi, poi in mesh e griglie."
+        },
+        {
+          "title": "Logica della distanza",
+          "body": "Quanto distanti, dentro o fuori, che si toccano o si sovrappongono. I box trovano le coppie candidate, i pezzi di bordo danno la risposta esatta, e le relazioni combinano sovrapposizione e contenimento."
+        },
+        {
+          "title": "Operazioni",
+          "body": "Booleane, scomposizione convessa e somme di Minkowski si basano su una triangolazione vincolata; i tagli riusano il tracciamento dei loop delle booleane."
+        }
+      ],
+      "definitions": "Sopra: le definizioni, geometria registrata come espressioni su queste operazioni e compressa in un link.",
+      "graph": "Accanto a vec2: la libreria dei grafi, grafi non orientati e mesh half-edge sugli stessi vettori."
+    },
+    "why": {
+      "heading": "Perché farlo?",
+      "points": [
+        {
+          "title": "Una sola descrizione non basta mai",
+          "body": "La stessa forma può essere una lista di coordinate, una sequenza di operazioni o una breve definizione che la ricostruisce. Ognuna è brava in qualcosa di diverso; il progetto riguarda il passaggio dall'una all'altra senza perdere nulla."
+        },
+        {
+          "title": "Robusto prima che veloce",
+          "body": "Il codice geometrico di solito si rompe sui casi limite: punti allineati, forme che si toccano, schegge. Predicati esatti e tolleranze esplicite rendono quei casi il punto di partenza, non un ripensamento."
+        },
+        {
+          "title": "Pochi algoritmi, composti",
+          "body": "Booleane, scomposizione e somme di Minkowski riusano la stessa triangolazione; le relazioni sono sovrapposizione più contenimento; un solo indice di box scarta le coppie candidate per distanza, sovrapposizione e contenimento. Meno percorsi di codice da far funzionare, e ogni correzione si propaga verso l'alto."
+        },
+        {
+          "title": "Vedere per fidarsi",
+          "body": "I bug geometrici si vedono. Ogni algoritmo ha una demo dei suoi casi difficili, e gli schizzi di questa pagina sono calcolati, non disegnati."
+        }
+      ]
+    },
+    "entries": {
+      "heading": "Note",
+      "read": "Leggi",
+      "frame": {
         "title": "un riferimento nello spazio",
         "desc": "Come si definisce un riferimento nello spazio."
-      },
-      "item2": {
-        "title": "Design di superficie",
-        "desc": "Motivi ripetitivi audaci per stampa e media digitali."
-      },
-      "item3": {
-        "title": "Motivi di brand",
-        "desc": "Motivi distintivi che definiscono i sistemi di identità."
       }
     },
     "contact": {
@@ -43,10 +144,10 @@
   },
   "about": {
     "meta": {
-      "description": "Chi è dirty-geometry, designer di motivi con sede in Svizzera."
+      "description": "Chi è dirty-geometry: piccole librerie di geometria e demo dalla Svizzera."
     },
     "heading": "Chi è dirty-geometry",
-    "subheading": "Con sede in Svizzera, creo motivi che uniscono tradizione e design contemporaneo. Trovami su <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
+    "subheading": "Dalla Svizzera scrivo piccole librerie di geometria e le demo che le accompagnano. Trovami su <a href=\"https://jonasward.ch/dirty-geometry\" target=\"_blank\">jonasward.ch/dirty-geometry</a>."
   },
   "notFound": {
     "meta": {
@@ -79,6 +180,36 @@
     },
     "playground": "Playground",
     "playgroundIntro": "Costruisci una definizione vec2 da input, funzioni tue e celle, ognuna un’espressione modificata sul posto o come codice. La geometria di ogni cella viene disegnata e l’intera definizione sta nel link come stringa densing. La scheda View lascia modificare solo i valori degli input, anch’essi conservati nel link. Oppure descrivi una forma a parole: un modello gratuito scrive il codice e il playground lo verifica prima di aprirlo.",
-    "openPlayground": "Apri il playground"
+    "openPlayground": "Apri il playground",
+    "summaries": {
+      "curves": "Polilinee e poligoni: punti per indice e per lunghezza lungo la curva, e punti più vicini.",
+      "arcs:single": "Archi singoli: per tre punti, lungo una tangente o come raccordo in un angolo.",
+      "arcs:chains": "Archi concatenati in polilinee aperte e poligoni chiusi, ogni giunto un vertice.",
+      "intersection-lines": "Dove segmenti, raggi e rette si incrociano, anche paralleli e sovrapposti.",
+      "constrained-delaunay": "Triangolazioni che mantengono spigoli dati, da un singolo triangolo a contorni che si autointersecano.",
+      "contains2": "Se punti, segmenti e forme stanno dentro un contenitore.",
+      "tri-mesh2": "La mesh come dato: vertici condivisi, spigoli interni e di bordo, e i cicli che chiudono.",
+      "overlap2": "Se due forme hanno un punto in comune, contando o no il contatto.",
+      "boolean2": "Unione, intersezione e sottrazione di poligoni, costruite su una triangolazione.",
+      "arc-boolean2": "Le stesse operazioni su forme curve, con archi esatti nel risultato.",
+      "minkowski2": "Forme trascinate l'una lungo l'altra: somme convesse, offset arrotondati e differenze.",
+      "convex-decomposition2": "Forme scomposte in pezzi convessi, passo dopo passo, come fanno le somme di Minkowski.",
+      "distance2": "Il segmento più corto tra due forme, zero quando si toccano.",
+      "relation2": "Un'etichetta per coppia di forme: disgiunte, si toccano, si sovrappongono, dentro, contiene o uguali.",
+      "cut2": "Regioni tagliate in pezzi lungo una retta o lungo curve.",
+      "box-index": "Un R-tree compatto su box per query rapide per box, punto e coppie.",
+      "aabb2": "Box di ingombro allineati agli assi, anche per raggi e rette illimitati.",
+      "interval2": "Intervalli monodimensionali: fusione, complementi e la lacuna più lunga.",
+      "grid2": "Griglie con celle uniformi o personalizzate: linee, riempimenti di poligoni e operazioni insiemistiche sulle celle.",
+      "grid2-rectangle-detection": "Contorni rettilinei agganciati a una griglia e coperti dal minor numero possibile di rettangoli.",
+      "definitions": "Una piastra registrata una volta come definizione, salvata in JSON e rieseguita con nuovi valori.",
+      "path-search": "BFS, Dijkstra e A* attraverso un grafo pesato.",
+      "edge-subgraph": "Lavorare su un sottoinsieme degli spigoli di un grafo: cicli, rami morti e componenti.",
+      "half-edge": "Mesh half-edge costruite da facce poligonali."
+    },
+    "groups": {
+      "definitions": "Definizioni",
+      "step": "Passo"
+    }
   }
 }

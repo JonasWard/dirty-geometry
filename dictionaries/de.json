@@ -188,7 +188,7 @@
       "intersection-lines": "Wo sich Strecken, Strahlen und Geraden kreuzen, auch parallele und überlappende.",
       "constrained-delaunay": "Triangulierungen, die vorgegebene Kanten behalten, vom einzelnen Dreieck bis zu sich selbst kreuzenden Umrissen.",
       "contains2": "Ob Punkte, Strecken und Formen in einem Container liegen.",
-      "tri-mesh2": "Welche Punkte in Dreiecksnetzen liegen, Löcher eingeschlossen.",
+      "tri-mesh2": "Das Netz als Datenstruktur: geteilte Eckpunkte, innere und Randkanten und die Schleifen, die sie schliessen.",
       "overlap2": "Ob zwei Formen einen Punkt gemeinsam haben, mit oder ohne Berührung.",
       "boolean2": "Vereinigung, Schnitt und Differenz von Polygonen, aufgebaut auf einer Triangulierung.",
       "arc-boolean2": "Dieselben Operationen auf gekrümmten Formen, mit exakten Bögen im Ergebnis.",

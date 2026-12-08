@@ -188,7 +188,7 @@
       "intersection-lines": "Là où segments, rayons et droites se croisent, y compris parallèles et superposés.",
       "constrained-delaunay": "Des triangulations qui gardent des arêtes données, d'un seul triangle à des contours qui se recoupent.",
       "contains2": "Si des points, segments et formes sont à l'intérieur d'un conteneur.",
-      "tri-mesh2": "Quels points sont dans des maillages triangulaires, trous compris.",
+      "tri-mesh2": "Le maillage comme donnée : sommets partagés, arêtes intérieures et de bord, et les boucles qu'elles ferment.",
       "overlap2": "Si deux formes ont un point commun, contact compté ou non.",
       "boolean2": "Union, intersection et soustraction de polygones, construites sur une triangulation.",
       "arc-boolean2": "Les mêmes opérations sur des formes courbes, avec des arcs exacts dans le résultat.",

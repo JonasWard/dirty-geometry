@@ -23,6 +23,7 @@ import { Ray2 } from "@dirty-geometry/vec2/geometry/primitives/ray2";
 import { ArcPolygon2 } from "@dirty-geometry/vec2/geometry/regions/arc-polygon2";
 import { Circle2 } from "@dirty-geometry/vec2/geometry/regions/circle2";
 import { Polygon2 } from "@dirty-geometry/vec2/geometry/regions/polygon2";
+import { TriMesh2 } from "@dirty-geometry/vec2/geometry/regions/tri-mesh2";
 import { Boolean2 } from "@dirty-geometry/vec2/operations/boolean2";
 import { ConstrainedDelaunay } from "@dirty-geometry/vec2/operations/constrained-delaunay";
 import { Contains2 } from "@dirty-geometry/vec2/operations/contains2";
@@ -459,28 +460,22 @@ export function curves(): Marks {
   ];
 }
 
-/** TriMesh2: a holed plate triangulated, with sample points inside the mesh filled (TriMesh2.containsPoint). */
+/** TriMesh2 as data: shared, indexed vertices; inner (covered) edges vs. boundary (naked) edges; the loops they close. */
 export function triMesh(): Marks {
   const plate = loop(0, 0, 5, 0, 5, 3.4, 2.8, 3.4, 2.8, 2, 0, 2);
-  const hole = circle(v(1.4, 1), 0.5, 10).vertices.slice().reverse();
-  const mesh = ConstrainedDelaunay.fromGeometries([plate, new Polygon2(hole), v(3.9, 1.2), v(3.6, 2.6)]);
-  const triangles = mesh.triangles
-    .map((t) => t.map((i) => mesh.vertices[i]!))
-    .filter((t) => Polygon2.isPointInside([plate, new Polygon2(hole)], centroid(t)));
-  const inside = new TriMeshView(triangles);
-  const marks: Marks = [...triangles.map((t) => outline("tint", t)), ...triangles.map((t) => outline("ghost", t))];
-  for (let x = 0.2; x < 5; x += 0.4) {
-    for (let y = 0.2; y < 3.4; y += 0.4) marks.push(dot(inside.has(v(x, y)) ? "dot" : "hollow", v(x, y)));
-  }
-  return marks;
-}
-
-/** Whether a point lies in any of the triangles, by the triangles' own polygon test. */
-class TriMeshView {
-  constructor(private readonly triangles: Vec2[][]) {}
-  has(p: Vec2): boolean {
-    return this.triangles.some((t) => Contains2.pointIn(new Polygon2(t), p));
-  }
+  const hole = new Polygon2(circle(v(1.4, 1), 0.5, 8).vertices.slice().reverse());
+  const cdt = ConstrainedDelaunay.fromGeometries([plate, hole, v(3.9, 1.2), v(3.6, 2.6)]);
+  const triangles = cdt.triangles.filter((t) =>
+    Polygon2.isPointInside([plate, hole], centroid(t.map((i) => cdt.vertices[i]!))),
+  );
+  const mesh = new TriMesh2(cdt.vertices, triangles);
+  const loops = mesh.boundaryLoopPolygons();
+  return [
+    area("tint", ...loops),
+    ...mesh.coveredEdges().map((e) => outline("ghost", [e.from, e.to], false)),
+    ...mesh.nakedEdges().map((e) => outline("ink", [e.from, e.to], false)),
+    ...mesh.vertices.map((p) => dot("dot", p)),
+  ];
 }
 
 /** Overlap2: shapes against one bar, filled where they overlap it (Overlap2.overlaps). */

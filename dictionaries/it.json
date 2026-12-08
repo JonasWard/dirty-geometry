@@ -188,7 +188,7 @@
       "intersection-lines": "Dove segmenti, raggi e rette si incrociano, anche paralleli e sovrapposti.",
       "constrained-delaunay": "Triangolazioni che mantengono spigoli dati, da un singolo triangolo a contorni che si autointersecano.",
       "contains2": "Se punti, segmenti e forme stanno dentro un contenitore.",
-      "tri-mesh2": "Quali punti stanno dentro mesh triangolari, buchi inclusi.",
+      "tri-mesh2": "La mesh come dato: vertici condivisi, spigoli interni e di bordo, e i cicli che chiudono.",
       "overlap2": "Se due forme hanno un punto in comune, contando o no il contatto.",
       "boolean2": "Unione, intersezione e sottrazione di poligoni, costruite su una triangolazione.",
       "arc-boolean2": "Le stesse operazioni su forme curve, con archi esatti nel risultato.",

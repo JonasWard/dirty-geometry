@@ -188,7 +188,7 @@
       "intersection-lines": "Where segments, rays and lines cross, including parallel and overlapping ones.",
       "constrained-delaunay": "Triangulations that keep given edges, from a single triangle to self-crossing outlines.",
       "contains2": "Whether points, segments and shapes lie inside a container.",
-      "tri-mesh2": "Which points lie inside triangle meshes, holes included.",
+      "tri-mesh2": "The mesh as data: shared vertices, inner and boundary edges, and the loops they close.",
       "overlap2": "Whether two shapes share any point, with touching counted or not.",
       "boolean2": "Union, intersection and subtraction of polygons, built on a triangulation.",
       "arc-boolean2": "The same operations on curved shapes, with exact arcs in the result.",

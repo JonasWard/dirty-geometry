@@ -4,7 +4,7 @@ import Why from '@/components/home/why';
 import SiteHeader from '@/components/site-header';
 import Sketch from '@/components/sketches/sketch';
 import { Page } from '@/config';
-import { getDemoPath, getLocale, getPath, getPlaygroundPath, getTranslations } from '@/utilities/l10n';
+import { getLocale, getPath, getPlaygroundPath, getTranslations } from '@/utilities/l10n';
 import { demoLibraries, demoLibraryInfo, demosFor } from '@dirty-geometry/visualisation/meta';
 import Link from 'next/link';
 
@@ -80,59 +80,25 @@ export default function HomeBody({ locale, page = 'home' }: { locale?: string; p
       <Overview locale={activeLocale} />
       <Why locale={activeLocale} />
 
-      <section id="lab" className="border-t border-dg-border px-4 md:px-8 py-12 md:py-16">
-        <div className="max-w-[1400px] mx-auto">
-          <div className="flex flex-wrap items-end justify-between gap-6 mb-8">
-            <div>
-              <p className="text-xs font-bold tracking-[0.45em] uppercase mb-6 text-dg-sky-600">{t.lab.homeSection}</p>
-              <h2 className="font-bold leading-tight max-w-2xl" style={{ fontSize: 'clamp(2rem, 4vw, 3.25rem)' }}>
-                {t.lab.homeHeading}
-              </h2>
-            </div>
+      <section id="lab" className="border-t border-dg-border px-4 md:px-8 py-10 md:py-12">
+        <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-6">
+          <div>
+            <p className="text-xs font-bold tracking-[0.45em] uppercase mb-3 text-dg-sky-600">{t.lab.homeSection}</p>
+            <h2 className="text-2xl md:text-3xl font-bold leading-tight max-w-2xl">{t.lab.homeHeading}</h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            {demoLibraries.map((library) => (
+              <Link
+                key={library}
+                href={getPath(activeLocale, library)}
+                className="font-mono text-xs tracking-widest text-dg-subtle hover:text-dg-steel-600 transition-colors duration-200"
+              >
+                {demoLibraryInfo[library].label} · {demosFor(library).length} {t.lab.demos}
+              </Link>
+            ))}
             <Link href={getPath(activeLocale, 'lab')} className={secondaryButton}>
               {t.lab.homeCta} <span aria-hidden="true">→</span>
             </Link>
-          </div>
-          <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-            {demoLibraries.map((library) => {
-              const demos = demosFor(library);
-              return (
-                <article key={library} className="border border-dg-border p-6 flex flex-col">
-                  <Link href={getPath(activeLocale, library)} className="group">
-                    <h3 className="text-3xl font-extrabold tracking-tight mb-2 group-hover:text-dg-steel-600 transition-colors duration-200">
-                      {demoLibraryInfo[library].label}
-                    </h3>
-                    <p className="text-sm text-dg-muted leading-relaxed mb-6">{t.lab.libraries[library]}</p>
-                  </Link>
-                  {library === 'vec2' && (
-                    <Link
-                      href={getPlaygroundPath(activeLocale)}
-                      className="mb-4 inline-flex w-fit items-center gap-2 border-2 border-dg-navy-900 px-4 py-2 text-xs font-bold tracking-[0.2em] uppercase hover:bg-dg-navy-900 hover:text-dg-sky-200 transition-all duration-300"
-                    >
-                      {t.lab.openPlayground} <span aria-hidden="true">→</span>
-                    </Link>
-                  )}
-                  <ul className="flex flex-wrap gap-2 mb-6">
-                    {demos.map((demo) => (
-                      <li key={demo.id}>
-                        <Link
-                          href={getDemoPath(activeLocale, library, demo.id)}
-                          className="inline-block border border-dg-border px-3 py-1.5 text-xs tracking-widest uppercase font-medium text-dg-subtle hover:border-dg-steel-600 hover:text-dg-steel-600 transition-colors duration-200"
-                        >
-                          {demo.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href={getPath(activeLocale, library)}
-                    className="mt-auto text-xs font-bold tracking-[0.25em] uppercase text-dg-subtle hover:text-dg-steel-600 transition-colors duration-200"
-                  >
-                    {t.lab.openLibrary} ({demos.length} {t.lab.demos}) →
-                  </Link>
-                </article>
-              );
-            })}
           </div>
         </div>
       </section>

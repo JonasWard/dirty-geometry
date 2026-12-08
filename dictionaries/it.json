@@ -180,6 +180,35 @@
     },
     "playground": "Playground",
     "playgroundIntro": "Costruisci una definizione vec2 da input, funzioni tue e celle, ognuna un’espressione modificata sul posto o come codice. La geometria di ogni cella viene disegnata e l’intera definizione sta nel link come stringa densing. La scheda View lascia modificare solo i valori degli input, anch’essi conservati nel link. Oppure descrivi una forma a parole: un modello gratuito scrive il codice e il playground lo verifica prima di aprirlo.",
-    "openPlayground": "Apri il playground"
+    "openPlayground": "Apri il playground",
+    "summaries": {
+      "curves": "Polilinee e poligoni: punti per indice e per lunghezza lungo la curva, e punti più vicini.",
+      "arcs": "Archi come corda più freccia, concatenati in polilinee e poligoni ad archi.",
+      "intersection-lines": "Dove segmenti, raggi e rette si incrociano, anche paralleli e sovrapposti.",
+      "constrained-delaunay": "Triangolazioni che mantengono spigoli dati, da un singolo triangolo a contorni che si autointersecano.",
+      "contains2": "Se punti, segmenti e forme stanno dentro un contenitore.",
+      "tri-mesh2": "Quali punti stanno dentro mesh triangolari, buchi inclusi.",
+      "overlap2": "Se due forme hanno un punto in comune, contando o no il contatto.",
+      "boolean2": "Unione, intersezione e sottrazione di poligoni, costruite su una triangolazione.",
+      "arc-boolean2": "Le stesse operazioni su forme curve, con archi esatti nel risultato.",
+      "minkowski2": "Forme trascinate l'una lungo l'altra: somme convesse, offset arrotondati e differenze.",
+      "convex-decomposition2": "Forme scomposte in pezzi convessi, passo dopo passo, come fanno le somme di Minkowski.",
+      "distance2": "Il segmento più corto tra due forme, zero quando si toccano.",
+      "relation2": "Un'etichetta per coppia di forme: disgiunte, si toccano, si sovrappongono, dentro, contiene o uguali.",
+      "cut2": "Regioni tagliate in pezzi lungo una retta o lungo curve.",
+      "box-index": "Un R-tree compatto su box per query rapide per box, punto e coppie.",
+      "aabb2": "Box di ingombro allineati agli assi, anche per raggi e rette illimitati.",
+      "interval2": "Intervalli monodimensionali: fusione, complementi e la lacuna più lunga.",
+      "grid2": "Griglie con celle uniformi o personalizzate: linee, riempimenti di poligoni e operazioni insiemistiche sulle celle.",
+      "grid2-rectangle-detection": "Contorni rettilinei agganciati a una griglia e coperti dal minor numero possibile di rettangoli.",
+      "definitions": "Una piastra registrata una volta come definizione, salvata in JSON e rieseguita con nuovi valori.",
+      "path-search": "BFS, Dijkstra e A* attraverso un grafo pesato.",
+      "edge-subgraph": "Lavorare su un sottoinsieme degli spigoli di un grafo: cicli, rami morti e componenti.",
+      "half-edge": "Mesh half-edge costruite da facce poligonali."
+    },
+    "groups": {
+      "definitions": "Definizioni",
+      "step": "Passo"
+    }
   }
 }

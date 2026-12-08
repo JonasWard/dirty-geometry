@@ -180,6 +180,35 @@
     },
     "playground": "Spielwiese",
     "playgroundIntro": "Baue eine vec2-Definition aus Eingaben, eigenen Funktionen und Zellen; jede Zelle ist ein Ausdruck, direkt oder als Code bearbeitet. Die Geometrie jeder Zelle wird gezeichnet, und die ganze Definition steckt als densing-Zeichenkette im Link. Im Tab „View“ lassen sich nur die Werte der Eingaben verändern; auch sie stehen im Link. Oder beschreiben Sie eine Form in Worten: Ein freies Modell schreibt den Code, und der Playground prüft ihn, bevor er sich öffnet.",
-    "openPlayground": "Spielwiese öffnen"
+    "openPlayground": "Spielwiese öffnen",
+    "summaries": {
+      "curves": "Polylinien und Polygone: Punkte nach Index und nach Länge entlang der Kurve, und nächste Punkte.",
+      "arcs": "Bögen als Sehne plus Wölbung, verkettet zu Bogen-Polylinien und Bogen-Polygonen.",
+      "intersection-lines": "Wo sich Strecken, Strahlen und Geraden kreuzen, auch parallele und überlappende.",
+      "constrained-delaunay": "Triangulierungen, die vorgegebene Kanten behalten, vom einzelnen Dreieck bis zu sich selbst kreuzenden Umrissen.",
+      "contains2": "Ob Punkte, Strecken und Formen in einem Container liegen.",
+      "tri-mesh2": "Welche Punkte in Dreiecksnetzen liegen, Löcher eingeschlossen.",
+      "overlap2": "Ob zwei Formen einen Punkt gemeinsam haben, mit oder ohne Berührung.",
+      "boolean2": "Vereinigung, Schnitt und Differenz von Polygonen, aufgebaut auf einer Triangulierung.",
+      "arc-boolean2": "Dieselben Operationen auf gekrümmten Formen, mit exakten Bögen im Ergebnis.",
+      "minkowski2": "Formen entlang einander geführt: konvexe Summen, gerundete Offsets und Differenzen.",
+      "convex-decomposition2": "Formen, Schritt für Schritt in konvexe Teile zerlegt, wie es Minkowski-Summen tun.",
+      "distance2": "Die kürzeste Strecke zwischen zwei Formen, null, wenn sie sich berühren.",
+      "relation2": "Ein Etikett pro Formpaar: disjunkt, berührt, überlappt, innen, enthält oder gleich.",
+      "cut2": "Regionen, entlang einer Geraden oder entlang Kurven in Teile geschnitten.",
+      "box-index": "Ein gepackter R-Baum über Boxen für schnelle Box-, Punkt- und Paarabfragen.",
+      "aabb2": "Achsenparallele Begrenzungsboxen, auch für unbeschränkte Strahlen und Geraden.",
+      "interval2": "Eindimensionale Intervalle: Verschmelzen, Komplemente und die längste Lücke.",
+      "grid2": "Raster mit gleichmässigen oder eigenen Zellen: Linien, Polygonfüllungen und Mengenoperationen auf Zellen.",
+      "grid2-rectangle-detection": "Rechtwinklige Umrisse, auf ein Raster gelegt und mit möglichst wenigen Rechtecken überdeckt.",
+      "definitions": "Eine Platte, einmal als Definition aufgezeichnet, als JSON gespeichert und mit neuen Werten neu abgespielt.",
+      "path-search": "BFS, Dijkstra und A* über einen gewichteten Graphen.",
+      "edge-subgraph": "Arbeiten mit einer Teilmenge der Kanten eines Graphen: Zyklen, Ausläufer und Komponenten.",
+      "half-edge": "Half-Edge-Meshes, aus n-Eck-Flächen aufgebaut."
+    },
+    "groups": {
+      "definitions": "Definitionen",
+      "step": "Schritt"
+    }
   }
 }

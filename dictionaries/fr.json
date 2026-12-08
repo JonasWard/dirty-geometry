@@ -180,6 +180,35 @@
     },
     "playground": "Bac à sable",
     "playgroundIntro": "Construisez une définition vec2 à partir d’entrées, de vos propres fonctions et de cellules, chaque cellule étant une expression modifiée sur place ou sous forme de code. La géométrie de chaque cellule est dessinée, et toute la définition tient dans le lien sous forme de chaîne densing. L’onglet View ne laisse modifier que les valeurs des entrées, elles aussi gardées dans le lien. Ou décrivez une forme en mots : un modèle gratuit écrit le code, et le playground le vérifie avant de l’ouvrir.",
-    "openPlayground": "Ouvrir le bac à sable"
+    "openPlayground": "Ouvrir le bac à sable",
+    "summaries": {
+      "curves": "Polylignes et polygones : points par indice et par longueur le long de la courbe, et points les plus proches.",
+      "arcs": "Des arcs comme corde plus flèche, enchaînés en polylignes et polygones d'arcs.",
+      "intersection-lines": "Là où segments, rayons et droites se croisent, y compris parallèles et superposés.",
+      "constrained-delaunay": "Des triangulations qui gardent des arêtes données, d'un seul triangle à des contours qui se recoupent.",
+      "contains2": "Si des points, segments et formes sont à l'intérieur d'un conteneur.",
+      "tri-mesh2": "Quels points sont dans des maillages triangulaires, trous compris.",
+      "overlap2": "Si deux formes ont un point commun, contact compté ou non.",
+      "boolean2": "Union, intersection et soustraction de polygones, construites sur une triangulation.",
+      "arc-boolean2": "Les mêmes opérations sur des formes courbes, avec des arcs exacts dans le résultat.",
+      "minkowski2": "Des formes balayées l'une le long de l'autre : sommes convexes, décalages arrondis et différences.",
+      "convex-decomposition2": "Des formes découpées en pièces convexes, étape par étape, comme le font les sommes de Minkowski.",
+      "distance2": "Le plus court segment entre deux formes, nul quand elles se touchent.",
+      "relation2": "Une étiquette par paire de formes : disjointes, se touchent, se chevauchent, dedans, contient ou égales.",
+      "cut2": "Des régions coupées en morceaux le long d'une droite ou de courbes.",
+      "box-index": "Un R-tree compacté sur des boîtes pour des requêtes rapides par boîte, par point et par paires.",
+      "aabb2": "Boîtes englobantes alignées sur les axes, y compris pour des rayons et droites non bornés.",
+      "interval2": "Intervalles à une dimension : fusion, complément et plus grand écart.",
+      "grid2": "Grilles à cellules uniformes ou personnalisées : lignes, remplissage de polygones et opérations ensemblistes sur les cellules.",
+      "grid2-rectangle-detection": "Des contours orthogonaux calés sur une grille et couverts par le moins de rectangles possible.",
+      "definitions": "Une plaque enregistrée une fois comme définition, stockée en JSON et rejouée avec de nouvelles valeurs.",
+      "path-search": "BFS, Dijkstra et A* à travers un graphe pondéré.",
+      "edge-subgraph": "Travailler sur un sous-ensemble des arêtes d'un graphe : cycles, branches mortes et composantes.",
+      "half-edge": "Des maillages en demi-arêtes construits à partir de faces polygonales."
+    },
+    "groups": {
+      "definitions": "Définitions",
+      "step": "Étape"
+    }
   }
 }

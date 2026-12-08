@@ -2,7 +2,6 @@ import { Angle } from '../core/angle';
 import { Epsilon } from '../core/epsilon';
 import type { Vec2 } from '../core/vec2';
 import { Polyline2 } from '../geometry/curves/polyline2';
-import { Line2 } from '../geometry/primitives/line2';
 import { Polygon2 } from '../geometry/regions/polygon2';
 
 export type DouglasPeuckerTolerances = {
@@ -111,7 +110,7 @@ function douglasPeuckerKeep(
     let maxDistance = 0;
     let index = start + 1;
     for (let i = start + 1; i < end; i++) {
-      const distance = new Line2(vertices[start]!, vertices[end]!).distanceToPoint(vertices[i]!);
+      const distance = perpendicularDistance(vertices[i]!, vertices[start]!, vertices[end]!);
       if (distance > maxDistance) {
         maxDistance = distance;
         index = i;
@@ -148,6 +147,19 @@ function isCollinearWithSegment(point: Vec2, start: Vec2, end: Vec2, angleTolera
   return Math.PI - turn.radians() <= angleTolerance.radians();
 }
 
+function perpendicularDistance(point: Vec2, lineStart: Vec2, lineEnd: Vec2): number {
+  const line = lineEnd.subtract(lineStart);
+  const lengthSquared = line.dot(line);
+
+  if (lengthSquared < Epsilon.sq) {
+    return point.distance(lineStart);
+  }
+
+  const t = clamp(point.subtract(lineStart).dot(line) / lengthSquared, 0, 1);
+  const projection = lineStart.add(line.scale(t));
+  return point.distance(projection);
+}
+
 function dedupeConsecutiveVertices(vertices: readonly Vec2[]): Vec2[] {
   const result: Vec2[] = [];
 
@@ -160,4 +172,8 @@ function dedupeConsecutiveVertices(vertices: readonly Vec2[]): Vec2[] {
   }
 
   return result;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
 }

@@ -234,14 +234,18 @@ export function triangulation(): Marks {
   ];
 }
 
-/** 5. A square minus a row of discs, plus a star (Boolean2.subtract, Boolean2.union). */
+/** 5. A square minus a triangle, a hexagon and a tilted square, plus a star (Boolean2.subtract, Boolean2.union). */
 export function booleans(): Marks {
   const square = loop(0, 0, 5, 0, 5, 4, 0, 4);
-  const discs = [v(1.2, 2.6), v(2.6, 1.6), v(4, 2.8)].map((c) => circle(c, 0.9, 40));
-  const cut = Boolean2.subtract([square], discs).polygons;
+  const holes = [
+    loop(0.4, 1.8, 2.3, 1.2, 1.1, 3.4),
+    Polygon2.fromCircle2(new Circle2(v(2.7, 1.5), 0.85), 6),
+    loop(3.9, 2, 4.8, 2.9, 3.9, 3.8, 3, 2.9),
+  ];
+  const cut = Boolean2.subtract([square], holes).polygons;
   const result = Boolean2.union([...cut, star(5, 0.5, 1.2, v(4.6, 0.4))]).polygons;
   return [
-    ...discs.map((d) => outline("ghost", d.vertices)),
+    ...holes.map((h) => outline("ghost", h.vertices)),
     area("fill", ...result),
     ...result.map((p) => outline("ink", p.vertices)),
   ];

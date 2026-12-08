@@ -13,7 +13,7 @@ const styles: Record<Role, React.SVGProps<SVGPathElement>> = {
   hollow: { fill: "#f6fafd", stroke: "#0f2744", strokeOpacity: 0.45, strokeWidth: 0.8 },
 };
 
-const fmt = (n: number) => +n.toFixed(3);
+const fmt = (n: number) => +n.toFixed(2);
 
 function pathData(mark: Mark): string {
   return mark.loops

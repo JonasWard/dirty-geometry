@@ -11,12 +11,12 @@ import {
   twoCore,
   UndirectedGraph2D,
 } from "@dirty-geometry/graph";
-import { recordPlate } from "@dirty-geometry/vec2/examples/definitions/plate";
+import { recordPlate } from "@dirty-geometry/vec2-recording/examples/definitions/plate";
 import { Interval2 } from "@dirty-geometry/vec2/bounds/interval2";
 import { Epsilon } from "@dirty-geometry/vec2/core/epsilon";
 import { Grid2 } from "@dirty-geometry/vec2/grid/core/grid2";
 import { GridCell2 } from "@dirty-geometry/vec2/grid/core/grid-cell2";
-import { evaluateDefinition } from "@dirty-geometry/vec2/recording/replay";
+import { evaluateDefinition } from "@dirty-geometry/vec2-recording/replay";
 import { Overlap2 } from "@dirty-geometry/vec2/operations/overlap2";
 import { RectilinearGrid2 } from "@dirty-geometry/vec2/operations/rectilinear-grid2";
 import { mulberry32 } from "@dirty-geometry/vec2/examples/random";

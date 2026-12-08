@@ -1,11 +1,17 @@
 # @dirty-geometry/vec2
 
-A 2D geometry library. Source-only TypeScript with no barrel: import each module by its path.
+A 2D geometry library: vectors, lines, arcs, polylines, polygons, grids, and operations on them (booleans, triangulation, offsetting, containment, distance). There is no barrel: import each module by its path.
+
+```bash
+npm install @dirty-geometry/vec2
+```
 
 ```ts
 import { Vec2 } from '@dirty-geometry/vec2/core/vec2';
 import { ConstrainedDelaunay } from '@dirty-geometry/vec2/operations/constrained-delaunay';
 ```
+
+The package is ES modules with type declarations, and its only dependency is `robust-predicates`. Inside this repository the workspace imports the TypeScript source directly; `bun run build:vec2` writes the npm package to `dist/`, and `bun run build:vec2:check` also installs the packed tarball in a temp folder, imports every module in Node and typechecks it. Publish with `npm publish` from `dist/`.
 
 ## Layout
 

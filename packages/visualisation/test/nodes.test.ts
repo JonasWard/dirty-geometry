@@ -234,6 +234,8 @@ describe('editing in the node view', () => {
     expect(d.definition.cells.map((c) => c.name)).toEqual(['end', 'line', 'point', 'fromPoints']);
     d = edits.setOutput(d, 'c:end', true);
     expect(d.definition.cells[0]).toMatchObject({ name: 'end', output: true, type: 'Vec2' });
+    d = edits.setOutputType(d, 'end', 'Geometry2');
+    expect(d.definition.cells[0]).toMatchObject({ name: 'end', output: true, type: 'Geometry2' });
   });
 
   test('a list is filled from empty, and taking an item out keeps the others and their places', () => {

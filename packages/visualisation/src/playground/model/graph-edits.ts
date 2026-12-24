@@ -423,6 +423,12 @@ export function setOutput(doc: GraphDoc, key: string, output: boolean): GraphDoc
   };
 }
 
+/** The type an output declares: its own, or a wider one (`ops.outputTypes`). */
+export const setOutputType = (doc: GraphDoc, name: string, type: string): GraphDoc => ({
+  ...doc,
+  definition: ops.setCell(doc.definition, name, { output: true, type }),
+});
+
 export { canvasOf };
 
 // ---- clusters ----

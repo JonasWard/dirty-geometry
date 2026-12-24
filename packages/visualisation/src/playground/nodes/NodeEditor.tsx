@@ -482,6 +482,10 @@ function Canvas({
       value={selection.node?.cell ? valueText(evaluation, selection.node.cell.name) : undefined}
       issues={selection.node ? issueList(issues.get(selection.node.key)) : []}
       count={keys.length}
+      outputTypes={
+        selection.node?.cell?.output ? ops.outputTypes(analysis.refs.get(selection.node.cell.name) ?? 'unknown') : []
+      }
+      onOutputType={(type) => edit((doc) => edits.setOutputType(doc, selection.node!.cell!.name, type))}
       onDelete={deleteSelection}
       onName={(name) => actions.name(selection.node!.key, name)}
       onOutput={() => actions.output(selection.node!.key, !selection.node!.cell?.output)}
@@ -779,6 +783,8 @@ function SelectionMenu({
   value,
   issues,
   count,
+  outputTypes,
+  onOutputType,
   onDelete,
   onName,
   onOutput,
@@ -790,6 +796,9 @@ function SelectionMenu({
   value?: string;
   issues: string[];
   count: number;
+  /** The types the selected output can declare. */
+  outputTypes: string[];
+  onOutputType: (type: string) => void;
   onDelete: () => void;
   onName: (name: string) => void;
   onOutput: () => void;
@@ -843,6 +852,19 @@ function SelectionMenu({
             onOutput,
             node?.cell?.output ? '!bg-dg-sky-200' : '',
           )}
+        {outputTypes.length > 1 && (
+          <select
+            aria-label='output type'
+            title='the type this output is returned as'
+            className='max-w-32 rounded border border-dg-border bg-white px-1 py-0.5 font-mono text-xs'
+            value={node?.cell?.type}
+            onChange={(event) => onOutputType(event.target.value)}
+          >
+            {[...new Set([...(node?.cell?.type ? [node.cell.type] : []), ...outputTypes])].map((type) => (
+              <option key={type}>{type}</option>
+            ))}
+          </select>
+        )}
         {actions.canCluster && button('makeCluster', 'make cluster', onCluster)}
         {actions.canDelete && button('delete', 'delete', onDelete, 'hover:!border-red-400 hover:!text-red-600')}
       </div>

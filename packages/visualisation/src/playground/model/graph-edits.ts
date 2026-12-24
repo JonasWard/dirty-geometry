@@ -21,7 +21,7 @@ import {
 import type { Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { defaultLiteral } from '../defaults';
 import { canvasOf, isInline, nodeKey, toGraph, type Graph, type GraphNode, type Owner, type Port } from './graph';
-import { dropItemLayout, remapLayout, type Layout, type Point } from './layout';
+import { dropItemLayout, remapLayout, wrapLayout, type Layout, type Point } from './layout';
 import * as ops from './ops';
 
 export type GraphDoc = { definition: Definition; layout: Layout };
@@ -214,14 +214,68 @@ export function connect(doc: GraphDoc, sourceKey: string, targetKey: string, por
     [...target.path, ...port.path],
     value,
   );
-  let layout = doc.layout;
-  // A cell the viewer added that now feeds one port goes back inside it.
-  const cell = ref ? definition.cells.find((c) => c.name === ref) : undefined;
-  if (cell && !cell.output && cell.type === undefined && isAutoNamed(cell) && usesOf(definition, ref!) === 1) {
-    definition = ops.removeCell(definition, ref!);
-    layout = remapLayout(layout, `c:${ref}`, nodeKey(target.owner!, [...target.path, ...port.path]));
-  }
-  return { definition, layout };
+  return foldIn({ definition, layout: doc.layout }, ref, nodeKey(target.owner!, [...target.path, ...port.path]));
+}
+
+/** A cell the viewer added (`name`) that now feeds one port goes back inside it, as the node `key`. */
+function foldIn(doc: GraphDoc, name: string | undefined, key: string): GraphDoc {
+  const cell = name ? doc.definition.cells.find((c) => c.name === name) : undefined;
+  if (!cell || cell.output || cell.type !== undefined || !isAutoNamed(cell) || usesOf(doc.definition, cell.name) !== 1)
+    return doc;
+  return {
+    definition: ops.removeCell(doc.definition, cell.name),
+    layout: remapLayout(doc.layout, `c:${cell.name}`, key),
+  };
+}
+
+/** What can be read off the value of node `key`: its fields and items. */
+export function partsOfNode(definition: Definition, analysis: Analysis, graph: Graph, key: string): ops.Part[] {
+  const node = graph.byKey.get(key);
+  return node && node.kind !== 'out' ? ops.partsOf(nodeType(definition, analysis, node)) : [];
+}
+
+/**
+ * A new node at `position` that reads from node `sourceKey` (a field, an item, a method call): `make` writes it
+ * around the source. On the main canvas; in a cluster, which is one expression, a wire is read with {@link readPort}.
+ */
+export function readFrom(
+  doc: GraphDoc,
+  sourceKey: string,
+  make: (source: Expr) => Expr,
+  position: Point,
+): GraphDoc & { key: string } {
+  const source = nodeOf(toGraph(doc.definition), sourceKey);
+  if (source.canvas !== 'main') fail('In a cluster, wire it into an input first, then select the wire to read a field');
+  let name = nameOf(source);
+  if (!name) ({ doc, name } = promote(doc, sourceKey));
+  const added = addNode(doc, make({ ref: name! }), position);
+  const path = [...walk(added.definition.cells.at(-1)!.expr)].find(
+    ({ expr }) => expr && typeof expr === 'object' && 'ref' in expr && expr.ref === name,
+  )!.path;
+  const cell = added.key.slice(2);
+  return { ...foldIn(added, name, nodeKey({ kind: 'cell', name: cell }, path)), key: added.key };
+}
+
+/** Reads a field or an item off what is wired into `portKey`, between the wire's two ends. */
+export function readPort(doc: GraphDoc, targetKey: string, portKey: string, part: ops.Part): GraphDoc {
+  const target = nodeOf(toGraph(doc.definition), targetKey);
+  const port = portOf(target, portKey);
+  if (!target.owner) fail('That wire cannot be read');
+  const path = [...target.path, ...port.path];
+  const value = exprAt(doc.definition, target.owner!, path);
+  if (value === undefined) fail('Nothing is wired in there');
+  const owner = `${target.owner!.kind === 'cell' ? 'c' : 'f'}:${target.owner!.name}`;
+  return {
+    definition: setIn(doc.definition, target.owner!, path, { of: value!, ...part }),
+    layout: wrapLayout(doc.layout, owner, path.join('.')),
+  };
+}
+/** Which item an item node (`[0]`) reads. */
+export function setIndex(doc: GraphDoc, key: string, index: number): GraphDoc {
+  const node = nodeOf(toGraph(doc.definition), key);
+  if (node.kind !== 'part' || !node.owner) fail(`${node.label} reads no item`);
+  const at = Math.max(0, Math.round(index));
+  return { ...doc, definition: setIn(doc.definition, node.owner!, [...node.path, 'index'], at) };
 }
 
 /** Removes the wire into `port` of `target`; an anonymous node it came from stays, as a cell of its own. */

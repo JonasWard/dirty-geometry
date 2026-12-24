@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'bun:test';
-import type { Definition } from '@dirty-geometry/vec2-recording/definition';
+import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
 import { evaluate } from '@dirty-geometry/vec2-recording/evaluate';
 import { checkDefinition } from '@dirty-geometry/vec2-recording/schema/typing';
 import { arbitraryDefinition } from '../../vec2-recording/test/recording/arbitrary';
 import { issuesByNode, nodeKey, outKey, toDefinition, toGraph } from '../src/playground/model/graph';
 import * as edits from '../src/playground/model/graph-edits';
+import * as ops from '../src/playground/model/ops';
 import { isDoubleTap, selectionActions } from '../src/playground/model/selection';
 import { autoLayout, COLUMN, decodeLayout, encodeLayout, remapLayout } from '../src/playground/model/layout';
-import { browsePalette, freshOp, paletteEntries, searchPalette } from '../src/playground/nodes/Palette';
+import { browsePalette, freshOp, paletteEntries, readEntries, searchPalette } from '../src/playground/nodes/Palette';
 import { previewOf } from '../src/playground/nodes/preview';
 import { STARTERS } from '../src/playground/starters';
 import { formatHash, parseHash } from '../src/playground/url';
@@ -281,6 +282,54 @@ describe('editing in the node view', () => {
     d = edits.connect(d, 'c:ring', 'c:kept', 'items');
     expect(toDefinition(toGraph(d.definition))).toEqual(d.definition);
     expect(issues(d.definition)).toEqual([]);
+  });
+});
+
+describe('reading off a value', () => {
+  const square = { value: { type: 'Polygon2', vertices: [0, 1, 2].map((x) => ({ type: 'Vec2', x, y: x * x })) } };
+  const union: Expr = { op: 'Boolean2.union', args: { polygons: [square] } };
+  const read = (d: edits.GraphDoc, key: string, make: (e: Expr) => Expr) =>
+    edits.readFrom(d, key, make, { x: 9, y: 9 });
+  const at = { x: 50, y: 60 };
+
+  test('a result dragged into space is read by a new node, the source going inside it', () => {
+    let d = edits.addNode({ definition: def({}), layout: {} }, union, at);
+    d = read(d, d.key, (of) => ({ of, field: 'polygons' }));
+    expect(d.definition.cells).toEqual([{ name: 'polygons', expr: { of: union, field: 'polygons' } }]);
+    expect(d.layout).toEqual({ 'c:polygons': { x: 9, y: 9 }, 'c:polygons@of': at });
+    d = read(d, d.key, (of) => ops.chain({ of, index: 0 }, 'Polygon2.area', []));
+    expect(d.definition.cells.map((c) => c.expr)).toEqual([
+      { op: 'Polygon2.area', self: { of: { of: union, field: 'polygons' }, index: 0 } },
+    ]);
+    expect(checkDefinition(d.definition).issues).toEqual([]);
+  });
+
+  test('a source the viewer named, or that feeds something else, stays a cell', () => {
+    const named = edits.nameNode(edits.addNode({ definition: def({}), layout: {} }, union, at), 'c:union', 'both');
+    const d = read(named, 'c:both', (of) => ({ of, field: 'polygons' }));
+    expect(d.definition.cells.map((c) => c.expr)).toEqual([union, { of: { ref: 'both' }, field: 'polygons' }]);
+  });
+
+  test('a wire is read between its ends, in a cluster too, and positions follow', () => {
+    const functions = [{ name: 'f', params: [], body: union }];
+    let d: edits.GraphDoc = { definition: def({ functions }), layout: { 'f:f@': at, 'f:f@args.polygons': at } };
+    const analysis = checkDefinition(d.definition);
+    expect(edits.partsOfNode(d.definition, analysis, toGraph(d.definition), 'f:f@').map(ops.partLabel)).toContain(
+      '.polygons',
+    );
+    d = edits.readPort(d, 'f:f#', '', { field: 'polygons' });
+    d = edits.readPort(d, 'f:f#', '', { index: 0 });
+    expect(d.definition.functions[0]!.body).toEqual({ of: { of: union, field: 'polygons' }, index: 0 });
+    expect(d.layout).toEqual({ 'f:f@of.of': at, 'f:f@of.of.args.polygons': at });
+    d = edits.setIndex(d, 'f:f@', 2);
+    expect(d.definition.functions[0]!.body).toMatchObject({ index: 2 });
+    expect(toDefinition(toGraph(d.definition))).toEqual(d.definition);
+  });
+
+  test('only what the value has is offered', () => {
+    expect(readEntries('Coordinate')).toEqual([]);
+    expect(readEntries('Vec2').every((e) => e.group === 'Methods')).toBe(true);
+    expect(readEntries('Distance2Result').map((e) => e.label)).toEqual(['.distance', '.a', '.b']);
   });
 });
 

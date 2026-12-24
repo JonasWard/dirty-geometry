@@ -395,6 +395,7 @@ export const methodsOf = (type: Type) => {
 
 /** A field or an item that can be read off a value: `x.polygons`, `x[0]`. */
 export type Part = { field: string } | { index: number };
+export const partLabel = (part: Part) => ('field' in part ? `.${part.field}` : `[${part.index}]`);
 const isFields = (t: Type): t is Record<string, unknown> =>
   !!t && typeof t === 'object' && !Array.isArray(t) && !['or', 'enum', 'tuple', 'record'].some((k) => isKind(t, k));
 /** The fields of an object value (`Boolean2Result`), or the items of a tuple, or the first item of a list. */

@@ -22,6 +22,8 @@ export type NodeActions = {
   setInput: (name: string, value: Input['value']) => void;
   /** One more item for a list, or for its rest parameter `rest`. */
   addItem: (key: string, rest?: string) => void;
+  /** Which item an item node (`[0]`) reads. */
+  setIndex: (key: string, index: number) => void;
   removeItem: (key: string, port: string) => void;
   /** Gives an empty port a starting value. */
   start: (key: string, port: string) => void;
@@ -301,7 +303,19 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
           </>
         ) : (
           <>
-            <span className='font-mono font-semibold text-dg-ink'>{node.label}</span>
+            {node.kind === 'part' && actions && 'index' in (node.expr as object) ? (
+              <span className='inline-flex items-center gap-0.5 font-mono font-semibold text-dg-ink'>
+                [
+                <NumberField
+                  value={(node.expr as { index: number }).index}
+                  label={`${node.cell?.name ?? 'item'} index`}
+                  onChange={(index) => actions.setIndex(node.key, index)}
+                />
+                ]
+              </span>
+            ) : (
+              <span className='font-mono font-semibold text-dg-ink'>{node.label}</span>
+            )}
             {(node.kind === 'input' || node.kind === 'param') && (
               <span className='font-mono text-[10px] text-dg-subtle'>: {node.type}</span>
             )}

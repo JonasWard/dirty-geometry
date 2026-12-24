@@ -15,7 +15,17 @@ import type { ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import { operations, type Operation, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { assignable, isNumeric, members, roleOf, typeName } from '@dirty-geometry/vec2-recording/schema/typing';
 import { DEFAULT_VALUES, defaultLiteral, defaultObject, literalShape } from '../defaults';
-import { callFunction, chain, changeOp, formChoices, methodsOf, partsOf, unchain, wrapMath } from '../model/ops';
+import {
+  callFunction,
+  chain,
+  changeOp,
+  formChoices,
+  methodsOf,
+  partLabel,
+  partsOf,
+  unchain,
+  wrapMath,
+} from '../model/ops';
 import { operationLabel } from '../operations';
 import { useFavourites } from '../store';
 import { ValueEditor } from '../widgets';
@@ -203,8 +213,7 @@ export function OperandPicker({
           (fn) => (!q || fn.name.includes(q)) && (fn.name === ed.label || fits(ed.typeOf({ call: fn.name }))),
         );
     const parts = chaining && expr !== undefined ? partsOf(ed.typeOf(expr)) : [];
-    const label = (p: (typeof parts)[number]) => ('field' in p ? `.${p.field}` : `[${p.index}]`);
-    return { fns, ops, tree: treeOf(ops), parts: parts.filter((p) => !q || label(p).toLowerCase().includes(q)), label };
+    return { fns, ops, tree: treeOf(ops), parts: parts.filter((p) => !q || partLabel(p).toLowerCase().includes(q)) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, chaining, expr, slot, ed]);
   const item = (op: Operation) => {
@@ -250,8 +259,8 @@ export function OperandPicker({
         </button>
       ))}
       {listed.parts.map((p) => (
-        <button key={listed.label(p)} type='button' className={choice} onClick={() => put({ of: expr!, ...p })}>
-          {listed.label(p)}
+        <button key={partLabel(p)} type='button' className={choice} onClick={() => put({ of: expr!, ...p })}>
+          {partLabel(p)}
         </button>
       ))}
       {listed.ops.filter((op) => favourites.ids.includes(op.id)).map(item)}

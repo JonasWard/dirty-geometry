@@ -100,6 +100,21 @@ export function remapLayout(layout: Layout, from: string, to: string): Layout {
 }
 
 /**
+ * The layout after the expression at `path` in `owner` (`c:a`, `f:rim`) is put inside a new one that reads from it:
+ * its nodes keep their places under `of`.
+ */
+export function wrapLayout(layout: Layout, owner: string, path: string): Layout {
+  const out: Record<string, Point> = {};
+  for (const [key, point] of Object.entries(layout)) {
+    const at = key.startsWith(`${owner}@`) ? key.slice(owner.length + 1) : undefined;
+    const inside = at !== undefined && (!path || at === path || at.startsWith(`${path}.`));
+    const rest = inside ? at.slice(path.length).replace(/^\./, '') : '';
+    out[inside ? `${owner}@${[path, 'of', rest].filter(Boolean).join('.')}` : key] = point;
+  }
+  return out;
+}
+
+/**
  * The layout after item `index` of the list at `list` (a node key ending where the item's index goes) is taken out:
  * its own nodes' positions go, and those of the items after it move down one.
  */

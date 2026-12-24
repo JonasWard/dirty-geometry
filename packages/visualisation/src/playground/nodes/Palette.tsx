@@ -8,11 +8,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ARC_OPS, ARITHMETIC_BINARY_OPS, ARITHMETIC_UNARY_OPS, LOG_OPS, TRIG_OPS } from '@dirty-geometry/fn/math';
 import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
-import { isOptional, isRest, operations, slotType } from '@dirty-geometry/vec2-recording/schema/schema';
+import { isOptional, isRest, operations, slotType, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
 import { defaultLiteral } from '../defaults';
 import { CALLBACK_OPS, type CallbackOp } from '../model/graph-edits';
-import { formChoices } from '../model/ops';
+import { formChoices, methodsOf, partLabel, partsOf, type Part } from '../model/ops';
 import { operationLabel } from '../operations';
 import { useFavourites } from '../store';
 
@@ -20,7 +20,9 @@ export type PaletteEntry =
   | { group: string; label: string; search: string; expr: Expr }
   | { group: string; label: string; search: string; input: string }
   /** A list form that calls a cluster: picking it also makes a cluster to call when none fits. */
-  | { group: string; label: string; search: string; callback: CallbackOp };
+  | { group: string; label: string; search: string; callback: CallbackOp }
+  /** Reads from the node the search was opened for: a field or an item, or a method call. */
+  | { group: string; label: string; search: string; read: Part | { op: string } };
 
 /** An operation as a new node: number arguments start at their default, the others are left to wire. */
 export function freshOp(id: string): Expr {
@@ -91,6 +93,17 @@ export function paletteEntries(definition: Definition, favourites: readonly stri
   return entries;
 }
 
+/** What can be read off a value of `type`: its fields and items, then its methods. */
+export const readEntries = (type: Type): PaletteEntry[] => [
+  ...partsOf(type).map((part) => ({ group: 'Fields', label: partLabel(part), search: partLabel(part), read: part })),
+  ...methodsOf(type).map((op) => ({
+    group: 'Methods',
+    label: operationLabel(op.id).head,
+    search: op.id,
+    read: { op: op.id },
+  })),
+];
+
 /** The entries matching every word of `query`, best first: a name that is the query, then one starting with it. */
 export function searchPalette(entries: readonly PaletteEntry[], query: string, limit = 80): PaletteEntry[] {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -109,6 +122,8 @@ export function searchPalette(entries: readonly PaletteEntry[], query: string, l
 
 /** The groups, in the order the search lists them when nothing is typed. */
 export const PALETTE_GROUPS = [
+  'Fields',
+  'Methods',
   'Clusters',
   'Lists',
   'Math',
@@ -147,11 +162,14 @@ const choice =
 
 export function Palette({
   definition,
+  from,
   at,
   onPick,
   onClose,
 }: {
   definition: Definition;
+  /** Opened for a value of this type: only what can be read off it is offered. */
+  from?: Type;
   /** Where to show it, in the canvas element's pixels. */
   at: { x: number; y: number };
   onPick: (entry: PaletteEntry) => void;
@@ -160,7 +178,10 @@ export function Palette({
   const ref = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const favourites = useFavourites();
-  const all = useMemo(() => paletteEntries(definition, favourites.ids), [definition, favourites.ids]);
+  const all = useMemo(
+    () => (from === undefined ? paletteEntries(definition, favourites.ids) : readEntries(from)),
+    [definition, favourites.ids, from],
+  );
   const [group, setGroup] = useState<PaletteGroup | null>(null);
   const { entries: found, moreOperations } = browsePalette(all, query, group, favourites.ids);
   const groups = [...new Set(found.map((e) => e.group))];
@@ -182,7 +203,7 @@ export function Palette({
     <div
       ref={ref}
       role='dialog'
-      aria-label='add a node'
+      aria-label={from === undefined ? 'add a node' : 'read from this value'}
       className='absolute z-20 w-[min(18rem,calc(100%-0.5rem))] rounded-md border border-dg-border bg-white p-2 text-xs shadow-lg'
       style={{ left: at.x, top: at.y }}
     >
@@ -228,7 +249,11 @@ export function Palette({
             all {moreOperations} operations →
           </button>
         )}
-        {!found.length && <p className='px-1 text-dg-subtle'>Nothing matches.</p>}
+        {!found.length && (
+          <p className='px-1 text-dg-subtle'>
+            {all.length ? 'Nothing matches.' : 'This value has no fields or methods.'}
+          </p>
+        )}
       </div>
     </div>
   );

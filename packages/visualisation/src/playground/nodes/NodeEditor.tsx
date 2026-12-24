@@ -126,6 +126,8 @@ function Canvas({
     screen: { x: number; y: number };
     flow: { x: number; y: number };
     into?: { node: string; port: string };
+    /** Opened for the value of this node (its wire dragged onto the empty canvas): what can be read off it. */
+    from?: string;
   } | null>(null);
   /** The nodes selected together (a box, Shift or Ctrl), and the selected wire. */
   const [picked, setPicked] = useState<string[]>([]);
@@ -142,7 +144,11 @@ function Canvas({
   /** On a touch screen the less used buttons fold away behind one. */
   const [more, setMore] = useState(false);
   const touch = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches, []);
-  const openPalette = (clientX: number, clientY: number, into?: { node: string; port: string }) => {
+  const openPalette = (
+    clientX: number,
+    clientY: number,
+    target: { into?: { node: string; port: string }; from?: string } = {},
+  ) => {
     const rect = box.current!.getBoundingClientRect();
     setPalette({
       // Kept inside the canvas, also on a narrow phone.
@@ -151,7 +157,7 @@ function Canvas({
         y: Math.max(4, Math.min(clientY - rect.top, rect.height - 300)),
       },
       flow: flow.screenToFlowPosition({ x: clientX, y: clientY }),
-      ...(into && { into }),
+      ...target,
     });
   };
   const box = useRef<HTMLDivElement>(null);
@@ -191,6 +197,7 @@ function Canvas({
           coalesce: `input:${name}`,
         }),
       addItem: (key, rest) => edit((doc) => edits.addItem(doc, key, rest)),
+      setIndex: (key, index) => edit((doc) => edits.setIndex(doc, key, index), { coalesce: `${key}:index` }),
       removeItem: (key, port) => edit((doc) => edits.removeItem(doc, key, port)),
       start: (key, port) => edit((doc) => edits.startPort(doc, key, port)),
       name: (key, name) =>
@@ -249,6 +256,15 @@ function Canvas({
   const pick = (entry: PaletteEntry) => {
     const at = palette!.flow;
     setPalette(null);
+    if ('read' in entry) {
+      const { read } = entry;
+      const make = (source: Expr): Expr => ('op' in read ? ops.chain(source, read.op, []) : { of: source, ...read });
+      return edit((doc) => {
+        const added = edits.readFrom({ ...doc, layout: { ...positions, ...doc.layout } }, palette!.from!, make, at);
+        onSelect(added.key);
+        return added;
+      });
+    }
     if ('input' in entry && canvas !== 'main') return setError('A cluster sees only its params: add one with + param');
     edit((doc) => {
       // The nodes stay where they are drawn: placing one fixes the others too.
@@ -296,6 +312,15 @@ function Canvas({
   /** The selection the toolbar acts on: several picked nodes, else the selected node, else a wire. */
   const keys = picked.length ? picked : selected ? [selected] : [];
   const selection = selectionActions(graph, keys, edge);
+  const typeOfNode = (key: string) => {
+    const node = graph.byKey.get(key);
+    return node ? edits.nodeType(definition, analysis, node) : 'unknown';
+  };
+  const wire = selection.kind === 'edge' ? graph.edges.find((e) => e.id === edge) : undefined;
+  const wireParts = wire ? edits.partsOfNode(definition, analysis, graph, wire.source) : [];
+  const readWire = (part: ops.Part) => {
+    if (wire) edit((doc) => edits.readPort(doc, wire.target, wire.port, part));
+  };
   const deleteSelection = () => {
     if (selection.kind === 'edge') {
       const e = graph.edges.find((x) => x.id === edge);
@@ -316,7 +341,7 @@ function Canvas({
     const port = node?.inputs.find((p) => !p.filled) ?? node?.inputs.find((p) => p.literal !== undefined);
     if (!node || !port)
       return setError('In a cluster a node goes into an input: select a node with an empty input, or drag from one');
-    openPalette(clientX, clientY, { node: node.key, port: port.key });
+    openPalette(clientX, clientY, { into: { node: node.key, port: port.key } });
   };
   /** + : the search in the middle of the scene. */
   const addFromButton = () => {
@@ -482,10 +507,17 @@ function Canvas({
         }}
         onConnect={onConnect}
         onConnectEnd={(event, state) => {
-          // A wire dragged from an input onto the empty canvas: search for the node to put there.
-          if (state.isValid || state.toHandle || state.fromHandle?.type !== 'target' || !state.fromNode) return;
+          // A wire dragged onto the empty canvas: from an input, search for the node to put there; from a result, for
+          // what to read off it.
+          if (state.isValid || state.toHandle || !state.fromHandle || !state.fromNode) return;
           const point = 'changedTouches' in event ? event.changedTouches[0]! : (event as MouseEvent);
-          openPalette(point.clientX, point.clientY, { node: state.fromNode.id, port: state.fromHandle.id ?? '' });
+          openPalette(
+            point.clientX,
+            point.clientY,
+            state.fromHandle.type === 'source'
+              ? { from: state.fromNode.id }
+              : { into: { node: state.fromNode.id, port: state.fromHandle.id ?? '' } },
+          );
         }}
         onSelectionChange={({ nodes: now, edges: wires }) => {
           const next = now.map((n) => n.id);
@@ -576,9 +608,22 @@ function Canvas({
         </div>
       )}
 
-      {/* A selected wire: remove it. */}
+      {/* A selected wire: read a field or an item off it, or remove it. */}
       {selection.kind === 'edge' && (
-        <div className={`${card} absolute bottom-4 left-1/2 z-10 -translate-x-1/2`}>
+        <div
+          className={`${card} absolute bottom-4 left-1/2 z-10 max-w-[70%] -translate-x-1/2 flex-wrap justify-center`}
+        >
+          {wireParts.map((part) => (
+            <button
+              key={ops.partLabel(part)}
+              type='button'
+              className={`${chip} font-mono`}
+              title='read this off the wire'
+              onClick={() => readWire(part)}
+            >
+              {ops.partLabel(part)}
+            </button>
+          ))}
           <button type='button' className={chip} onClick={deleteSelection} aria-label='remove wire'>
             {icons.removeWire} <span className='hidden sm:inline'>remove wire</span>
           </button>
@@ -692,7 +737,13 @@ function Canvas({
       )}
 
       {palette && (
-        <Palette definition={definition} at={palette.screen} onPick={pick} onClose={() => setPalette(null)} />
+        <Palette
+          definition={definition}
+          {...(palette.from !== undefined && { from: typeOfNode(palette.from) })}
+          at={palette.screen}
+          onPick={pick}
+          onClose={() => setPalette(null)}
+        />
       )}
     </div>
   );

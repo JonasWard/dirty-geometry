@@ -7,10 +7,10 @@ import { isArcOp, isLogOp, isTrigOp } from '@dirty-geometry/fn/math';
 import type { Expr, SharedExpr } from '@dirty-geometry/vec2-recording/definition';
 import type { ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import { isOptional, isRest, operationById, slotType, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
-import { members, parseTypeName, roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
+import { parseTypeName, roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
 import { literalShape } from '../defaults';
 import { describeJson } from '../describe';
-import { methodsOf, partsOf, replaceOf, unchain } from '../model/ops';
+import { itemOf, methodsOf, nextItem, partsOf, replaceOf, unchain } from '../model/ops';
 import { operationLabel } from '../operations';
 import { NumberInput } from '../widgets';
 import { pathKey, type Editing } from './context';
@@ -99,7 +99,6 @@ const safeType = (text: string): Type => {
     return 'unknown';
   }
 };
-const itemOf = (slot: Type): Type => (members(slot).find(Array.isArray) as Type[] | undefined)?.[0] ?? 'unknown';
 /** Children go on lines of their own once one of them is an expression with arguments. */
 const isLarge = (children: Child[]) =>
   children.some(({ expr: e }) => Array.isArray(e) || (e !== null && typeof e === 'object' && 'args' in e));
@@ -160,7 +159,7 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
     body = head('literal', '[', 'a list');
     brackets = ['', ']'];
     children = expr.map((e, i) => ({ key: String(i), expr: e, slot: itemOf(slot), path: at(i) }));
-    add = () => ed.set(at(expr.length), expr.at(-1) ?? (literalShape(itemOf(slot)).number ? 0 : null));
+    add = () => ed.set(at(expr.length), nextItem(expr, itemOf(slot)));
   } else if ('ref' in expr) body = head('ref', expr.ref);
   else if ('number' in expr) body = head('literal', { Infinity: '∞', '-Infinity': '−∞', NaN: 'NaN' }[expr.number]);
   else if ('value' in expr) body = head('literal', describeJson(expr.value), 'a stored value');

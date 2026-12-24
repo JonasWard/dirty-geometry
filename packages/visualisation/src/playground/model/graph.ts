@@ -16,6 +16,7 @@ import { isOptional, isRest, operationById, slotType, type Type } from '@dirty-g
 import { parseTypeName, roleOf, type Analysis } from '@dirty-geometry/vec2-recording/schema/typing';
 import { operationLabel } from '../operations';
 import { describeJson } from '../describe';
+import { itemOf } from './ops';
 
 /** Where a node's expression lives: a cell, or a function's body. */
 export type Owner = { kind: 'cell'; name: string } | { kind: 'function'; name: string };
@@ -50,6 +51,8 @@ export type Port = {
   filled: boolean;
   /** A rest parameter's item: the parameter's name. */
   restOf?: string;
+  /** An item of a list or a rest parameter: it can be taken out, and the ones after it move up. */
+  item?: true;
   /** A name that refers to nothing here (shown as a broken wire; kept so the definition reads back). */
   unresolved?: string;
 };
@@ -71,6 +74,8 @@ export type GraphNode = {
   /** An input's or a function param's name and type. */
   name?: string;
   type?: string;
+  /** A list's item type (for the next item). */
+  itemType?: Type;
   /** The function a list form calls. */
   fn?: string;
 };
@@ -175,8 +180,8 @@ function labelOf(e: Expr): { label: string; detail?: string } {
 /** The ports of an expression node, with paths below it and slot types. */
 function portsOf(e: Expr, slot: Type, fns: ReadonlyMap<string, Fn>): Omit<Port, 'key' | 'literal' | 'filled'>[] {
   if (Array.isArray(e)) {
-    const item = Array.isArray(slot) ? slot[0]! : 'unknown';
-    return e.map((_, i) => ({ path: [i], label: String(i), slot: item, optional: false }));
+    const item = itemOf(slot);
+    return e.map((_, i) => ({ path: [i], label: String(i), slot: item, optional: false, item: true }));
   }
   if (!isObj(e)) return [];
   if ('op' in e) {
@@ -195,6 +200,7 @@ function portsOf(e: Expr, slot: Type, fns: ReadonlyMap<string, Fn>): Omit<Port, 
             slot: slotType(s),
             optional: true,
             restOf: name,
+            item: true,
           }),
         );
       else if (isRest(s))
@@ -291,6 +297,7 @@ export function toGraph(definition: Definition): Graph {
                 ? 'part'
                 : 'form';
     const node: GraphNode = { key, kind, canvas, owner, path, expr: e, inputs: [], ...labelOf(e), ...root };
+    if (Array.isArray(e)) node.itemType = itemOf(slot);
     if (kind === 'form' && 'fn' in (e as object)) node.fn = (e as { fn: string }).fn;
     nodes.push(node);
     for (const port of portsOf(e, slot, fns)) {

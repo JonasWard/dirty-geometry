@@ -98,3 +98,18 @@ export function remapLayout(layout: Layout, from: string, to: string): Layout {
   }
   return out;
 }
+
+/**
+ * The layout after item `index` of the list at `list` (a node key ending where the item's index goes) is taken out:
+ * its own nodes' positions go, and those of the items after it move down one.
+ */
+export function dropItemLayout(layout: Layout, list: string, index: number): Layout {
+  const out: Record<string, Point> = {};
+  for (const [key, point] of Object.entries(layout)) {
+    const at = key.startsWith(list) ? /^(\d+)(\..*)?$/.exec(key.slice(list.length)) : null;
+    const i = at ? Number(at[1]) : -1;
+    if (i === index) continue;
+    out[i > index ? `${list}${i - 1}${at![2] ?? ''}` : key] = point;
+  }
+  return out;
+}

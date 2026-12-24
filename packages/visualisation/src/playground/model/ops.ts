@@ -315,6 +315,16 @@ export function setParamType(definition: Definition, fnName: string, param: stri
 
 // ---- expressions ----
 
+/** What the items of a list in a slot of `type` can be (for a tuple, any of its items' types). */
+export function itemOf(type: Type): Type {
+  const lists = members(type).flatMap((m): Type[] =>
+    Array.isArray(m) ? [m[0]!] : isKind(m, 'tuple') ? (m as { tuple: Type[] }).tuple : [],
+  );
+  return lists.length > 1 ? { or: lists } : (lists[0] ?? 'unknown');
+}
+/** The next item of a list whose items are `item`s: a copy of the last one, else a starting value. */
+export const nextItem = (list: readonly Expr[], item: Type): Expr => list.at(-1) ?? defaultLiteral(item) ?? 0;
+
 /** A fresh expression for a slot of `type`: a number literal, the latest binding that fits, else a default literal. */
 export function defaultExpr(type: Type, scope: Scope): Expr | undefined {
   // A number starts as a literal: the latest number in scope (an area, a count) is rarely the one meant.

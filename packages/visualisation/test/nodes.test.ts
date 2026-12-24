@@ -223,7 +223,7 @@ describe('editing in the node view', () => {
     d = edits.setPortLiteral(d, 'c:line@args.from', 'args.x', 7);
     expect(d.definition.cells[0]!.expr).toMatchObject({ args: { from: { args: { x: 7 } } } });
     d = edits.addNode(d, { op: 'Aabb2.fromPoints' }, { x: 0, y: 0 });
-    d = edits.addRestItem(d, 'c:fromPoints', 'points');
+    d = edits.addItem(d, 'c:fromPoints', 'points');
     expect(
       toGraph(d.definition)
         .byKey.get('c:fromPoints')!
@@ -233,6 +233,37 @@ describe('editing in the node view', () => {
     expect(d.definition.cells.map((c) => c.name)).toEqual(['end', 'line', 'point', 'fromPoints']);
     d = edits.setOutput(d, 'c:end', true);
     expect(d.definition.cells[0]).toMatchObject({ name: 'end', output: true, type: 'Vec2' });
+  });
+
+  test('a list is filled from empty, and taking an item out keeps the others and their places', () => {
+    let d: edits.GraphDoc = edits.addNode({ definition: def({}), layout: {} }, { op: 'Polygon2.new' }, { x: 0, y: 0 });
+    d = edits.startPort(d, 'c:polygon2', 'args.vertices');
+    const list = 'c:polygon2@args.vertices';
+    for (const i of [0, 1, 2, 3]) {
+      d = edits.addItem(d, list);
+      d = edits.insertNode(d, list, String(i), { op: 'Vec2.new', args: { x: i, y: i * i } }, { x: 10 * i, y: 0 });
+    }
+    expect(issues(d.definition)).toEqual([]);
+    d = edits.removeItem(d, list, '1');
+    expect(d.definition.cells[0]!.expr).toEqual({
+      op: 'Polygon2.new',
+      args: { vertices: [0, 2, 3].map((x) => ({ op: 'Vec2.new', args: { x, y: x * x } })) },
+    });
+    expect([0, 1, 2, 3].map((i) => d.layout[`${list}.${i}`]?.x)).toEqual([0, 20, 30, undefined]);
+    expect(toDefinition(toGraph(d.definition))).toEqual(d.definition);
+  });
+
+  test('deleting a cell that a list holds closes the list up, its other nodes staying put', () => {
+    const point = (x: number) => ({ op: 'Vec2.new', args: { x, y: 0 } });
+    const definition = def({
+      cells: [
+        { name: 'a', expr: point(9) },
+        { name: 'l', expr: [point(0), { ref: 'a' }, point(2)] },
+      ],
+    });
+    const gone = edits.deleteNode({ definition, layout: { 'c:l@0': { x: 1, y: 0 }, 'c:l@2': { x: 3, y: 0 } } }, 'c:a');
+    expect(gone.definition.cells[0]!.expr).toEqual([point(0), point(2)]);
+    expect(gone.layout).toEqual({ 'c:l@0': { x: 1, y: 0 }, 'c:l@1': { x: 3, y: 0 } });
   });
 
   test('deleting: a cell leaves empty ports where it was used; an input leaves its value', () => {

@@ -20,7 +20,11 @@ export type NodeActions = {
   setValue: (key: string, value: Expr) => void;
   /** The value of an input, by its name. */
   setInput: (name: string, value: Input['value']) => void;
-  addItem: (key: string, rest: string) => void;
+  /** One more item for a list, or for its rest parameter `rest`. */
+  addItem: (key: string, rest?: string) => void;
+  removeItem: (key: string, port: string) => void;
+  /** Gives an empty port a starting value. */
+  start: (key: string, port: string) => void;
   name: (key: string, name: string) => void;
   output: (key: string, output: boolean) => void;
   enter: (fn: string) => void;
@@ -132,7 +136,7 @@ function PortRow({
   const missing = !port.filled && !port.optional;
   const broken = port.unresolved !== undefined;
   const start = defaultLiteral(port.slot);
-  const startable = start !== undefined && (typeof start !== 'object' || start === null);
+  const startable = start !== undefined && (typeof start !== 'object' || start === null || Array.isArray(start));
   const label = `${node.label} ${port.label}`;
   return (
     <div
@@ -153,7 +157,7 @@ function PortRow({
             label={label}
             onChange={(v) => actions?.setLiteral(node.key, port.key, v, true)}
           />
-          {port.optional && actions && (
+          {port.optional && !port.item && actions && (
             <button
               type='button'
               aria-label={`clear ${label}`}
@@ -173,9 +177,20 @@ function PortRow({
           title={startable ? 'set a value (or wire one in)' : 'wire a value in'}
           aria-label={`set ${label}`}
           className={`${chip} border-dashed ${missing ? 'border-red-300 bg-red-50 text-red-600' : 'border-dg-border text-dg-subtle'} ${startable ? 'hover:border-dg-steel-600' : ''}`}
-          onClick={() => startable && actions?.setLiteral(node.key, port.key, start)}
+          onClick={() => startable && actions?.start(node.key, port.key)}
         >
           {missing ? 'missing' : 'none'}
+        </button>
+      )}
+      {port.item && actions && (
+        <button
+          type='button'
+          aria-label={`remove item ${label}`}
+          title='take this item out'
+          className='nodrag ml-auto px-0.5 text-[10px] text-dg-subtle hover:text-red-600 coarse:px-2'
+          onClick={() => actions.removeItem(node.key, port.key)}
+        >
+          ×
         </button>
       )}
     </div>
@@ -345,6 +360,16 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
               + {rest}
             </button>
           ))}
+        {node.kind === 'list' && actions && (
+          <button
+            type='button'
+            aria-label={`add item to ${node.cell?.name ?? node.label}`}
+            className='nodrag ml-3 rounded border border-dashed border-dg-border px-1 text-[10px] text-dg-subtle hover:border-dg-steel-600 coarse:px-2 coarse:py-1'
+            onClick={() => actions.addItem(node.key)}
+          >
+            + item
+          </button>
+        )}
         {node.kind === 'input' && actions && (
           <div className='nodrag cursor-auto px-2 py-0.5'>
             <InputValueEditor

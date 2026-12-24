@@ -190,7 +190,9 @@ function Canvas({
         edit((doc) => ({ ...doc, definition: ops.setInput(doc.definition, name, { value }) }), {
           coalesce: `input:${name}`,
         }),
-      addItem: (key, rest) => edit((doc) => edits.addRestItem(doc, key, rest)),
+      addItem: (key, rest) => edit((doc) => edits.addItem(doc, key, rest)),
+      removeItem: (key, port) => edit((doc) => edits.removeItem(doc, key, port)),
+      start: (key, port) => edit((doc) => edits.startPort(doc, key, port)),
       name: (key, name) =>
         edit((doc) => {
           const param = /^f:(.+)#(.+)$/.exec(key);

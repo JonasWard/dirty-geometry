@@ -3,7 +3,6 @@
 /** Small editors for literal values: numbers that may be typed half-way, and stored vec2 values. */
 import { useEffect, useState } from 'react';
 import { parseNumber } from './model/number';
-import type { Input } from '@dirty-geometry/vec2-recording/definition';
 
 const inputClass =
   'rounded border border-dg-border bg-white px-1.5 py-0.5 font-mono text-xs text-dg-ink focus:border-dg-steel-600 focus:outline-none';
@@ -104,9 +103,9 @@ export function SliderInput({
   );
 }
 
-type Json = Record<string, any>;
+export type Json = Record<string, any>;
 
-function Vec2Editor({
+export function Vec2Editor({
   value,
   onChange,
   label,
@@ -143,8 +142,16 @@ function Vec2Editor({
   );
 }
 
-/** Raw codec JSON for value types without a dedicated form. */
-function JsonValueEditor({ value, onChange, label }: { value: Json; onChange: (json: Json) => void; label: string }) {
+/** Raw codec JSON of a stored value. */
+export function JsonValueEditor({
+  value,
+  onChange,
+  label,
+}: {
+  value: Json;
+  onChange: (json: Json) => void;
+  label: string;
+}) {
   const [text, setText] = useState(JSON.stringify(value));
   const [error, setError] = useState<string | null>(null);
   useEffect(() => setText(JSON.stringify(value)), [value]);
@@ -169,59 +176,4 @@ function JsonValueEditor({ value, onChange, label }: { value: Json; onChange: (j
       {error && <span className='text-red-600'>{error}</span>}
     </span>
   );
-}
-
-/** A stored vec2 value (codec JSON): a point as two numbers (two sliders over `range`), anything else as JSON. */
-export function ValueEditor({
-  value,
-  onChange,
-  label,
-  range,
-}: {
-  value: Json;
-  onChange: (json: Json) => void;
-  label: string;
-  range?: SliderRange;
-}) {
-  return value.type === 'Vec2' ? (
-    <Vec2Editor value={value} onChange={onChange} label={label} range={range} />
-  ) : (
-    <JsonValueEditor value={value} onChange={onChange} label={label} />
-  );
-}
-
-/**
- * The value of an input, edited by its kind: a number, a checkbox, text, or a stored vec2 value. With `range`, a
- * number (and a point's coordinates) whose type has a range gets a slider, with its exact value in a box beside it.
- */
-export function InputValueEditor({
-  input,
-  onChange,
-  range,
-}: {
-  input: Input;
-  onChange: (value: Input['value']) => void;
-  range?: (type: string) => SliderRange | undefined;
-}) {
-  const { value } = input;
-  const label = `${input.name} value`;
-  const slider = typeof value === 'number' ? range?.(input.type) : undefined;
-  return typeof value === 'number' ? (
-    slider ? (
-      <SliderInput label={label} value={value} range={slider} onChange={onChange} />
-    ) : (
-      <NumberInput label={label} value={value} onChange={onChange} />
-    )
-  ) : typeof value === 'boolean' ? (
-    <input aria-label={label} type='checkbox' checked={value} onChange={(e) => onChange(e.target.checked)} />
-  ) : typeof value === 'string' ? (
-    <input aria-label={label} className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} />
-  ) : value && typeof value === 'object' && 'value' in value ? (
-    <ValueEditor
-      label={label}
-      value={value.value as Record<string, unknown>}
-      range={range?.('Coordinate')}
-      onChange={(json) => onChange({ value: json })}
-    />
-  ) : null;
 }

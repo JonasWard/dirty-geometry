@@ -17,6 +17,8 @@ import {
 import { parseNumber } from '../src/playground/model/number';
 import * as ops from '../src/playground/model/ops';
 import { DEFAULT_FAVOURITES } from '../src/playground/operations';
+import { fieldsType, hasFields, startOf } from '../src/playground/ShapeEditor';
+import type { Json } from '../src/playground/widgets';
 import { STARTERS } from '../src/playground/starters';
 import { choosePresets } from '../src/playground/presets';
 import { parseDefinition } from '../src/playground/model/parse';
@@ -82,6 +84,22 @@ describe('number fields', () => {
   test('what is half typed, or no number, is not', () => {
     for (const text of ['', ' ', '-', '1e', '2*', '(1', '1)', 'pie', 'p', '1 2', '1/0', 'x', '()', 'alert(1)'])
       expect([text, parseNumber(text)]).toEqual([text, undefined]);
+  });
+});
+
+describe('stored shapes', () => {
+  test('every value class has fields, and starts from a value that decodes', () => {
+    for (const [tag, value] of Object.entries(DEFAULT_VALUES)) {
+      expect([tag, fieldsType(value as Json)]).toEqual([tag, `${tag}Json`]);
+      expect(startOf(`${tag}Json`)).toEqual(value);
+    }
+    expect(startOf([{ tuple: ['Index', 'Index', 'Index'] }])).toEqual([]);
+    expect(startOf({ tuple: ['Index', 'Index', 'Index'] })).toEqual([0, 0, 0]);
+    expect(startOf({ index: 'Index', size: 'Length' })).toEqual({ index: 0, size: 1 });
+  });
+  test('a type no field can edit falls back to JSON', () => {
+    expect(hasFields({ record: 'Length' })).toBe(false);
+    expect(fieldsType({ type: 'Unknown' })).toBeUndefined();
   });
 });
 

@@ -10,7 +10,8 @@ import { pathKey, type Editing } from './editor/context';
 import { Operand } from './editor/ExpressionView';
 import * as ops from './model/ops';
 import { usePlayground, useStoreApi } from './store';
-import { inputClass, InputValueEditor, selectClass } from './widgets';
+import { InputValueEditor } from './ShapeEditor';
+import { inputClass, selectClass } from './widgets';
 
 const panel = 'rounded-md border border-dg-border bg-white/60 p-3 text-xs';
 const heading = 'mb-2 text-xs font-bold tracking-widest text-dg-subtle uppercase';

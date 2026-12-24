@@ -329,10 +329,11 @@ export function setPortLiteral(doc: GraphDoc, targetKey: string, portKey: string
     return { ...doc, definition: setIn(doc.definition, target.owner, target.path, literal ?? null) };
   return { ...doc, definition: setIn(doc.definition, target.owner!, [...target.path, ...port.path], literal) };
 }
-/** A cell's own literal (a number panel). */
+/** A value node's own value: a literal (a number panel) or a stored shape. */
 export function setNodeLiteral(doc: GraphDoc, key: string, literal: Expr): GraphDoc {
   const node = nodeOf(toGraph(doc.definition), key);
-  if (node.kind !== 'literal' || !node.owner) fail('Only a value node holds a value of its own');
+  if ((node.kind !== 'literal' && node.kind !== 'value') || !node.owner)
+    fail('Only a value node holds a value of its own');
   return { ...doc, definition: setIn(doc.definition, node.owner!, node.path, literal) };
 }
 

@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ARC_OPS, ARITHMETIC_BINARY_OPS, ARITHMETIC_UNARY_OPS, LOG_OPS, TRIG_OPS } from '@dirty-geometry/fn/math';
 import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
 import { isOptional, isRest, operations, slotType, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
-import { roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
+import { inputTypes, roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
 import { defaultLiteral } from '../defaults';
 import { CALLBACK_OPS, type CallbackOp } from '../model/graph-edits';
 import { formChoices, methodsOf, partLabel, partsOf, type Part } from '../model/ops';
@@ -23,6 +23,9 @@ export type PaletteEntry =
   | { group: string; label: string; search: string; callback: CallbackOp }
   /** Reads from the node the search was opened for: a field or an item, or a method call. */
   | { group: string; label: string; search: string; read: Part | { op: string } };
+
+/** The input types listed first. */
+const COMMON_INPUTS = ['Coordinate', 'Length', 'Index', 'Integer', 'Radians', 'Parameter', 'boolean', 'Vec2'];
 
 /** An operation as a new node: number arguments start at their default, the others are left to wire. */
 export function freshOp(id: string): Expr {
@@ -88,7 +91,7 @@ export function paletteEntries(definition: Definition, favourites: readonly stri
   entries.push({ group: 'Values', label: 'number', search: 'value number panel', expr: 0 });
   entries.push({ group: 'Values', label: 'true / false', search: 'value boolean toggle', expr: false });
   entries.push({ group: 'Values', label: '[ list ]', search: 'value list', expr: [] });
-  for (const type of ['Coordinate', 'Length', 'Index', 'Integer', 'Radians', 'Parameter', 'boolean', 'Vec2'])
+  for (const type of [...COMMON_INPUTS, ...inputTypes().filter((t) => !COMMON_INPUTS.includes(t))])
     entries.push({ group: 'Inputs', label: `input: ${type}`, search: `input slider ${type}`, input: type });
   return entries;
 }

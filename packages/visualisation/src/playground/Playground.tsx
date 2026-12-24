@@ -25,7 +25,7 @@ import { NodeEditor } from './nodes/NodeEditor';
 import { usePreview } from './nodes/preview';
 import { createPlaygroundStore, StoreContext, useAnalysis, usePlayground, useStoreApi } from './store';
 import { decodeAppState, encodeViewState, formatHash, parseHash } from './url';
-import { InputValueEditor } from './widgets';
+import { InputValueEditor } from './ShapeEditor';
 import { changedInputs, readValues, ViewerPanel, type Values } from './Viewer';
 
 type Mode = 'cells' | 'nodes' | 'code' | 'json';

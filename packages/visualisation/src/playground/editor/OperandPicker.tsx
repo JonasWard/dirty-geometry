@@ -30,7 +30,7 @@ import {
 } from '../model/ops';
 import { operationLabel } from '../operations';
 import { useFavourites } from '../store';
-import { ValueEditor } from '../widgets';
+import { ValueEditor } from '../ShapeEditor';
 import type { Editing } from './context';
 
 type Tab = 'name' | 'value' | 'operation' | 'math' | 'logic' | 'list' | 'random';

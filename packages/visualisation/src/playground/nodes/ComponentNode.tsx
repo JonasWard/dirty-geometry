@@ -12,7 +12,8 @@ import { typeName } from '@dirty-geometry/vec2-recording/schema/typing';
 import { defaultLiteral, literalShape } from '../defaults';
 import type { GraphNode, Port, PortLiteral } from '../model/graph';
 import { formatNumber } from '../model/print';
-import { InputValueEditor, useNumberText } from '../widgets';
+import { InputValueEditor, ValueEditor } from '../ShapeEditor';
+import { useNumberText, type Json } from '../widgets';
 
 /** What a node can ask of the editor. */
 export type NodeActions = {
@@ -183,7 +184,7 @@ function PortRow({
   const missing = !port.filled && !port.optional;
   const broken = port.unresolved !== undefined;
   const start = defaultLiteral(port.slot);
-  const startable = start !== undefined && !(start && typeof start === 'object' && 'value' in start);
+  const startable = start !== undefined;
   const label = `${node.label} ${port.label}`;
   return (
     <div
@@ -455,6 +456,15 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
             <InputValueEditor
               input={{ name: node.name!, type: node.type!, value: node.expr as Input['value'] }}
               onChange={(value) => actions.setInput(node.name!, value)}
+            />
+          </div>
+        )}
+        {node.kind === 'value' && actions && (
+          <div className='nodrag cursor-auto px-2 py-0.5'>
+            <ValueEditor
+              label={`${node.cell?.name ?? 'stored'} value`}
+              value={(node.expr as { value: Json }).value}
+              onChange={(value) => actions.setValue(node.key, { value })}
             />
           </div>
         )}

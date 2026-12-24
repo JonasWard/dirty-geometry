@@ -3,7 +3,14 @@ import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition
 import { evaluate } from '@dirty-geometry/vec2-recording/evaluate';
 import { defaultRegistry } from '@dirty-geometry/vec2/io/default-registry';
 import { isOptional, operationById, slotType } from '@dirty-geometry/vec2-recording/schema/schema';
-import { assignable, checkDefinition, typer, widen, type Type } from '@dirty-geometry/vec2-recording/schema/typing';
+import {
+  assignable,
+  checkDefinition,
+  inputTypes,
+  typer,
+  widen,
+  type Type,
+} from '@dirty-geometry/vec2-recording/schema/typing';
 import { DEFAULT_VALUES, defaultLiteral, literalShape } from '../src/playground/defaults';
 import { drawableOutputs, drawnItems, isPlainType, outputColor, PLAYGROUND_COLORS } from '../src/playground/draw';
 import {
@@ -326,6 +333,11 @@ describe('editing', () => {
     const two = ops.addParam(renamed, 'f');
     expect(() => ops.renameParam(two, 'f', 'x', 'n')).toThrow('already has a param n');
     expect(() => ops.renameParam(two, 'f', 'x', '2x')).toThrow();
+  });
+
+  test('an input of every type starts with a value of that type', () => {
+    for (const type of inputTypes())
+      expect([type, checkDefinition(ops.addInput(def({}), type)).issues]).toEqual([type, []]);
   });
 
   test('a param can be a list of numbers or values, and every type offered can be linked', () => {

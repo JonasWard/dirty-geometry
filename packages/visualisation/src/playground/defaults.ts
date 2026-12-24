@@ -24,7 +24,8 @@ export type LiteralShape = {
   object?: Record<string, Slot>;
 };
 
-const tagOf = (cls: string) => classJson[cls]!.replace(/Json$/, '');
+/** The tag a class's stored values carry (`GridCell2Collection` → `CellCollection`). */
+export const tagOf = (cls: string) => classJson[cls]!.replace(/Json$/, '');
 
 /**
  * The fields of a union of object shapes: a field several shapes have takes any of their types

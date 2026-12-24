@@ -34,7 +34,7 @@ import {
   VALUE_CLASSES,
 } from '@dirty-geometry/vec2-recording/schema/typing';
 import { PACKABLE_TYPES } from '@dirty-geometry/vec2-recording/schema/dense/definition';
-import { DEFAULT_NUMBER, DEFAULT_VALUES, defaultLiteral } from '../defaults';
+import { DEFAULT_NUMBER, DEFAULT_VALUES, defaultLiteral, tagOf } from '../defaults';
 
 export type { ExprPath };
 /** What a binding may refer to where an expression stands: names with their types, in definition order. */
@@ -82,7 +82,7 @@ export function defaultValue(type: string): Expr {
   if (type.endsWith('[]')) return [];
   if (type === 'boolean') return false;
   if (type === 'string') return '';
-  if (type in DEFAULT_VALUES) return { value: DEFAULT_VALUES[type] };
+  if (isClass(type)) return { value: DEFAULT_VALUES[tagOf(type)] };
   return DEFAULT_NUMBER[type] ?? 0;
 }
 

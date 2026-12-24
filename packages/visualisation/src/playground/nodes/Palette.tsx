@@ -90,6 +90,7 @@ export function paletteEntries(definition: Definition, favourites: readonly stri
     });
   entries.push({ group: 'Values', label: 'number', search: 'value number panel', expr: 0 });
   entries.push({ group: 'Values', label: 'true / false', search: 'value boolean toggle', expr: false });
+  entries.push({ group: 'Values', label: 'text', search: 'value text string', expr: '' });
   entries.push({ group: 'Values', label: '[ list ]', search: 'value list', expr: [] });
   for (const type of [...COMMON_INPUTS, ...inputTypes().filter((t) => !COMMON_INPUTS.includes(t))])
     entries.push({ group: 'Inputs', label: `input: ${type}`, search: `input slider ${type}`, input: type });

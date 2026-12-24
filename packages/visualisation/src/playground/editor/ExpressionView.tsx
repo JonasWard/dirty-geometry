@@ -12,7 +12,7 @@ import { literalShape } from '../defaults';
 import { describeJson } from '../describe';
 import { itemOf, methodsOf, move, nextItem, partsOf, replaceOf, unchain } from '../model/ops';
 import { operationLabel } from '../operations';
-import { NumberInput } from '../widgets';
+import { inputClass, NumberInput } from '../widgets';
 import { pathKey, type Editing } from './context';
 import { OperandPicker } from './OperandPicker';
 
@@ -151,6 +151,19 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
         <button type='button' className={`${token} ${KIND.literal}`} onClick={() => ed.set(path, !expr)}>
           {String(expr)}
         </button>
+        {head('literal', '▾', 'change')}
+      </>
+    );
+  else if (typeof expr === 'string' && !literalShape(slot).choices)
+    body = (
+      <>
+        <input
+          aria-label={label}
+          className={`${inputClass} w-28 py-px text-[11px]`}
+          placeholder='text'
+          value={expr}
+          onChange={(event) => ed.set(path, event.target.value, { coalesce: `${ed.label}:${pathKey(path)}` })}
+        />
         {head('literal', '▾', 'change')}
       </>
     );

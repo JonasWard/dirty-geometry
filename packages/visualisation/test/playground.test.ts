@@ -131,6 +131,19 @@ describe('links', () => {
   });
 });
 
+describe('text', () => {
+  test('typed text survives the link; a slot with choices is not free text', () => {
+    const d = def({ cells: [{ name: 't', expr: 'hello, "world" #1', type: 'string', output: true }] });
+    const linked = decodeAppState(encodeAppState({ definition: d, options: {}, presets: {} })).definition;
+    expect(linked).toEqual(d);
+    // A link holds plain ASCII text only; other text is refused, and the page says so.
+    const accents = ops.setCellExpr(d, 't', [], 'é');
+    expect(() => encodeAppState({ definition: accents, options: {}, presets: {} })).toThrow('é');
+    expect(literalShape('string').choices).toBeUndefined();
+    expect(literalShape('FillRule').choices).toBeDefined();
+  });
+});
+
 describe('editing', () => {
   test('renaming rewrites every use; names must be free and valid', () => {
     const renamed = ops.rename(base, 'a', 'start');

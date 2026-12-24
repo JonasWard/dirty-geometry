@@ -133,6 +133,16 @@ function LiteralEditor({
       </select>
     );
   }
+  if (typeof value === 'string')
+    return (
+      <input
+        aria-label={label}
+        className={`${chip} w-24 border-dg-border bg-white text-dg-ink`}
+        placeholder='text'
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    );
   if (typeof value === 'number') return <NumberField value={value} label={label} onChange={onChange} />;
   if (typeof value === 'boolean')
     return (

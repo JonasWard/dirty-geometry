@@ -19,10 +19,12 @@ import {
   callFunction,
   chain,
   changeOp,
+  fittingParts,
   formChoices,
   methodsOf,
   partLabel,
   partsOf,
+  readParts,
   unchain,
   wrapMath,
 } from '../model/ops';
@@ -164,6 +166,16 @@ export function OperandPicker({
   const any = slot === 'unknown';
   const fits = (type: Type) => any || assignable(type, slot);
   const names = ed.scope.filter((b) => fits(b.type));
+  /** What fits inside the names that do not: `result.polygons`, `sides.left.polygons`, `ring[0]`. */
+  const inside = useMemo(
+    () =>
+      any
+        ? []
+        : ed.scope
+            .filter((b) => !assignable(b.type, slot))
+            .flatMap((b) => fittingParts(b.type, slot).map((path) => ({ name: b.name, path }))),
+    [any, ed.scope, slot],
+  );
   const numeric = any || members(slot).some(isNumeric);
   // A function may call itself, but a list form does not start out calling it.
   const others = useMemo(() => ed.fns.filter((fn) => fn.name !== ed.label), [ed.fns, ed.label]);
@@ -174,7 +186,7 @@ export function OperandPicker({
   const [tab, setTab] = useState<Tab>(
     expr !== null && typeof expr === 'object' && !Array.isArray(expr) && ('op' in expr || 'call' in expr)
       ? 'operation'
-      : names.length
+      : names.length || inside.length
         ? 'name'
         : 'value',
   );
@@ -311,15 +323,30 @@ export function OperandPicker({
         {chaining || tab === 'operation' ? (
           operationList
         ) : tab === 'name' ? (
-          names.length ? (
-            names.map((b) => (
+          <>
+            {names.map((b) => (
               <button key={b.name} type='button' className={choice} onClick={() => put({ ref: b.name })}>
                 {b.name} <span className='text-dg-subtle'>: {typeName(b.type)}</span>
               </button>
-            ))
-          ) : (
-            <p className='text-dg-subtle'>Nothing defined before here has this type.</p>
-          )
+            ))}
+            {inside.map(({ name, path }) => {
+              const parts = path.map(partLabel).join('');
+              return (
+                <button
+                  key={name + parts}
+                  type='button'
+                  className={choice}
+                  onClick={() => put(readParts({ ref: name }, path))}
+                >
+                  {name}
+                  <span className='text-dg-subtle'>{parts}</span>
+                </button>
+              );
+            })}
+            {!names.length && !inside.length && (
+              <p className='text-dg-subtle'>Nothing defined before here has this type.</p>
+            )}
+          </>
         ) : tab === 'value' ? (
           <Literals expr={expr} slot={slot} put={put} set={(v) => ed.set(path, v)} />
         ) : tab === 'math' ? (

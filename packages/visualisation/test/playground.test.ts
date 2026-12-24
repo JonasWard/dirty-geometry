@@ -3,7 +3,7 @@ import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition
 import { evaluate } from '@dirty-geometry/vec2-recording/evaluate';
 import { defaultRegistry } from '@dirty-geometry/vec2/io/default-registry';
 import { isOptional, operationById, slotType } from '@dirty-geometry/vec2-recording/schema/schema';
-import { checkDefinition, typer, widen } from '@dirty-geometry/vec2-recording/schema/typing';
+import { assignable, checkDefinition, typer, widen, type Type } from '@dirty-geometry/vec2-recording/schema/typing';
 import { DEFAULT_VALUES, defaultLiteral, literalShape } from '../src/playground/defaults';
 import { drawableOutputs, drawnItems, isPlainType, outputColor, PLAYGROUND_COLORS } from '../src/playground/draw';
 import {
@@ -140,6 +140,30 @@ describe('editing', () => {
     expect(ops.partsOf(['Polygon2'])).toEqual([{ index: 0 }]);
     expect(ops.partsOf('Vec2')).toEqual([]);
     expect(ops.partsOf('number')).toEqual([]);
+  });
+
+  test('every field offered for a slot fits it', () => {
+    const d = def({
+      cells: [
+        {
+          name: 'hit',
+          expr: { op: 'Distance2.closest', args: { a: { op: 'Vec2.center' }, b: { op: 'Vec2.center' } } },
+        },
+        { name: 'sides', expr: { op: 'Cut2.byLine' } },
+      ],
+    });
+    for (const [name, slot, count] of [
+      ['hit', 'Vec2', 2],
+      ['hit', 'Length', 1],
+      ['sides', ['Polygon2'], 2],
+      ['sides', 'Vec2', 0],
+    ] as const) {
+      const type = checkDefinition(d).refs.get(name)!;
+      const paths = ops.fittingParts(type, slot as Type);
+      expect([name, paths.length]).toEqual([name, count]);
+      for (const path of paths)
+        expect(assignable(typeOf(d)(ops.readParts({ ref: name }, path)), slot as Type)).toBe(true);
+    }
   });
 
   test('a field or item is kept on a new value that has it, else dropped', () => {

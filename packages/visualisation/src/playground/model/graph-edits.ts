@@ -159,7 +159,7 @@ export function connectProblem(
   }
   if (source.kind === 'input' && target.owner?.kind === 'function') return 'A cluster sees only its own params';
   const type = nodeType(doc.definition, analysis, source);
-  if (!assignable(type, port.slot))
+  if (!assignable(type, port.slot) && !ops.fittingParts(type, port.slot).length)
     return `${source.label} gives ${typeName(type)}; ${port.label} takes ${typeName(port.slot)}`;
   return undefined;
 }
@@ -178,7 +178,7 @@ function hoist(definition: Definition, name: string, before: string): Definition
   return { ...definition, cells: [...rest.slice(0, index), ...moved, ...rest.slice(index)] };
 }
 
-/** Wires `source` into `port` of `target`. What the port held before keeps its node (as a cell of its own). */
+/** Wires `source` into `port` of `target`, or the first field or item of it that fits. What the port held before keeps its node (as a cell of its own). */
 export function connect(doc: GraphDoc, sourceKey: string, targetKey: string, portKey: string): GraphDoc {
   const analysis = checkDefinition(doc.definition);
   let graph = toGraph(doc.definition);
@@ -193,6 +193,8 @@ export function connect(doc: GraphDoc, sourceKey: string, targetKey: string, por
     graph = toGraph(doc.definition);
   }
   let source = nodeOf(graph, sourceKey);
+  const type = nodeType(doc.definition, analysis, source);
+  const parts = assignable(type, port.slot) ? [] : ops.fittingParts(type, port.slot)[0]!;
   let value: Expr;
   if (nameOf(source)) value = { ref: nameOf(source)! };
   else if (source.owner?.kind === 'cell') {
@@ -212,9 +214,13 @@ export function connect(doc: GraphDoc, sourceKey: string, targetKey: string, por
     definition,
     target.owner ?? fail('That input cannot be wired'),
     [...target.path, ...port.path],
-    value,
+    ops.readParts(value, parts),
   );
-  return foldIn({ definition, layout: doc.layout }, ref, nodeKey(target.owner!, [...target.path, ...port.path]));
+  return foldIn(
+    { definition, layout: doc.layout },
+    ref,
+    nodeKey(target.owner!, [...target.path, ...port.path, ...parts.map(() => 'of')]),
+  );
 }
 
 /** A cell the viewer added (`name`) that now feeds one port goes back inside it, as the node `key`. */
@@ -269,6 +275,12 @@ export function readPort(doc: GraphDoc, targetKey: string, portKey: string, part
     definition: setIn(doc.definition, target.owner!, path, { of: value!, ...part }),
     layout: wrapLayout(doc.layout, owner, path.join('.')),
   };
+}
+/** Which field a field node (`.polygons`) reads. */
+export function setField(doc: GraphDoc, key: string, field: string): GraphDoc {
+  const node = nodeOf(toGraph(doc.definition), key);
+  if (node.kind !== 'part' || !node.owner) fail(`${node.label} reads no field`);
+  return { ...doc, definition: setIn(doc.definition, node.owner!, [...node.path, 'field'], field) };
 }
 /** Which item an item node (`[0]`) reads. */
 export function setIndex(doc: GraphDoc, key: string, index: number): GraphDoc {

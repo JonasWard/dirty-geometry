@@ -16,6 +16,7 @@ import {
   operationById,
   operations,
   slotType,
+  type Slot,
   type Type,
 } from '@dirty-geometry/vec2-recording/schema/schema';
 import {
@@ -411,6 +412,31 @@ export function partsOf(type: Type): Part[] {
   );
   return Array.from({ length: Math.min(...lengths) }, (_, index) => ({ index }));
 }
+
+/** The type of a field or item of a value of `type`. */
+function partType(type: Type, part: Part): Type {
+  const types = members(type)
+    .filter((m) => m !== 'null')
+    .map((m): Type => {
+      if ('field' in part) return slotType((m as Record<string, Slot>)[part.field]!);
+      return Array.isArray(m) ? m[0]! : (m as { tuple: Type[] }).tuple[part.index]!;
+    });
+  return types.length === 1 ? types[0]! : { or: types };
+}
+/**
+ * What can be read off a value of `type` to fit `slot`: `.polygons`, `.left.polygons`, `[0]`, each a path of at most
+ * two steps, the short ones first.
+ */
+export function fittingParts(type: Type, slot: Type): Part[][] {
+  const one = partsOf(type).map((part) => ({ path: [part], type: partType(type, part) }));
+  const two = one.flatMap((a) =>
+    partsOf(a.type).map((part) => ({ path: [...a.path, part], type: partType(a.type, part) })),
+  );
+  return [...one, ...two].filter((p) => p.type !== 'unknown' && assignable(p.type, slot)).map((p) => p.path);
+}
+/** `e` with the parts of `path` read off it, in order. */
+export const readParts = (e: Expr, path: readonly Part[]): Expr =>
+  path.reduce<Expr>((of, part) => ({ of, ...part }), e);
 
 /** The value a method call (`self`) or a field or item (`of`) is read from: what is left when it is removed. */
 export function unchain(e: Expr | undefined): Expr | undefined {

@@ -197,6 +197,7 @@ function Canvas({
           coalesce: `input:${name}`,
         }),
       addItem: (key, rest) => edit((doc) => edits.addItem(doc, key, rest)),
+      setField: (key, field) => edit((doc) => edits.setField(doc, key, field)),
       setIndex: (key, index) => edit((doc) => edits.setIndex(doc, key, index), { coalesce: `${key}:index` }),
       removeItem: (key, port) => edit((doc) => edits.removeItem(doc, key, port)),
       start: (key, port) => edit((doc) => edits.startPort(doc, key, port)),
@@ -366,6 +367,11 @@ function Canvas({
   const positions = useMemo(() => autoLayout(graph, layout, canvas), [graph, layout, canvas]);
   const derived = useMemo((): ComponentNodeType[] => {
     const wired = new Map<string, Set<string>>();
+    const fieldsOf = (node: GraphNode) => {
+      const source = graph.edges.find((e) => e.target === node.key)?.source;
+      if (node.kind !== 'part' || !source || !('field' in (node.expr as object))) return undefined;
+      return edits.partsOfNode(definition, analysis, graph, source).flatMap((p) => ('field' in p ? [p.field] : []));
+    };
     for (const e of graph.edges) wired.set(e.target, (wired.get(e.target) ?? new Set()).add(e.port));
     return graph.nodes
       .filter((n) => n.canvas === canvas)
@@ -379,6 +385,7 @@ function Canvas({
           data: {
             node,
             issues: issues.get(node.key),
+            fields: fieldsOf(node),
             value: name === undefined ? undefined : valueText(evaluation, name),
             wired: wired.get(node.key) ?? new Set(),
             nameable: canvas === 'main' && node.kind !== 'input',
@@ -390,7 +397,20 @@ function Canvas({
           },
         };
       });
-  }, [graph, canvas, positions, issues, evaluation, selected, actions, prefs.showValues, icons.open, functions]);
+  }, [
+    graph,
+    canvas,
+    positions,
+    issues,
+    evaluation,
+    selected,
+    actions,
+    prefs.showValues,
+    icons.open,
+    functions,
+    definition,
+    analysis,
+  ]);
   // React Flow moves nodes while they are dragged; the layout is written when a drag ends.
   const [nodes, setNodes] = useState(derived);
   // Rebuilt nodes keep their measured size: React Flow hides a node until it is measured, and a hidden node misses

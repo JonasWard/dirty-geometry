@@ -24,6 +24,8 @@ export type NodeActions = {
   addItem: (key: string, rest?: string) => void;
   /** Which item an item node (`[0]`) reads. */
   setIndex: (key: string, index: number) => void;
+  /** Which field a field node (`.polygons`) reads. */
+  setField: (key: string, field: string) => void;
   removeItem: (key: string, port: string) => void;
   /** Gives an empty port a starting value. */
   start: (key: string, port: string) => void;
@@ -43,6 +45,8 @@ export type ComponentData = {
   issues?: { node: string[]; ports: Map<string, string[]> };
   /** The node's value, in short (from the last run). */
   value?: string;
+  /** The fields of the value a field node reads from. */
+  fields?: readonly string[];
   /** Wired ports (their literal is not shown). */
   wired: ReadonlySet<string>;
   /** Whether the node can be named and made an output (it is in a cell, not in a cluster). */
@@ -342,6 +346,20 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
                 />
                 ]
               </span>
+            ) : data.fields && actions ? (
+              <select
+                aria-label={`${node.cell?.name ?? 'node'} field`}
+                title='the field it reads'
+                className='nodrag max-w-36 rounded border border-dg-border bg-white px-0.5 font-mono text-[11px] font-semibold text-dg-ink'
+                value={(node.expr as { field: string }).field}
+                onChange={(event) => actions.setField(node.key, event.target.value)}
+              >
+                {[...new Set([(node.expr as { field: string }).field, ...data.fields])].map((field) => (
+                  <option key={field} value={field}>
+                    .{field}
+                  </option>
+                ))}
+              </select>
             ) : (
               <span className='font-mono font-semibold text-dg-ink'>{node.label}</span>
             )}

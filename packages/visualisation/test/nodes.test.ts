@@ -353,6 +353,24 @@ describe('reading off a value', () => {
     expect(toDefinition(toGraph(d.definition))).toEqual(d.definition);
   });
 
+  test('a wire whose field fits reads it, and the field can be changed', () => {
+    const at0 = { x: 0, y: 0 };
+    let d: edits.GraphDoc = edits.addNode({ definition: def({}), layout: {} }, { op: 'Distance2.closest' }, at);
+    d = edits.addNode(d, { op: 'Line2.new' }, at0);
+    d = edits.connect(d, 'c:closest', 'c:line2', 'args.to');
+    const line = () => d.definition.cells.at(-1)!.expr;
+    expect(line()).toEqual({ op: 'Line2.new', args: { to: { of: { op: 'Distance2.closest' }, field: 'a' } } });
+    expect(d.layout).toEqual({ 'c:line2': at0, 'c:line2@args.to.of': at });
+    d = edits.setField(d, 'c:line2@args.to', 'b');
+    expect(line()).toMatchObject({ args: { to: { field: 'b' } } });
+    expect(ops.fittingParts('Cut2Sides', ['Polygon2']).map((path) => path.map(ops.partLabel).join(''))).toEqual([
+      '.left.polygons',
+      '.right.polygons',
+    ]);
+    expect(ops.fittingParts(['Coordinate'], 'Length')).toEqual([[{ index: 0 }]]);
+    expect(ops.fittingParts('Vec2', 'Polygon2')).toEqual([]);
+  });
+
   test('only what the value has is offered', () => {
     expect(readEntries('Coordinate')).toEqual([]);
     expect(readEntries('Vec2').every((e) => e.group === 'Methods')).toBe(true);

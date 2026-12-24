@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
 import { evaluate } from '@dirty-geometry/vec2-recording/evaluate';
 import { defaultRegistry } from '@dirty-geometry/vec2/io/default-registry';
-import { operationById } from '@dirty-geometry/vec2-recording/schema/schema';
+import { isOptional, operationById, slotType } from '@dirty-geometry/vec2-recording/schema/schema';
 import { checkDefinition, typer, widen } from '@dirty-geometry/vec2-recording/schema/typing';
-import { DEFAULT_VALUES } from '../src/playground/defaults';
+import { DEFAULT_VALUES, defaultLiteral, literalShape } from '../src/playground/defaults';
 import { drawableOutputs, drawnItems, isPlainType, outputColor, PLAYGROUND_COLORS } from '../src/playground/draw';
 import {
   decodeAppState,
@@ -67,6 +67,22 @@ describe('playground data', () => {
     const definition = starter.build();
     expect(checkDefinition(definition).issues).toEqual([]);
     expect([...evaluate(definition).cells.values()].filter((r) => 'error' in r)).toEqual([]);
+  });
+});
+
+describe('options', () => {
+  test('a union of option shapes offers every choice, and starts valid', () => {
+    const arcs = literalShape('Boolean2Arcs').object!;
+    expect(literalShape(slotType(arcs.mode!)).choices).toEqual(['exact', 'approximate']);
+    expect(isOptional(arcs.mode!)).toBe(false);
+    expect(isOptional(arcs.chordTolerance!)).toBe(true);
+    expect(defaultLiteral('Boolean2Arcs')).toEqual({ object: { mode: 'exact' } });
+  });
+  test('options that are not a union keep their fields', () => {
+    const fields = literalShape('Boolean2Options').object!;
+    expect(Object.keys(fields).sort()).toEqual(['arcs', 'fillRule', 'mesh', 'slack']);
+    expect(Object.values(fields).every(isOptional)).toBe(true);
+    expect(defaultLiteral('Boolean2Options')).toEqual({ object: {} });
   });
 });
 

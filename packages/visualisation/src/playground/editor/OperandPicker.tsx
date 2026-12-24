@@ -14,7 +14,7 @@ import type { Expr } from '@dirty-geometry/vec2-recording/definition';
 import type { ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import { operations, type Operation, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { assignable, isNumeric, members, roleOf, typeName } from '@dirty-geometry/vec2-recording/schema/typing';
-import { DEFAULT_VALUES, defaultLiteral, literalShape } from '../defaults';
+import { DEFAULT_VALUES, defaultLiteral, defaultObject, literalShape } from '../defaults';
 import { callFunction, chain, changeOp, formChoices, methodsOf, partsOf, unchain, wrapMath } from '../model/ops';
 import { operationLabel } from '../operations';
 import { useFavourites } from '../store';
@@ -391,7 +391,7 @@ function Literals({
     ...when(any || shape.string, ['text', '']),
     ...when(shape.null, ['null', null]),
     ...when(any || shape.array, ['[ list ]', []]),
-    ...when(shape.object, ['{ options }', { object: {} }]),
+    ...(shape.object ? [['{ options }', defaultObject(shape.object)] as [string, Expr]] : []),
     ...(any ? Object.keys(DEFAULT_VALUES) : (shape.values ?? [])).map((tag): [string, Expr] => [
       tag,
       { value: DEFAULT_VALUES[tag] },

@@ -252,7 +252,8 @@ function Canvas({
     [definition, layout, analysis, graph],
   );
   const onDelete = useCallback(
-    ({ nodes: gone, edges: cut }: { nodes: { id: string }[]; edges: Edge[] }) =>
+    ({ nodes: gone, edges: cut }: { nodes: { id: string }[]; edges: Edge[] }) => {
+      setEdge(null);
       edit((doc) => {
         const removed = new Set(gone.map((n) => n.id));
         // Wires first (those of deleted nodes go with them), then the nodes, deepest first.
@@ -262,7 +263,8 @@ function Canvas({
         for (const key of [...removed].sort((a, b) => b.length - a.length))
           if (toGraphHas(doc, key)) doc = edits.deleteNode(doc, key);
         return doc;
-      }),
+      });
+    },
     [edit],
   );
   const pick = (entry: PaletteEntry) => {
@@ -461,10 +463,14 @@ function Canvas({
           target: e.target,
           sourceHandle: 'out',
           targetHandle: e.port,
-          style: { stroke: bad ? '#ef4444' : '#5b7a99', strokeWidth: 1.5 },
+          selected: e.id === edge,
+          style: {
+            stroke: bad ? '#ef4444' : e.id === edge ? '#1a4a72' : '#5b7a99',
+            strokeWidth: e.id === edge ? 3 : 1.5,
+          },
         };
       });
-  }, [graph, derived, issues]);
+  }, [graph, derived, issues, edge]);
 
   const makeClusterOfSelection = () =>
     edit((doc) => {
@@ -541,6 +547,7 @@ function Canvas({
         onNodeClick={(event, node) => click(event, node.id)}
         onPaneClick={(event) => {
           onSelect(null);
+          setEdge(null);
           setMenuFor(null);
           setPanel(null);
           // A double click (or double tap) on the canvas opens the search.
@@ -565,10 +572,11 @@ function Canvas({
               : { into: { node: state.fromNode.id, port: state.fromHandle.id ?? '' } },
           );
         }}
-        onSelectionChange={({ nodes: now, edges: wires }) => {
+        // The wire is not read from here: React Flow reports on every redraw, also when it knows of no selected wire.
+        onSelectionChange={({ nodes: now }) => {
           const next = now.map((n) => n.id);
           setPicked((current) => (current.join() === next.join() ? current : next));
-          setEdge(wires.length === 1 && !now.length ? wires[0]!.id : null);
+          if (next.length) setEdge(null);
         }}
         onEdgeClick={(_, e) => {
           onSelect(null);

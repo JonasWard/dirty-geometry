@@ -181,11 +181,11 @@ function hoist(definition: Definition, name: string, before: string): Definition
   return { ...definition, cells: [...rest.slice(0, index), ...moved, ...rest.slice(index)] };
 }
 
-/** Whether a port still holds what it was started with: its type's default, or an item copied from the one before. */
+/** Whether a port still holds what it was started with: an empty list, its type's default, or an item copied from the one before. */
 function isPlaceholder(definition: Definition, target: GraphNode, port: Port): boolean {
   const path = [...target.path, ...port.path];
   const held = JSON.stringify(exprAt(definition, target.owner!, path));
-  if (held === JSON.stringify(defaultLiteral(port.slot))) return true;
+  if (held === '[]' || held === JSON.stringify(defaultLiteral(port.slot))) return true;
   const index = path.at(-1);
   if (!port.item || typeof index !== 'number' || index === 0) return false;
   return held === JSON.stringify(exprAt(definition, target.owner!, [...path.slice(0, -1), index - 1]));

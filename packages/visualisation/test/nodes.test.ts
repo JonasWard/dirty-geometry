@@ -269,6 +269,15 @@ describe('editing in the node view', () => {
     expect(names(edits.connect(d, 'c:v', 'c:l@args.vertices', '0'))).toEqual(['l', 'p', 'v', 'vec2']);
   });
 
+  test('a wire over the empty list a filter starts with leaves nothing behind', () => {
+    const cells = [
+      { name: 'l', expr: [1, 2] },
+      { name: 'f', expr: { list: 'length', items: [] } satisfies Expr },
+    ];
+    const d = edits.connect({ definition: def({ cells }), layout: {} }, 'c:l', 'c:f', 'items');
+    expect(d.definition.cells.map((c) => c.name)).toEqual(['l', 'f']);
+  });
+
   test('deleting a cell that a list holds closes the list up, its other nodes staying put', () => {
     const point = (x: number) => ({ op: 'Vec2.new', args: { x, y: 0 } });
     const definition = def({

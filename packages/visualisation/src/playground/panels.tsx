@@ -322,7 +322,7 @@ function FunctionRow({
         <span className='text-dg-subtle'>function</span>
         <NameField name={fn.name} onRename={(to) => edit((d) => ops.rename(d, fn.name, to))} />(
         {fn.params.map((p, i) => (
-          <span key={p.name} className='inline-flex items-center gap-0.5'>
+          <span key={p.name} className='inline-flex max-w-full flex-wrap items-center gap-0.5'>
             <NameField
               name={p.name}
               of={fn.name}

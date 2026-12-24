@@ -321,6 +321,7 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
         if (p && Math.hypot(event.clientX - p.x, event.clientY - p.y) > 8) cancel();
       }}
       onPointerUp={cancel}
+      onPointerLeave={cancel}
       onPointerCancel={cancel}
       onContextMenu={(event) => {
         event.preventDefault();

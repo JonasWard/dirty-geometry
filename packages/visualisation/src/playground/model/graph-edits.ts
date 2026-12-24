@@ -367,6 +367,20 @@ export function addNode(doc: GraphDoc, expr: Expr, position: Point): GraphDoc & 
   const name = definition.cells.at(-1)!.name;
   return { definition, layout: { ...doc.layout, [`c:${name}`]: position }, key: `c:${name}` };
 }
+/** A copy of node `key`, with what goes into it, a little below; a copy is a cell of its own (or an input). */
+export function duplicateNode(doc: GraphDoc, key: string): GraphDoc & { key: string } {
+  const node = nodeOf(toGraph(doc.definition), key);
+  if (node.canvas !== 'main') fail('A cluster is one expression: add to it by dragging from an input');
+  const from = doc.layout[key];
+  const position = from && { x: from.x + 40, y: from.y + 60 };
+  if (node.kind !== 'input' && !node.cell) return addNode(doc, node.expr!, position ?? { x: 0, y: 0 });
+  const name = nameOf(node)!;
+  const input = node.kind === 'input';
+  const definition = input ? ops.duplicateInput(doc.definition, name) : ops.duplicateCell(doc.definition, name);
+  const list = input ? definition.inputs : definition.cells;
+  const copy = `${input ? 'i' : 'c'}:${list[list.findIndex((b) => b.name === name) + 1]!.name}`;
+  return { definition, layout: position ? { ...doc.layout, [copy]: position } : doc.layout, key: copy };
+}
 /** A new input at `position`. */
 export function addInputNode(doc: GraphDoc, type: string, position: Point): GraphDoc & { key: string } {
   const definition = ops.addInput(doc.definition, type);

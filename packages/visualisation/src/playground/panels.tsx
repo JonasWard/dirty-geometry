@@ -16,7 +16,8 @@ const panel = 'rounded-md border border-dg-border bg-white/60 p-3 text-xs';
 const heading = 'mb-2 text-xs font-bold tracking-widest text-dg-subtle uppercase';
 const row = 'rounded border border-dg-border/60 bg-white/70 p-2';
 const button = 'rounded border border-dg-border px-2 py-0.5 hover:border-dg-steel-600 hover:text-dg-steel-600';
-const remove = 'ml-auto px-1 text-dg-subtle hover:text-red-600';
+const remove = 'px-1 text-dg-subtle hover:text-red-600';
+const copy = 'px-1 text-dg-subtle hover:text-dg-steel-600';
 const PARAM_TYPES = ops.paramTypes();
 type Edit = (f: (d: Definition) => Definition, options?: { coalesce?: string }) => void;
 
@@ -220,6 +221,15 @@ function InputRow({ input, edit, issues }: { input: Input; edit: Edit; issues: s
         <InputValueEditor input={input} onChange={set} />
         <button
           type='button'
+          className={`${copy} ml-auto`}
+          aria-label={`duplicate ${input.name}`}
+          title='duplicate'
+          onClick={() => edit((d) => ops.duplicateInput(d, input.name))}
+        >
+          ⧉
+        </button>
+        <button
+          type='button'
           className={remove}
           aria-label={`remove ${input.name}`}
           onClick={() => edit((d) => ops.removeInput(d, input.name))}
@@ -338,6 +348,15 @@ function FunctionRow({
           +
         </button>
         )
+        <button
+          type='button'
+          className={`${copy} ml-auto`}
+          aria-label={`duplicate ${fn.name}`}
+          title='duplicate'
+          onClick={() => edit((d) => ops.duplicateFunction(d, fn.name))}
+        >
+          ⧉
+        </button>
         <button
           type='button'
           className={remove}
@@ -466,6 +485,15 @@ function CellRow({
             ))}
           </select>
         </label>
+        <button
+          type='button'
+          className={`${copy} ml-auto`}
+          aria-label={`duplicate ${cell.name}`}
+          title='duplicate'
+          onClick={() => edit((d) => ops.duplicateCell(d, cell.name))}
+        >
+          ⧉
+        </button>
         <button
           type='button'
           className={remove}

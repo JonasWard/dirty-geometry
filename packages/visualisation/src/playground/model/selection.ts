@@ -15,9 +15,18 @@ export type SelectionActions = {
   /** The cluster this node opens (a call, or a list form's function). */
   open?: string;
   canCluster: boolean;
+  /** Copy the node (one node of the main canvas). */
+  canDuplicate: boolean;
 };
 
-const none: SelectionActions = { kind: 'none', canDelete: false, canName: false, canOutput: false, canCluster: false };
+const none: SelectionActions = {
+  kind: 'none',
+  canDelete: false,
+  canName: false,
+  canOutput: false,
+  canCluster: false,
+  canDuplicate: false,
+};
 
 export function selectionActions(graph: Graph, keys: readonly string[], edge: string | null): SelectionActions {
   if (edge && !keys.length) return { ...none, kind: 'edge', canDelete: graph.edges.some((e) => e.id === edge) };
@@ -43,6 +52,7 @@ export function selectionActions(graph: Graph, keys: readonly string[], edge: st
     canOutput: node.canvas === 'main' && node.kind !== 'input',
     // One node can be a cluster too (a function of what flows into it).
     canCluster: node.canvas === 'main' && node.kind !== 'input',
+    canDuplicate: node.canvas === 'main',
     ...(fn && functions.has(fn) && { open: fn }),
   };
 }

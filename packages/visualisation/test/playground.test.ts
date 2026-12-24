@@ -223,6 +223,22 @@ describe('editing', () => {
     expect(outputs(inlined)).toEqual(outputs(withFn));
   });
 
+  test('copies have a free name, sit after the original and give the same value; the original stays', () => {
+    const cell = ops.duplicateCell(base, 'b');
+    expect(cell.cells.map((c) => c.name)).toEqual(['a', 'b', 'b2']);
+    expect(cell.cells[1]).toEqual(base.cells[1]!);
+    expect(cell.cells[2]).toEqual({ name: 'b2', expr: base.cells[1]!.expr });
+    const { cells } = evaluate(cell);
+    expect(cells.get('b2')).toEqual(cells.get('b')!);
+    const input = ops.duplicateInput(base, 'w');
+    expect(input.inputs).toEqual([base.inputs[0]!, { ...base.inputs[0]!, name: 'w2' }]);
+    const fn = { name: 'f', params: [], body: { call: 'f' } };
+    expect(ops.duplicateFunction(def({ functions: [fn] }), 'f').functions).toEqual([
+      fn,
+      { name: 'f2', params: [], body: { call: 'f2' } },
+    ]);
+  });
+
   test('renaming a param rewrites the body and every call, its own included', () => {
     const d = def({
       functions: [

@@ -461,16 +461,26 @@ function Canvas({
       setPicked([]);
       return made;
     });
-  // Ctrl/⌘+G makes a cluster of the selection, as ⧉ does (not while a field is being typed in).
-  const clusterKey = useRef(() => {});
-  clusterKey.current = () => selection.canCluster && makeClusterOfSelection();
+  const duplicate = () =>
+    edit((doc) => {
+      const made = edits.duplicateNode({ ...doc, layout: { ...positions, ...doc.layout } }, selection.node!.key);
+      onSelect(made.key);
+      return made;
+    });
+  // Ctrl/⌘+G makes a cluster of the selection and Ctrl/⌘+D copies it, as their buttons do (not while a field is
+  // being typed in).
+  const keyActions = useRef<Record<string, () => void>>({});
+  keyActions.current = {
+    g: () => selection.canCluster && makeClusterOfSelection(),
+    d: () => selection.canDuplicate && duplicate(),
+  };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== 'g' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey)
-        return;
+      const action = keyActions.current[event.key.toLowerCase()];
+      if (!action || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
       if ((event.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable]')) return;
       event.preventDefault();
-      clusterKey.current();
+      action();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -491,6 +501,7 @@ function Canvas({
       onOutput={() => actions.output(selection.node!.key, !selection.node!.cell?.output)}
       onOpen={() => enter(selection.open!)}
       onCluster={makeClusterOfSelection}
+      onDuplicate={duplicate}
     />
   );
   const fab = (name: IconName, onClick: () => void, pressed?: boolean) => (
@@ -790,6 +801,7 @@ function SelectionMenu({
   onOutput,
   onOpen,
   onCluster,
+  onDuplicate,
 }: {
   actions: ReturnType<typeof selectionActions>;
   icons: Icons;
@@ -804,6 +816,7 @@ function SelectionMenu({
   onOutput: () => void;
   onOpen: () => void;
   onCluster: () => void;
+  onDuplicate: () => void;
 }) {
   const [naming, setNaming] = useState<string | null>(null);
   const node = actions.node;
@@ -865,6 +878,7 @@ function SelectionMenu({
             ))}
           </select>
         )}
+        {actions.canDuplicate && button('duplicate', 'duplicate', onDuplicate)}
         {actions.canCluster && button('makeCluster', 'make cluster', onCluster)}
         {actions.canDelete && button('delete', 'delete', onDelete, 'hover:!border-red-400 hover:!text-red-600')}
       </div>

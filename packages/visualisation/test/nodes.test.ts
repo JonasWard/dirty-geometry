@@ -282,6 +282,17 @@ describe('editing in the node view', () => {
     expect(gone.layout).toEqual({ 'c:l@0': { x: 1, y: 0 }, 'c:l@1': { x: 3, y: 0 } });
   });
 
+  test('a duplicate is a node of its own beside the original', () => {
+    const at = { x: 10, y: 10 };
+    const d = edits.duplicateNode({ ...doc(), layout: { 'c:line@args.from': at, 'i:t': at } }, 'c:line@args.from');
+    expect(d.key).toBe('c:vec2');
+    expect(d.layout['c:vec2']).toEqual({ x: 50, y: 70 });
+    expect(d.definition.cells.slice(0, 2)).toEqual(doc().definition.cells);
+    expect(edits.duplicateNode(doc(), 'i:t').key).toBe('i:t2');
+    expect(edits.duplicateNode(doc(), 'c:line').key).toBe('c:line2');
+    expect(() => edits.duplicateNode({ definition: starter('star'), layout: {} }, 'f:rim@')).toThrow('cluster');
+  });
+
   test('deleting: a cell leaves empty ports where it was used; an input leaves its value', () => {
     const gone = edits.deleteNode(doc(), 'c:line');
     expect(gone.definition.cells.map((c) => c.name)).toEqual(['point']);

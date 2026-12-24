@@ -332,6 +332,37 @@ export function setParamType(definition: Definition, fnName: string, param: stri
   }));
 }
 
+// ---- copies ----
+
+/** `list` with `copy` put right after the item named `name`. */
+const insertAfter = <T extends { name: string }>(list: readonly T[], name: string, copy: T): T[] =>
+  list.flatMap((item) => (item.name === name ? [item, copy] : [item]));
+
+/** A copy of an input, right after it. */
+export function duplicateInput(definition: Definition, name: string): Definition {
+  const input = definition.inputs.find((i) => i.name === name);
+  if (!input) return definition;
+  const copy = { ...input, name: freeName(definition, name) };
+  return { ...definition, inputs: insertAfter(definition.inputs, name, copy) };
+}
+/** A copy of a cell, right after it; the copy is not an output. */
+export const duplicateCell = (definition: Definition, name: string): Definition =>
+  addCell(definition, definition.cells[cellIndex(definition, name)]!.expr, {
+    name: freeName(definition, name),
+    after: name,
+  });
+/** A copy of a function, right after it; one that calls itself calls the copy. */
+export function duplicateFunction(definition: Definition, name: string): Definition {
+  const fn = definition.functions.find((f) => f.name === name);
+  if (!fn) return definition;
+  const to = freeName(definition, name);
+  const body = mapExpr(fn.body, (x) => {
+    if (isObj(x) && 'call' in x && x.call === name) return { ...x, call: to };
+    return isObj(x) && 'fn' in x && x.fn === name ? { ...x, fn: to } : x;
+  });
+  return { ...definition, functions: insertAfter(definition.functions, name, { ...fn, name: to, body }) };
+}
+
 // ---- expressions ----
 
 /** What the items of a list in a slot of `type` can be (for a tuple, any of its items' types). */

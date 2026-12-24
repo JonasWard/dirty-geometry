@@ -49,7 +49,16 @@ function NameField({ name, of, onRename }: { name: string; of?: string; onRename
     setPrev(name);
     setText(name);
   }
-  const apply = () => text.trim() && text.trim() !== name && onRename(text.trim());
+  const apply = () => {
+    const to = text.trim();
+    if (!to || to === name) return;
+    onRename(to);
+    // The selection follows the name (a refused rename leaves both).
+    const { selected, select, definition } = store.getState();
+    const taken = [...definition.inputs, ...definition.cells].some((b) => b.name === to);
+    const left = [...definition.inputs, ...definition.cells].every((b) => b.name !== name);
+    if (of === undefined && selected === name && taken && left) select(to);
+  };
   return (
     <input
       aria-label={of === undefined ? `${name} name` : `${of} ${name} name`}

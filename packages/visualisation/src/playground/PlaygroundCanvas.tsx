@@ -41,7 +41,8 @@ export function PlaygroundCanvas({
     return fitPointsToFrame(anchors.length > 0 ? anchors : []);
   }, [framed]);
 
-  const selectedValue = selected ? valueOf(evaluation, selected) : undefined;
+  // A name that is gone (a rename undone, say) is not shown.
+  const shown = selected && (evaluation.cells.has(selected) || evaluation.inputs.has(selected)) ? selected : undefined;
 
   return (
     <ScenarioGridVisualisation
@@ -76,7 +77,7 @@ export function PlaygroundCanvas({
           ))}
           <Html center position={labelPosition(offset)} style={{ pointerEvents: 'none' }}>
             <div className='w-max max-w-72 rounded bg-black/75 px-1.5 py-0.5 text-center text-[9px] leading-tight text-white'>
-              {selected ? `${selected} = ${describeValue(selectedValue)}` : `${drawn.length} geometries`}
+              {shown ? `${shown} = ${describeValue(valueOf(evaluation, shown))}` : `${drawn.length} geometries`}
             </div>
           </Html>
         </group>

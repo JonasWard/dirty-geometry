@@ -206,11 +206,17 @@ function Canvas({
         edit((doc) => edits.moveClusterParam(doc, fn!, param!, by));
       },
       start: (key, port) => edit((doc) => edits.startPort(doc, key, port)),
-      name: (key, name) =>
+      name: (key, name) => {
+        const param = /^f:(.+)#(.+)$/.exec(key);
         edit((doc) => {
-          const param = /^f:(.+)#(.+)$/.exec(key);
-          return param ? edits.renameClusterParam(doc, param[1]!, param[2]!, name) : edits.nameNode(doc, key, name);
-        }),
+          const next = param
+            ? edits.renameClusterParam(doc, param[1]!, param[2]!, name)
+            : edits.nameNode(doc, key, name);
+          // The node has a new key now: keep it selected.
+          onSelect(param ? `f:${param[1]}#${name}` : `${key.startsWith('i:') ? 'i' : 'c'}:${name}`);
+          return next;
+        });
+      },
       paramType: (key, type) => {
         const [, fn, param] = /^f:(.+)#(.+)$/.exec(key)!;
         edit((doc) => edits.setClusterParamType(doc, fn!, param!, type));

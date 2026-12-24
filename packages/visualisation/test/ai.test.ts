@@ -57,7 +57,7 @@ describe('reference', () => {
   });
   test('every starter written as code is an example', () => {
     expect(Object.keys(STARTER_CODE).sort()).toEqual(
-      STARTERS.filter((s) => s.id !== 'plate')
+      STARTERS.filter((s) => !['plate', 'empty'].includes(s.id))
         .map((s) => s.id)
         .sort(),
     );

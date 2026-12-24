@@ -237,7 +237,7 @@ export function definition(
   return { outline, kept, count };
 }`;
 
-/** The code of the starters written as code (all but the recorded plate), by id: examples for prompts. */
+/** The code of the starters written as code (all but the recorded plate and the empty one), by id: examples for prompts. */
 export const STARTER_CODE: Readonly<Record<string, string>> = {
   star: STAR.trim(),
   line: LINE.trim(),
@@ -274,5 +274,10 @@ export const STARTERS: readonly { id: string; label: string; build: () => Defini
     id: 'wobbly-ring',
     label: 'Wobbly ring: generated points, smooth noise, filter and sort',
     build: () => parseDefinition(WOBBLY_RING),
+  },
+  {
+    id: 'empty',
+    label: 'Empty',
+    build: () => ({ format: 'vec2-definition', version: 4, inputs: [], functions: [], cells: [] }),
   },
 ];

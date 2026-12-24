@@ -16,6 +16,7 @@ import { isOptional, isRest, operationById, slotType, type Type } from '@dirty-g
 import { parseTypeName, roleOf, type Analysis } from '@dirty-geometry/vec2-recording/schema/typing';
 import { operationLabel } from '../operations';
 import { describeJson } from '../describe';
+import { literalShape } from '../defaults';
 import { itemOf } from './ops';
 
 /** Where a node's expression lives: a cell, or a function's body. */
@@ -218,13 +219,16 @@ function portsOf(e: Expr, slot: Type, fns: ReadonlyMap<string, Fn>): Omit<Port, 
       optional: false,
     }));
   }
-  if ('object' in e)
-    return Object.keys(e.object as object).map((k) => ({
+  if ('object' in e) {
+    // Every field the slot allows, set or not, so the others can be set too.
+    const fields = literalShape(slot).object ?? {};
+    return [...new Set([...Object.keys(fields), ...Object.keys(e.object as object)])].map((k) => ({
       path: ['object', k],
       label: k,
-      slot: 'unknown',
-      optional: true,
+      slot: fields[k] ? slotType(fields[k]!) : 'unknown',
+      optional: !fields[k] || isOptional(fields[k]!),
     }));
+  }
   if ('of' in e) return [{ path: ['of'], label: 'of', slot: 'unknown', optional: false }];
   if (isSharedForm<Expr>(e)) return formPorts(e, slot);
   return [];

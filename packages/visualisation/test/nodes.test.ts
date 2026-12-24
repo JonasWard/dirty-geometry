@@ -285,6 +285,33 @@ describe('editing in the node view', () => {
   });
 });
 
+describe('options', () => {
+  test('an options node shows every field, sets and clears them, and writes only the set ones', () => {
+    let d: edits.GraphDoc = edits.addNode(
+      { definition: def({}), layout: {} },
+      { op: 'Boolean2.union' },
+      { x: 0, y: 0 },
+    );
+    const options = () => (d.definition.cells[0]!.expr as { args?: Record<string, Expr> }).args?.options;
+    d = edits.startPort(d, 'c:union', 'args.options');
+    const key = 'c:union@args.options';
+    expect(
+      toGraph(d.definition)
+        .byKey.get(key)!
+        .inputs.map((p) => [p.label, p.filled]),
+    ).toEqual(['slack', 'mesh', 'fillRule', 'arcs'].map((label) => [label, false]));
+    expect(options()).toEqual({ object: {} });
+    expect(toDefinition(toGraph(d.definition))).toEqual(d.definition);
+    d = edits.startPort(d, key, 'object.arcs');
+    expect(options()).toEqual({ object: { arcs: { object: { mode: 'exact' } } } });
+    d = edits.setPortLiteral(d, key, 'object.mesh', true);
+    d = edits.deleteNode(d, `${key}.object.arcs`);
+    expect(options()).toEqual({ object: { mesh: true } });
+    d = edits.setPortLiteral(d, key, 'object.mesh', undefined);
+    expect(options()).toEqual({ object: {} });
+  });
+});
+
 describe('reading off a value', () => {
   const square = { value: { type: 'Polygon2', vertices: [0, 1, 2].map((x) => ({ type: 'Vec2', x, y: x * x })) } };
   const union: Expr = { op: 'Boolean2.union', args: { polygons: [square] } };

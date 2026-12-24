@@ -9,7 +9,7 @@ import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { memo, useRef, useState } from 'react';
 import type { Expr, Input } from '@dirty-geometry/vec2-recording/definition';
 import { typeName } from '@dirty-geometry/vec2-recording/schema/typing';
-import { defaultLiteral } from '../defaults';
+import { defaultLiteral, literalShape } from '../defaults';
 import type { GraphNode, Port, PortLiteral } from '../model/graph';
 import { formatNumber } from '../model/print';
 import { InputValueEditor } from '../widgets';
@@ -104,7 +104,35 @@ function NumberField({ value, label, onChange }: { value: number; label: string;
 }
 
 /** A literal on a port (or a value node's own), edited in place. */
-function LiteralEditor({ value, label, onChange }: { value: PortLiteral; label: string; onChange: (v: Expr) => void }) {
+function LiteralEditor({
+  value,
+  label,
+  choices,
+  onChange,
+}: {
+  value: PortLiteral;
+  label: string;
+  /** The values the port takes, when it only takes some. */
+  choices?: readonly (string | number | boolean)[];
+  onChange: (v: Expr) => void;
+}) {
+  if (choices && value !== null && typeof value !== 'object') {
+    const options = [...new Set([value, ...choices])].sort((a, b) => choices.indexOf(a) - choices.indexOf(b));
+    return (
+      <select
+        aria-label={label}
+        className={`${chip} max-w-28 border-dg-border bg-white text-dg-ink`}
+        value={options.indexOf(value)}
+        onChange={(event) => onChange(options[Number(event.target.value)]!)}
+      >
+        {options.map((option, i) => (
+          <option key={i} value={i}>
+            {String(option)}
+          </option>
+        ))}
+      </select>
+    );
+  }
   if (typeof value === 'number') return <NumberField value={value} label={label} onChange={onChange} />;
   if (typeof value === 'boolean')
     return (
@@ -138,7 +166,7 @@ function PortRow({
   const missing = !port.filled && !port.optional;
   const broken = port.unresolved !== undefined;
   const start = defaultLiteral(port.slot);
-  const startable = start !== undefined && (typeof start !== 'object' || start === null || Array.isArray(start));
+  const startable = start !== undefined && !(start && typeof start === 'object' && 'value' in start);
   const label = `${node.label} ${port.label}`;
   return (
     <div
@@ -157,6 +185,7 @@ function PortRow({
           <LiteralEditor
             value={port.literal}
             label={label}
+            choices={literalShape(port.slot).choices}
             onChange={(v) => actions?.setLiteral(node.key, port.key, v, true)}
           />
           {port.optional && !port.item && actions && (

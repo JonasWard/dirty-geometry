@@ -200,6 +200,11 @@ function Canvas({
       setField: (key, field) => edit((doc) => edits.setField(doc, key, field)),
       setIndex: (key, index) => edit((doc) => edits.setIndex(doc, key, index), { coalesce: `${key}:index` }),
       removeItem: (key, port) => edit((doc) => edits.removeItem(doc, key, port)),
+      moveItem: (key, port, by) => edit((doc) => edits.moveItem(doc, key, port, by)),
+      moveParam: (key, by) => {
+        const [, fn, param] = /^f:(.+)#(.+)$/.exec(key)!;
+        edit((doc) => edits.moveClusterParam(doc, fn!, param!, by));
+      },
       start: (key, port) => edit((doc) => edits.startPort(doc, key, port)),
       name: (key, name) =>
         edit((doc) => {

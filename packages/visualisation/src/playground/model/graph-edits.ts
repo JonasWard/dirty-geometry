@@ -20,7 +20,7 @@ import {
 import type { Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { defaultLiteral } from '../defaults';
 import { canvasOf, isInline, nodeKey, toGraph, type Graph, type GraphNode, type Owner, type Port } from './graph';
-import { dropItemLayout, remapLayout, wrapLayout, type Layout, type Point } from './layout';
+import { moveItemsLayout, remapLayout, wrapLayout, type Layout, type Point } from './layout';
 import * as ops from './ops';
 
 export type GraphDoc = { definition: Definition; layout: Layout };
@@ -50,9 +50,13 @@ function takeOut(doc: GraphDoc, owner: Owner, path: ExprPath): GraphDoc {
   const inList = typeof index === 'number' && Array.isArray(exprAt(doc.definition, owner, list));
   return {
     definition: setIn(doc.definition, owner, path, undefined),
-    layout: inList ? dropItemLayout(doc.layout, nodeKey(owner, [...list, 0]).slice(0, -1), index) : doc.layout,
+    layout: inList
+      ? moveItemsLayout(doc.layout, itemKeys(owner, list), (i) => (i === index ? undefined : i > index ? i - 1 : i))
+      : doc.layout,
   };
 }
+/** What the keys of a list's item nodes start with; the index follows. */
+const itemKeys = (owner: Owner, list: ExprPath) => nodeKey(owner, [...list, 0]).slice(0, -1);
 const cellIndex = (definition: Definition, name: string) => definition.cells.findIndex((c) => c.name === name);
 const nodeOf = (graph: Graph, key: string): GraphNode => graph.byKey.get(key) ?? fail(`No node ${key}`);
 const portOf = (node: GraphNode, key: string): Port =>
@@ -352,6 +356,21 @@ export function removeItem(doc: GraphDoc, targetKey: string, portKey: string): G
   if (!port.item || !target.owner) fail(`${port.label} is not an item`);
   return takeOut(doc, target.owner!, [...target.path, ...port.path]);
 }
+/** Moves item `portKey` of a list or a rest parameter one place up (`by` −1) or down (1); its nodes go with it. */
+export function moveItem(doc: GraphDoc, targetKey: string, portKey: string, by: -1 | 1): GraphDoc {
+  const target = nodeOf(toGraph(doc.definition), targetKey);
+  const port = portOf(target, portKey);
+  const path = [...target.path, ...port.path];
+  const [from, list] = [path.at(-1), path.slice(0, -1)];
+  const items = target.owner && exprAt(doc.definition, target.owner, list);
+  if (!port.item || typeof from !== 'number' || !Array.isArray(items)) return fail(`${port.label} is not an item`);
+  const to = from + by;
+  if (to < 0 || to >= items.length) return doc;
+  return {
+    definition: setIn(doc.definition, target.owner!, list, ops.move(items, from, to)),
+    layout: moveItemsLayout(doc.layout, itemKeys(target.owner!, list), (i) => (i === from ? to : i === to ? from : i)),
+  };
+}
 /** Gives an empty port what its type starts with: a number, or an empty list to fill. */
 export function startPort(doc: GraphDoc, targetKey: string, portKey: string): GraphDoc {
   const target = nodeOf(toGraph(doc.definition), targetKey);
@@ -603,6 +622,11 @@ export function addClusterParam(doc: GraphDoc, fn: string, type = 'Coordinate'):
 /** Removes a param: its uses in the body become its type's default; calls drop the argument. */
 export function removeClusterParam(doc: GraphDoc, fn: string, param: string): GraphDoc {
   return { ...doc, definition: ops.removeParam(doc.definition, fn, param) };
+}
+/** Moves a param one place earlier (`by` −1) or later (1). */
+export function moveClusterParam(doc: GraphDoc, fn: string, param: string, by: -1 | 1): GraphDoc {
+  const at = doc.definition.functions.find((f) => f.name === fn)?.params.findIndex((p) => p.name === param) ?? -1;
+  return at < 0 ? doc : { ...doc, definition: ops.moveParam(doc.definition, fn, param, at + by) };
 }
 export function setClusterParamType(doc: GraphDoc, fn: string, param: string, type: string): GraphDoc {
   return { ...doc, definition: ops.setParamType(doc.definition, fn, param, type) };

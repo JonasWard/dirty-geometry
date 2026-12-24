@@ -292,6 +292,17 @@ describe('editing in the node view', () => {
     expect(edits.outputTypesOf(d.definition, checkDefinition(d.definition), 'relate')).toContain('Relation2Kind');
   });
 
+  test('an item moves with its nodes, and stops at the ends', () => {
+    const point = (x: number) => ({ op: 'Vec2.new', args: { x, y: 0 } });
+    const layout = { 'c:l@0': { x: 0, y: 0 }, 'c:l@1': { x: 1, y: 0 }, 'c:l@10': { x: 10, y: 0 } };
+    const d = { definition: def({ cells: [{ name: 'l', expr: [point(0), point(1), point(2)] }] }), layout };
+    const down = edits.moveItem(d, 'c:l', '0', 1);
+    expect(down.definition.cells[0]!.expr).toEqual([point(1), point(0), point(2)]);
+    expect(down.layout).toEqual({ 'c:l@0': layout['c:l@1'], 'c:l@1': layout['c:l@0'], 'c:l@10': layout['c:l@10'] });
+    expect(edits.moveItem(down, 'c:l', '1', -1)).toEqual(d);
+    expect(edits.moveItem(d, 'c:l', '2', 1)).toBe(d);
+  });
+
   test('a duplicate is a node of its own beside the original', () => {
     const at = { x: 10, y: 10 };
     const d = edits.duplicateNode({ ...doc(), layout: { 'c:line@args.from': at, 'i:t': at } }, 'c:line@args.from');

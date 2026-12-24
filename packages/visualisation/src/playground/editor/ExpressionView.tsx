@@ -10,7 +10,7 @@ import { isOptional, isRest, operationById, slotType, type Type } from '@dirty-g
 import { parseTypeName, roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
 import { literalShape } from '../defaults';
 import { describeJson } from '../describe';
-import { itemOf, methodsOf, nextItem, partsOf, replaceOf, unchain } from '../model/ops';
+import { itemOf, methodsOf, move, nextItem, partsOf, replaceOf, unchain } from '../model/ops';
 import { operationLabel } from '../operations';
 import { NumberInput } from '../widgets';
 import { pathKey, type Editing } from './context';
@@ -282,8 +282,22 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
       {(children.length > 0 || add) && (
         <span className={large ? 'flex w-full flex-col gap-0.5 border-l border-dg-border pl-3' : 'contents'}>
           {children.map(({ key, ...child }, i) => (
-            <span key={key} className='inline-flex items-center'>
+            <span key={key} className='group/item inline-flex items-center'>
               <Operand {...child} ed={ed} />
+              {add &&
+                children.length > 1 &&
+                ([-1, 1] as const).map((by) => (
+                  <button
+                    key={by}
+                    type='button'
+                    aria-label={`move ${ed.label} ${child.path.join('.')} ${by < 0 ? 'up' : 'down'}`}
+                    disabled={by < 0 ? i === 0 : i === children.length - 1}
+                    className='px-0.5 text-[10px] text-dg-subtle opacity-0 group-hover/item:opacity-100 hover:text-dg-steel-600 focus:opacity-100 disabled:invisible coarse:opacity-100'
+                    onClick={() => ed.set(path, move(expr as Expr[], i, i + by))}
+                  >
+                    {large ? (by < 0 ? '↑' : '↓') : by < 0 ? '←' : '→'}
+                  </button>
+                ))}
               {add && (
                 <button
                   type='button'

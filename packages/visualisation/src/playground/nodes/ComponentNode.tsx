@@ -27,6 +27,10 @@ export type NodeActions = {
   /** Which field a field node (`.polygons`) reads. */
   setField: (key: string, field: string) => void;
   removeItem: (key: string, port: string) => void;
+  /** Moves an item one place up or down. */
+  moveItem: (key: string, port: string, by: -1 | 1) => void;
+  /** Moves a cluster's param one place earlier or later. */
+  moveParam: (key: string, by: -1 | 1) => void;
   /** Gives an empty port a starting value. */
   start: (key: string, port: string) => void;
   name: (key: string, name: string) => void;
@@ -152,6 +156,24 @@ function LiteralEditor({
   return <span className={`${chip} border-dg-border bg-white text-dg-ink`}>{literalText(value)}</span>;
 }
 
+/** One place up, one place down (at either end nothing moves). */
+const MoveButtons = ({ label, onMove }: { label: string; onMove: (by: -1 | 1) => void }) => (
+  <>
+    {([-1, 1] as const).map((by) => (
+      <button
+        key={by}
+        type='button'
+        aria-label={`move ${label} ${by < 0 ? 'up' : 'down'}`}
+        title={by < 0 ? 'move up' : 'move down'}
+        className='nodrag px-0.5 text-[10px] text-dg-subtle hover:text-dg-steel-600 coarse:px-2'
+        onClick={() => onMove(by)}
+      >
+        {by < 0 ? '↑' : '↓'}
+      </button>
+    ))}
+  </>
+);
+
 function PortRow({
   node,
   port,
@@ -218,15 +240,18 @@ function PortRow({
         </button>
       )}
       {port.item && actions && (
-        <button
-          type='button'
-          aria-label={`remove item ${label}`}
-          title='take this item out'
-          className='nodrag ml-auto px-0.5 text-[10px] text-dg-subtle hover:text-red-600 coarse:px-2'
-          onClick={() => actions.removeItem(node.key, port.key)}
-        >
-          ×
-        </button>
+        <span className='nodrag ml-auto inline-flex items-center text-[10px] text-dg-subtle'>
+          <MoveButtons label={label} onMove={(by) => actions.moveItem(node.key, port.key, by)} />
+          <button
+            type='button'
+            aria-label={`remove item ${label}`}
+            title='take this item out'
+            className='px-0.5 hover:text-red-600 coarse:px-2'
+            onClick={() => actions.removeItem(node.key, port.key)}
+          >
+            ×
+          </button>
+        </span>
       )}
     </div>
   );
@@ -324,11 +349,14 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
                 <option key={t}>{t}</option>
               ))}
             </select>
+            <span className='ml-auto' title='the order of the params (a list form passes its values in this order)'>
+              <MoveButtons label={`param ${node.name}`} onMove={(by) => actions.moveParam(node.key, by)} />
+            </span>
             <button
               type='button'
               aria-label={`remove param ${node.name}`}
               title='remove this param (its uses get a default value)'
-              className='nodrag ml-auto text-[10px] text-dg-subtle hover:text-red-600'
+              className='nodrag text-[10px] text-dg-subtle hover:text-red-600'
               onClick={() => actions.removeParam(node.key)}
             >
               ×

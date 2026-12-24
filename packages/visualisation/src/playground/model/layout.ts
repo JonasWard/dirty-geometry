@@ -115,16 +115,16 @@ export function wrapLayout(layout: Layout, owner: string, path: string): Layout 
 }
 
 /**
- * The layout after item `index` of the list at `list` (a node key ending where the item's index goes) is taken out:
- * its own nodes' positions go, and those of the items after it move down one.
+ * The layout after the items of the list at `list` (a node key ending where an item's index goes) change places:
+ * `to` gives each old index its new one, or `undefined` for an item taken out (its nodes' positions go with it).
  */
-export function dropItemLayout(layout: Layout, list: string, index: number): Layout {
+export function moveItemsLayout(layout: Layout, list: string, to: (index: number) => number | undefined): Layout {
   const out: Record<string, Point> = {};
   for (const [key, point] of Object.entries(layout)) {
     const at = key.startsWith(list) ? /^(\d+)(\..*)?$/.exec(key.slice(list.length)) : null;
-    const i = at ? Number(at[1]) : -1;
-    if (i === index) continue;
-    out[i > index ? `${list}${i - 1}${at![2] ?? ''}` : key] = point;
+    const index = at ? to(Number(at[1])) : undefined;
+    if (!at) out[key] = point;
+    else if (index !== undefined) out[`${list}${index}${at[2] ?? ''}`] = point;
   }
   return out;
 }

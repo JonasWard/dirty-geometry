@@ -311,7 +311,7 @@ function FunctionRow({
         {reorder.controls(fn.name, index)}
         <span className='text-dg-subtle'>function</span>
         <NameField name={fn.name} onRename={(to) => edit((d) => ops.rename(d, fn.name, to))} />(
-        {fn.params.map((p) => (
+        {fn.params.map((p, i) => (
           <span key={p.name} className='inline-flex items-center gap-0.5'>
             <NameField
               name={p.name}
@@ -329,6 +329,20 @@ function FunctionRow({
                 <option key={t}>{t}</option>
               ))}
             </select>
+            {fn.params.length > 1 &&
+              ([-1, 1] as const).map((by) => (
+                <button
+                  key={by}
+                  type='button'
+                  className={small}
+                  aria-label={`move ${fn.name} ${p.name} ${by < 0 ? 'left' : 'right'}`}
+                  title='the order of the params (a list form passes its values in this order)'
+                  disabled={by < 0 ? i === 0 : i === fn.params.length - 1}
+                  onClick={() => edit((d) => ops.moveParam(d, fn.name, p.name, i + by))}
+                >
+                  {by < 0 ? '←' : '→'}
+                </button>
+              ))}
             <button
               type='button'
               className='text-dg-subtle hover:text-red-600'

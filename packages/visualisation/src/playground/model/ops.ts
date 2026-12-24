@@ -206,7 +206,7 @@ export function removeCell(definition: Definition, name: string): Definition {
 }
 
 /** `list` with the item at `from` moved to `to` (clamped); the same list when it stays where it is. */
-function move<T>(list: T[], from: number, to: number): T[] {
+export function move<T>(list: T[], from: number, to: number): T[] {
   const target = Math.max(0, Math.min(list.length - 1, to));
   if (from < 0 || from === target) return list;
   const next = [...list];
@@ -305,6 +305,17 @@ export function removeParam(definition: Definition, fnName: string, param: strin
   }));
   return mapCalls(next, fnName, ({ [param]: _, ...rest }) => rest);
 }
+
+/** Moves a param to `to`. Calls go by name and stay the same; a list form passes its values in the new order. */
+export const moveParam = (definition: Definition, fnName: string, param: string, to: number): Definition =>
+  mapFunction(definition, fnName, (f) => ({
+    ...f,
+    params: move(
+      f.params,
+      f.params.findIndex((p) => p.name === param),
+      to,
+    ),
+  }));
 
 /** Renames a param: in the body and in every call's arguments. */
 export function renameParam(definition: Definition, fnName: string, from: string, to: string): Definition {

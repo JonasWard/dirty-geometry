@@ -239,6 +239,15 @@ describe('editing', () => {
     ]);
   });
 
+  test('params move both ways, and calls give the same result', () => {
+    const line = STARTERS.find((s) => s.id === 'squares')!.build();
+    const order = (d: Definition) => d.functions[0]!.params.map((p) => p.name).join();
+    const later = ops.moveParam(line, 'square', 'x', 2);
+    expect([order(line), order(later)]).toEqual(['x,y,size', 'y,size,x']);
+    expect(outputs(later)).toEqual(outputs(line));
+    expect(ops.moveParam(later, 'square', 'x', 0)).toEqual(line);
+  });
+
   test('renaming a param rewrites the body and every call, its own included', () => {
     const d = def({
       functions: [

@@ -368,7 +368,8 @@ function PlaygroundView({
       <div ref={panes} className='fixed inset-x-0 top-12 bottom-0 z-10 flex bg-dg-canvas'>
         {about && <div className='sr-only'>{about.title}</div>}
         {(notice || linkBox) && (
-          <div className='absolute top-2 left-1/2 z-30 -translate-x-1/2 space-y-1'>
+          // At the bottom: the top of the scene holds the cluster's tools.
+          <div className='absolute bottom-16 left-14 z-30 max-w-md space-y-1'>
             {noticeBox}
             {linkBox}
           </div>

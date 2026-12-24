@@ -199,6 +199,21 @@ describe('editing', () => {
     expect(outputs(inlined)).toEqual(outputs(withFn));
   });
 
+  test('a param can be a list of numbers or values, and every type offered can be linked', () => {
+    expect(ops.paramTypes()).toContain('Coordinate[]');
+    for (const type of ops.paramTypes()) {
+      let d = ops.addParam(ops.addFunction(base), 'f', type);
+      expect(d.functions[0]!.params[1]).toEqual({ name: 'x2', type });
+      d = ops.setCellExpr(d, 'a', ['args', 'y'], ops.callFunction(undefined, d.functions[0]!, [], typeOf(d)));
+      expect({ type, issues: checkDefinition(d).issues }).toEqual({ type, issues: [] });
+      const presets = choosePresets(d);
+      // (A stored Axis comes back with its unset fields as null, so the values are compared, not the text.)
+      const linked = decodeAppState(encodeAppState({ definition: d, options: {}, presets })).definition;
+      expect(linked.functions).toEqual(d.functions);
+      expect(outputs(linked)).toEqual(outputs(d));
+    }
+  });
+
   test('arguments can be set, left out and listed', () => {
     let d = ops.setCellExpr(base, 'a', ['args', 'y'], undefined);
     expect(d.cells[0]!.expr).toEqual({ op: 'Vec2.new', args: { x: { ref: 'w' } } });

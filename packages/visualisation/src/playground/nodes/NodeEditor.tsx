@@ -30,11 +30,12 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
 import type { Evaluation } from '@dirty-geometry/vec2-recording/evaluate';
-import { inputTypes, type Analysis } from '@dirty-geometry/vec2-recording/schema/typing';
+import type { Analysis } from '@dirty-geometry/vec2-recording/schema/typing';
 import { describeValue } from '../describe';
 import { issuesByNode, type Canvas, type Graph, type GraphNode } from '../model/graph';
 import * as edits from '../model/graph-edits';
 import { autoLayout, type Layout } from '../model/layout';
+import * as ops from '../model/ops';
 import { isDoubleTap, selectionActions, type Tap } from '../model/selection';
 import { useStoreApi, type CommitOptions } from '../store';
 import { ComponentNode, type ComponentNodeType, type NodeActions } from './ComponentNode';
@@ -330,7 +331,7 @@ function Canvas({
   const menuOpen =
     selection.kind !== 'none' &&
     (!touch || boxSelect || selection.kind === 'nodes' || (menuFor !== null && keys.includes(menuFor)));
-  const paramTypes = useMemo(() => inputTypes(), []);
+  const paramTypes = useMemo(() => ops.paramTypes(), []);
   const positions = useMemo(() => autoLayout(graph, layout, canvas), [graph, layout, canvas]);
   const derived = useMemo((): ComponentNodeType[] => {
     const wired = new Map<string, Set<string>>();
@@ -846,7 +847,7 @@ function ClusterTools({
     setPrev(fn);
     setName(fn);
   }
-  const types = useMemo(() => inputTypes(), []);
+  const types = useMemo(() => ops.paramTypes(), []);
   return (
     <span className='flex flex-wrap items-center gap-1'>
       <input

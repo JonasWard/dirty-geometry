@@ -3,15 +3,8 @@
 import { useCallback, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import type { Definition, Fn, Input } from '@dirty-geometry/vec2-recording/definition';
 import type { Evaluation } from '@dirty-geometry/vec2-recording/evaluate';
-import { NUMBER_TYPES, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
-import {
-  inputTypes,
-  parseTypeName,
-  typer,
-  VALUE_CLASSES,
-  widen,
-  type Analysis,
-} from '@dirty-geometry/vec2-recording/schema/typing';
+import type { Type } from '@dirty-geometry/vec2-recording/schema/schema';
+import { inputTypes, parseTypeName, typer, widen, type Analysis } from '@dirty-geometry/vec2-recording/schema/typing';
 import { describeValue } from './describe';
 import { pathKey, type Editing } from './editor/context';
 import { Operand } from './editor/ExpressionView';
@@ -24,7 +17,7 @@ const heading = 'mb-2 text-xs font-bold tracking-widest text-dg-subtle uppercase
 const row = 'rounded border border-dg-border/60 bg-white/70 p-2';
 const button = 'rounded border border-dg-border px-2 py-0.5 hover:border-dg-steel-600 hover:text-dg-steel-600';
 const remove = 'ml-auto px-1 text-dg-subtle hover:text-red-600';
-const PARAM_TYPES = [...NUMBER_TYPES, 'boolean', 'string', ...VALUE_CLASSES, ...VALUE_CLASSES.map((c) => `${c}[]`)];
+const PARAM_TYPES = ops.paramTypes();
 type Edit = (f: (d: Definition) => Definition, options?: { coalesce?: string }) => void;
 
 /** Runs an edit through the store; an edit that is refused (a name in use) shows why. */

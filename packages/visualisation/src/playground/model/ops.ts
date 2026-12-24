@@ -12,6 +12,7 @@ import {
   isKind,
   isOptional,
   isRest,
+  NUMBER_TYPES,
   operationById,
   operations,
   slotType,
@@ -20,6 +21,7 @@ import {
 import {
   assignable,
   checkDefinition,
+  inputTypes,
   isClass,
   isNumeric,
   members,
@@ -28,6 +30,7 @@ import {
   parseTypeName,
   roleOf,
   typeName,
+  VALUE_CLASSES,
 } from '@dirty-geometry/vec2-recording/schema/typing';
 import { PACKABLE_TYPES } from '@dirty-geometry/vec2-recording/schema/dense/definition';
 import { DEFAULT_NUMBER, DEFAULT_VALUES, defaultLiteral } from '../defaults';
@@ -75,6 +78,7 @@ const replaceIn = (e: Expr, match: (e: Expr) => boolean, by: (e: Expr) => Expr) 
 
 /** The value a new input or a fresh argument of `type` starts with. */
 export function defaultValue(type: string): Expr {
+  if (type.endsWith('[]')) return [];
   if (type === 'boolean') return false;
   if (type === 'string') return '';
   if (type in DEFAULT_VALUES) return { value: DEFAULT_VALUES[type] };
@@ -217,6 +221,12 @@ export function moveCell(definition: Definition, name: string, to: number): Defi
 }
 
 // ---- functions ----
+
+/** The types a function param can have: an input's, and lists of numbers or vec2 values. */
+export const paramTypes = (): string[] => [
+  ...inputTypes(),
+  ...[...NUMBER_TYPES, ...VALUE_CLASSES].map((type) => `${type}[]`),
+];
 
 export function addFunction(definition: Definition): Definition {
   const name = freeName(definition, 'f');

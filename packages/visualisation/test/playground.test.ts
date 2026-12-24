@@ -14,6 +14,7 @@ import {
   formatHash,
   parseHash,
 } from '../src/playground/url';
+import { parseNumber } from '../src/playground/model/number';
 import * as ops from '../src/playground/model/ops';
 import { DEFAULT_FAVOURITES } from '../src/playground/operations';
 import { STARTERS } from '../src/playground/starters';
@@ -67,6 +68,20 @@ describe('playground data', () => {
     const definition = starter.build();
     expect(checkDefinition(definition).issues).toEqual([]);
     expect([...evaluate(definition).cells.values()].filter((r) => 'error' in r)).toEqual([]);
+  });
+});
+
+describe('number fields', () => {
+  test('numbers and arithmetic are read', () => {
+    const read = { '3': 3, '-2.5': -2.5, '1.': 1, '.5': 0.5, '1e-6': 1e-6, '2*3': 6, ' 1 + 2 * 3 ': 7, '8/4/2': 1 };
+    for (const [text, value] of Object.entries(read)) expect([text, parseNumber(text)]).toEqual([text, value]);
+    expect(parseNumber('-(1 - 3) * 2')).toBe(4);
+    expect(parseNumber('pi/2')).toBe(Math.PI / 2);
+    expect(parseNumber('2*π')).toBe(2 * Math.PI);
+  });
+  test('what is half typed, or no number, is not', () => {
+    for (const text of ['', ' ', '-', '1e', '2*', '(1', '1)', 'pie', 'p', '1 2', '1/0', 'x', '()', 'alert(1)'])
+      expect([text, parseNumber(text)]).toEqual([text, undefined]);
   });
 });
 

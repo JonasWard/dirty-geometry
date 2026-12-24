@@ -12,7 +12,7 @@ import { typeName } from '@dirty-geometry/vec2-recording/schema/typing';
 import { defaultLiteral, literalShape } from '../defaults';
 import type { GraphNode, Port, PortLiteral } from '../model/graph';
 import { formatNumber } from '../model/print';
-import { InputValueEditor } from '../widgets';
+import { InputValueEditor, useNumberText } from '../widgets';
 
 /** What a node can ask of the editor. */
 export type NodeActions = {
@@ -89,24 +89,15 @@ const literalText = (v: PortLiteral | undefined): string => {
   return String(v);
 };
 
-/** A number edited in place: applied while typing when it reads as a number. */
+/** A number edited in place: applied while typing when it reads as a number (or as arithmetic). */
 function NumberField({ value, label, onChange }: { value: number; label: string; onChange: (v: number) => void }) {
-  const [text, setText] = useState(formatNumber(value));
-  const [prev, setPrev] = useState(value);
-  if (prev !== value) {
-    setPrev(value);
-    setText(formatNumber(value));
-  }
+  const field = useNumberText(value, onChange, { format: formatNumber });
   return (
     <input
       aria-label={label}
       className={`${chip} w-14 border-dg-border bg-white text-dg-ink coarse:w-20`}
-      value={text}
-      onChange={(event) => {
-        setText(event.target.value);
-        const n = Number(event.target.value);
-        if (event.target.value.trim() !== '' && Number.isFinite(n)) onChange(n);
-      }}
+      title='a number, or arithmetic such as 2*3 or pi/2'
+      {...field}
     />
   );
 }

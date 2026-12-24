@@ -2,6 +2,7 @@
 
 /** Small editors for literal values: numbers that may be typed half-way, and stored vec2 values. */
 import { useEffect, useState } from 'react';
+import { parseNumber } from './model/number';
 import type { Input } from '@dirty-geometry/vec2-recording/definition';
 
 const inputClass =
@@ -9,7 +10,35 @@ const inputClass =
 export const selectClass = `${inputClass} max-w-full`;
 export { inputClass };
 
-/** A number input that keeps what the user types until it parses (so "-", "1." and "Infinity" can be typed). */
+/**
+ * The text of a number field: it keeps what is typed until it reads as a number or as arithmetic (so "-", "1." and
+ * "2*" can be typed), and goes back to the value when the field is left.
+ */
+export function useNumberText(
+  value: number,
+  onChange: (value: number) => void,
+  { format = String, allowNonFinite = false }: { format?: (value: number) => string; allowNonFinite?: boolean } = {},
+) {
+  const read = (text: string) =>
+    parseNumber(text) ?? (allowNonFinite && /^[+-]?Infinity$/.test(text.trim()) ? Number(text) : undefined);
+  const [text, setText] = useState(format(value));
+  const [prev, setPrev] = useState(value);
+  if (!Object.is(prev, value)) {
+    setPrev(value);
+    if (read(text) !== value) setText(format(value));
+  }
+  return {
+    value: text,
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+      setText(event.target.value);
+      const next = read(event.target.value);
+      if (next !== undefined) onChange(next);
+    },
+    onBlur: () => setText(format(value)),
+  };
+}
+
+/** A number input; it also takes arithmetic (`pi/2`). */
 export function NumberInput({
   value,
   onChange,
@@ -26,28 +55,15 @@ export function NumberInput({
   /** Sized to short numbers, for inline use in expressions. */
   narrow?: boolean;
 }) {
-  const [text, setText] = useState(String(value));
-  useEffect(() => {
-    if (Number(text) !== value && !(Number.isNaN(value) && text === 'NaN')) setText(String(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  const field = useNumberText(value, onChange, { allowNonFinite });
   return (
     <input
       aria-label={label}
       className={`${inputClass} ${narrow ? 'w-14 py-px text-[11px]' : 'w-20'}`}
       inputMode='decimal'
-      value={text}
+      title='a number, or arithmetic such as 2*3 or pi/2'
       step={step}
-      onChange={(event) => {
-        setText(event.target.value);
-        const parsed = Number(event.target.value);
-        if (
-          event.target.value.trim() !== '' &&
-          (Number.isFinite(parsed) || (allowNonFinite && !Number.isNaN(parsed)))
-        ) {
-          onChange(parsed);
-        }
-      }}
+      {...field}
     />
   );
 }

@@ -498,6 +498,9 @@ export function fittingParts(type: Type, slot: Type): Part[][] {
 export const readParts = (e: Expr, path: readonly Part[]): Expr =>
   path.reduce<Expr>((of, part) => ({ of, ...part }), e);
 
+/** `x[2]` as an item at an index that is an expression of its own: a name, or a negative number (from the end). */
+export const itemAt = (e: { of: Expr; index: number }): Expr => ({ list: 'at', items: e.of, index: e.index });
+
 /** The value a method call (`self`) or a field or item (`of`) is read from: what is left when it is removed. */
 export function unchain(e: Expr | undefined): Expr | undefined {
   if (e === undefined || !isObj(e)) return undefined;

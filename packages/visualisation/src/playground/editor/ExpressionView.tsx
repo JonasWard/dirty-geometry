@@ -10,7 +10,7 @@ import { isOptional, isRest, operationById, slotType, type Type } from '@dirty-g
 import { parseTypeName, roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
 import { literalShape } from '../defaults';
 import { describeJson } from '../describe';
-import { itemOf, methodsOf, move, nextItem, partsOf, replaceOf, unchain } from '../model/ops';
+import { itemAt, itemOf, methodsOf, move, nextItem, partsOf, replaceOf, unchain } from '../model/ops';
 import { operationLabel } from '../operations';
 import { inputClass, NumberInput } from '../widgets';
 import { pathKey, type Editing } from './context';
@@ -274,6 +274,15 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
               narrow
             />
             {head('literal', ']', 'another item, field or method', 'part')}
+            <button
+              type='button'
+              aria-label={`${label} by name`}
+              title='Use a name for the index, or count from the end (-1 is the last)'
+              className={`${token} ${KIND.ghost} opacity-0 group-hover/operand:opacity-100 focus:opacity-100 coarse:opacity-100`}
+              onClick={() => ed.set(path, itemAt(expr))}
+            >
+              at
+            </button>
           </>
         ) : (
           head('literal', `.${expr.field}`, 'another field or method', 'part')

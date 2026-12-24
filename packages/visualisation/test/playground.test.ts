@@ -212,6 +212,21 @@ describe('editing', () => {
     }
   });
 
+  test('a fixed index becomes one that takes a name or counts from the end', () => {
+    const list = [vec(1, 1), vec(2, 2), vec(3, 3)];
+    const read = (index: Expr) => {
+      const at = { ...(ops.itemAt({ of: { ref: 'l' }, index: 1 }) as object), index } as Expr;
+      const cells = [
+        { name: 'l', expr: list },
+        { name: 'p', expr: at, type: 'Vec2', output: true as const },
+      ];
+      const d = def({ inputs: [{ name: 'i', type: 'Index', value: 0 }], cells });
+      expect(checkDefinition(d).issues).toEqual([]);
+      return outputs(d).p.x;
+    };
+    expect([read(1), read(-1), read({ ref: 'i' })]).toEqual([2, 3, 1]);
+  });
+
   test('a field or item is kept on a new value that has it, else dropped', () => {
     const plate = STARTERS.find((s) => s.id === 'plate')!.build();
     const t = typeOf(plate);

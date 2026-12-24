@@ -452,6 +452,12 @@ export function setOutput(doc: GraphDoc, key: string, output: boolean): GraphDoc
   };
 }
 
+/** The types cell `name` can declare as an output, from what it holds (not from what it declares now). */
+export function outputTypesOf(definition: Definition, analysis: Analysis, name: string): string[] {
+  const cell = definition.cells.find((c) => c.name === name);
+  if (!cell) return [];
+  return ops.outputTypes(typer([], 'cell', name).typeOf(cell.expr, { refs: analysis.refs, fns: analysis.fns }));
+}
 /** The type an output declares: its own, or a wider one (`ops.outputTypes`). */
 export const setOutputType = (doc: GraphDoc, name: string, type: string): GraphDoc => ({
   ...doc,

@@ -282,6 +282,16 @@ describe('editing in the node view', () => {
     expect(gone.layout).toEqual({ 'c:l@0': { x: 1, y: 0 }, 'c:l@1': { x: 3, y: 0 } });
   });
 
+  test('an output can take another type after one is declared', () => {
+    let d: edits.GraphDoc = edits.addNode(
+      { definition: def({}), layout: {} },
+      { op: 'Relation2.relate' },
+      { x: 0, y: 0 },
+    );
+    d = edits.setOutput(d, 'c:relate', true);
+    expect(edits.outputTypesOf(d.definition, checkDefinition(d.definition), 'relate')).toContain('Relation2Kind');
+  });
+
   test('a duplicate is a node of its own beside the original', () => {
     const at = { x: 10, y: 10 };
     const d = edits.duplicateNode({ ...doc(), layout: { 'c:line@args.from': at, 'i:t': at } }, 'c:line@args.from');

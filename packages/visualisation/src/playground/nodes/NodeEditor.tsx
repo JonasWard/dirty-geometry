@@ -493,7 +493,7 @@ function Canvas({
       issues={selection.node ? issueList(issues.get(selection.node.key)) : []}
       count={keys.length}
       outputTypes={
-        selection.node?.cell?.output ? ops.outputTypes(analysis.refs.get(selection.node.cell.name) ?? 'unknown') : []
+        selection.node?.cell?.output ? edits.outputTypesOf(definition, analysis, selection.node.cell.name) : []
       }
       onOutputType={(type) => edit((doc) => edits.setOutputType(doc, selection.node!.cell!.name, type))}
       onDelete={deleteSelection}

@@ -155,7 +155,9 @@ export function OperandPicker({
   const fits = (type: Type) => any || assignable(type, slot);
   const names = ed.scope.filter((b) => fits(b.type));
   const numeric = any || members(slot).some(isNumeric);
-  const forms = useMemo(() => formChoices(expr, slot, ed.fns), [expr, slot, ed.fns]);
+  // A function may call itself, but a list form does not start out calling it.
+  const others = useMemo(() => ed.fns.filter((fn) => fn.name !== ed.label), [ed.fns, ed.label]);
+  const forms = useMemo(() => formChoices(expr, slot, others), [expr, slot, others]);
   const tabs = (Object.keys(TABS) as Tab[]).filter((t) =>
     t === 'math' ? numeric : t === 'logic' || t === 'list' || t === 'random' ? forms.some((f) => f.tab === t) : true,
   );
@@ -194,9 +196,12 @@ export function OperandPicker({
     const pool =
       chaining && expr !== undefined ? methodsOf(ed.typeOf(expr)) : operations.filter((op) => fits(op.returns));
     const ops = pool.filter((op) => !q || op.id.toLowerCase().includes(q));
+    // What a function returns is not settled while its body is being built, so it is always offered to itself.
     const fns = chaining
       ? []
-      : ed.fns.filter((fn) => (!q || fn.name.includes(q)) && fits(ed.typeOf({ call: fn.name })));
+      : ed.fns.filter(
+          (fn) => (!q || fn.name.includes(q)) && (fn.name === ed.label || fits(ed.typeOf({ call: fn.name }))),
+        );
     const parts = chaining && expr !== undefined ? partsOf(ed.typeOf(expr)) : [];
     const label = (p: (typeof parts)[number]) => ('field' in p ? `.${p.field}` : `[${p.index}]`);
     return { fns, ops, tree: treeOf(ops), parts: parts.filter((p) => !q || label(p).toLowerCase().includes(q)), label };
@@ -340,7 +345,7 @@ export function OperandPicker({
                   {f.label}
                 </button>
               ))}
-            {tab === 'list' && !ed.fns.length && (
+            {tab === 'list' && !others.length && (
               <p className='w-full text-dg-subtle'>Add a function to generate, map, filter or sort with it.</p>
             )}
           </div>

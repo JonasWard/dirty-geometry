@@ -290,7 +290,7 @@ export function FunctionsPanel({ analysis }: { analysis: Analysis }) {
             key={fn.name}
             fn={fn}
             index={i}
-            earlier={functions.slice(0, i)}
+            callable={functions.slice(0, i + 1)}
             analysis={analysis}
             edit={edit}
             reorder={reorder}
@@ -305,14 +305,15 @@ export function FunctionsPanel({ analysis }: { analysis: Analysis }) {
 function FunctionRow({
   fn,
   index,
-  earlier,
+  callable,
   analysis,
   edit,
   reorder,
 }: {
   fn: Fn;
   index: number;
-  earlier: Fn[];
+  /** The functions before it, and itself (it may recurse). */
+  callable: Fn[];
   analysis: Analysis;
   edit: Edit;
   reorder: Reorder;
@@ -322,13 +323,13 @@ function FunctionRow({
     const refs = new Map(scope.map((p) => [p.name, p.type]));
     return {
       scope,
-      fns: earlier,
+      fns: callable,
       typeOf: (e) => widen(typer([], 'function', fn.name).typeOf(e, { refs, fns: analysis.fns })),
       issues: issuesOf(analysis, fn.name),
       set: (path, e, options) => edit((d) => ops.setFunctionBody(d, fn.name, path, e), options),
       label: fn.name,
     };
-  }, [fn, earlier, analysis, edit]);
+  }, [fn, callable, analysis, edit]);
   const { className, ...drop } = reorder.row(fn.name);
   return (
     <div className={`${row} ${className}`} data-reorder-row {...drop}>

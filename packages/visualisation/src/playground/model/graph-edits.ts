@@ -178,6 +178,16 @@ function hoist(definition: Definition, name: string, before: string): Definition
   return { ...definition, cells: [...rest.slice(0, index), ...moved, ...rest.slice(index)] };
 }
 
+/** Whether a port still holds what it was started with: its type's default, or an item copied from the one before. */
+function isPlaceholder(definition: Definition, target: GraphNode, port: Port): boolean {
+  const path = [...target.path, ...port.path];
+  const held = JSON.stringify(exprAt(definition, target.owner!, path));
+  if (held === JSON.stringify(defaultLiteral(port.slot))) return true;
+  const index = path.at(-1);
+  if (!port.item || typeof index !== 'number' || index === 0) return false;
+  return held === JSON.stringify(exprAt(definition, target.owner!, [...path.slice(0, -1), index - 1]));
+}
+
 /** Wires `source` into `port` of `target`, or the first field or item of it that fits. What the port held before keeps its node (as a cell of its own). */
 export function connect(doc: GraphDoc, sourceKey: string, targetKey: string, portKey: string): GraphDoc {
   const analysis = checkDefinition(doc.definition);
@@ -188,7 +198,13 @@ export function connect(doc: GraphDoc, sourceKey: string, targetKey: string, por
   let port = portOf(target, portKey);
   // What the port holds now stays on the canvas: an anonymous node there becomes a cell.
   const held = graph.edges.find((e) => e.target === targetKey && e.port === portKey);
-  if (held && !nameOf(nodeOf(graph, held.source)) && target.owner?.kind === 'cell' && held.source !== sourceKey) {
+  if (
+    held &&
+    !nameOf(nodeOf(graph, held.source)) &&
+    target.owner?.kind === 'cell' &&
+    held.source !== sourceKey &&
+    !isPlaceholder(doc.definition, target, port)
+  ) {
     doc = promote(doc, held.source).doc;
     graph = toGraph(doc.definition);
   }

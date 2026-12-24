@@ -256,6 +256,19 @@ describe('editing in the node view', () => {
     expect(toDefinition(toGraph(d.definition))).toEqual(d.definition);
   });
 
+  test('a wire over an untouched item leaves nothing behind; one over an edited item keeps it', () => {
+    const cells = [
+      { name: 'p', expr: { op: 'Circle2.new' } },
+      { name: 'l', expr: { op: 'Polygon2.new', args: { vertices: [] } } },
+      { name: 'v', expr: { op: 'Vec2.center' }, type: 'Vec2' },
+    ];
+    let d: edits.GraphDoc = edits.addItem({ definition: def({ cells }), layout: {} }, 'c:l@args.vertices');
+    const names = (doc: edits.GraphDoc) => doc.definition.cells.map((c) => c.name).sort();
+    expect(names(edits.connect(d, 'c:v', 'c:l@args.vertices', '0'))).toEqual(['l', 'p', 'v']);
+    d = edits.insertNode(d, 'c:l@args.vertices', '0', { op: 'Vec2.new', args: { x: 3, y: 4 } }, { x: 0, y: 0 });
+    expect(names(edits.connect(d, 'c:v', 'c:l@args.vertices', '0'))).toEqual(['l', 'p', 'v', 'vec2']);
+  });
+
   test('deleting a cell that a list holds closes the list up, its other nodes staying put', () => {
     const point = (x: number) => ({ op: 'Vec2.new', args: { x, y: 0 } });
     const definition = def({

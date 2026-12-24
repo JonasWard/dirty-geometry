@@ -6,7 +6,7 @@ import type { ActivePresets, NumericOptions } from '@dirty-geometry/vec2-recordi
 import { describeValue } from './describe';
 import { drawableOutputs, isPlainType } from './draw';
 import { withInputValues } from './model/ops';
-import { InputValueEditor } from './panels';
+import { InputValueEditor } from './widgets';
 import { outputColor, PlaygroundCanvas } from './PlaygroundCanvas';
 import { rangeOf } from './presets';
 import { useAnalysis } from './store';

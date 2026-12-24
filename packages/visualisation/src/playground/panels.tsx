@@ -10,7 +10,7 @@ import { pathKey, type Editing } from './editor/context';
 import { Operand } from './editor/ExpressionView';
 import * as ops from './model/ops';
 import { usePlayground, useStoreApi } from './store';
-import { inputClass, NumberInput, selectClass, SliderInput, ValueEditor, type SliderRange } from './widgets';
+import { inputClass, InputValueEditor, selectClass } from './widgets';
 
 const panel = 'rounded-md border border-dg-border bg-white/60 p-3 text-xs';
 const heading = 'mb-2 text-xs font-bold tracking-widest text-dg-subtle uppercase';
@@ -198,42 +198,6 @@ export function InputsPanel({ analysis }: { analysis: Analysis }) {
       <Messages list={[error]} />
     </section>
   );
-}
-
-/**
- * The value of an input, edited by its kind: a number, a checkbox, text, or a stored vec2 value. With `range`, a
- * number (and a point's coordinates) whose type has a range gets a slider, with its exact value in a box beside it.
- */
-export function InputValueEditor({
-  input,
-  onChange,
-  range,
-}: {
-  input: Input;
-  onChange: (value: Input['value']) => void;
-  range?: (type: string) => SliderRange | undefined;
-}) {
-  const { value } = input;
-  const label = `${input.name} value`;
-  const slider = typeof value === 'number' ? range?.(input.type) : undefined;
-  return typeof value === 'number' ? (
-    slider ? (
-      <SliderInput label={label} value={value} range={slider} onChange={onChange} />
-    ) : (
-      <NumberInput label={label} value={value} onChange={onChange} />
-    )
-  ) : typeof value === 'boolean' ? (
-    <input aria-label={label} type='checkbox' checked={value} onChange={(e) => onChange(e.target.checked)} />
-  ) : typeof value === 'string' ? (
-    <input aria-label={label} className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} />
-  ) : value && typeof value === 'object' && 'value' in value ? (
-    <ValueEditor
-      label={label}
-      value={value.value as Record<string, unknown>}
-      range={range?.('Coordinate')}
-      onChange={(json) => onChange({ value: json })}
-    />
-  ) : null;
 }
 
 function InputRow({ input, edit, issues }: { input: Input; edit: Edit; issues: string[] }) {

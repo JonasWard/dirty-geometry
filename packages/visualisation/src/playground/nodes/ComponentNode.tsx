@@ -7,16 +7,19 @@
  */
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { memo, useRef, useState } from 'react';
-import type { Expr } from '@dirty-geometry/vec2-recording/definition';
+import type { Expr, Input } from '@dirty-geometry/vec2-recording/definition';
 import { typeName } from '@dirty-geometry/vec2-recording/schema/typing';
 import { defaultLiteral } from '../defaults';
 import type { GraphNode, Port, PortLiteral } from '../model/graph';
 import { formatNumber } from '../model/print';
+import { InputValueEditor } from '../widgets';
 
 /** What a node can ask of the editor. */
 export type NodeActions = {
   setLiteral: (key: string, port: string, value: Expr | undefined, coalesce?: boolean) => void;
   setValue: (key: string, value: Expr) => void;
+  /** The value of an input, by its name. */
+  setInput: (name: string, value: Input['value']) => void;
   addItem: (key: string, rest: string) => void;
   name: (key: string, name: string) => void;
   output: (key: string, output: boolean) => void;
@@ -342,6 +345,14 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
               + {rest}
             </button>
           ))}
+        {node.kind === 'input' && actions && (
+          <div className='nodrag cursor-auto px-2 py-0.5'>
+            <InputValueEditor
+              input={{ name: node.name!, type: node.type!, value: node.expr as Input['value'] }}
+              onChange={(value) => actions.setInput(node.name!, value)}
+            />
+          </div>
+        )}
         {node.kind === 'literal' && (
           <div className='px-2 py-0.5'>
             {actions ? (

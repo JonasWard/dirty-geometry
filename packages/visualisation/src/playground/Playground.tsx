@@ -12,7 +12,7 @@ import { CodeEditor, type CodeSeed } from './CodeEditor';
 import { EncodingPanel } from './EncodingPanel';
 import { JsonEditor } from './JsonEditor';
 import { ModeSwitch, tab, type View } from './ModeSwitch';
-import { CellsPanel, FunctionsPanel, InputsPanel, InputValueEditor } from './panels';
+import { CellsPanel, FunctionsPanel, InputsPanel } from './panels';
 import { rangeOf } from './presets';
 import * as ops from './model/ops';
 import { PLAYGROUND_COLORS, PlaygroundCanvas } from './PlaygroundCanvas';
@@ -25,6 +25,7 @@ import { NodeEditor } from './nodes/NodeEditor';
 import { usePreview } from './nodes/preview';
 import { createPlaygroundStore, StoreContext, useAnalysis, usePlayground, useStoreApi } from './store';
 import { decodeAppState, encodeViewState, formatHash, parseHash } from './url';
+import { InputValueEditor } from './widgets';
 import { changedInputs, readValues, ViewerPanel, type Values } from './Viewer';
 
 type Mode = 'cells' | 'nodes' | 'code' | 'json';

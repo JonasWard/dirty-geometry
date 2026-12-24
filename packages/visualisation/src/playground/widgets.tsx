@@ -2,6 +2,7 @@
 
 /** Small editors for literal values: numbers that may be typed half-way, and stored vec2 values. */
 import { useEffect, useState } from 'react';
+import type { Input } from '@dirty-geometry/vec2-recording/definition';
 
 const inputClass =
   'rounded border border-dg-border bg-white px-1.5 py-0.5 font-mono text-xs text-dg-ink focus:border-dg-steel-600 focus:outline-none';
@@ -171,4 +172,40 @@ export function ValueEditor({
   ) : (
     <JsonValueEditor value={value} onChange={onChange} label={label} />
   );
+}
+
+/**
+ * The value of an input, edited by its kind: a number, a checkbox, text, or a stored vec2 value. With `range`, a
+ * number (and a point's coordinates) whose type has a range gets a slider, with its exact value in a box beside it.
+ */
+export function InputValueEditor({
+  input,
+  onChange,
+  range,
+}: {
+  input: Input;
+  onChange: (value: Input['value']) => void;
+  range?: (type: string) => SliderRange | undefined;
+}) {
+  const { value } = input;
+  const label = `${input.name} value`;
+  const slider = typeof value === 'number' ? range?.(input.type) : undefined;
+  return typeof value === 'number' ? (
+    slider ? (
+      <SliderInput label={label} value={value} range={slider} onChange={onChange} />
+    ) : (
+      <NumberInput label={label} value={value} onChange={onChange} />
+    )
+  ) : typeof value === 'boolean' ? (
+    <input aria-label={label} type='checkbox' checked={value} onChange={(e) => onChange(e.target.checked)} />
+  ) : typeof value === 'string' ? (
+    <input aria-label={label} className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} />
+  ) : value && typeof value === 'object' && 'value' in value ? (
+    <ValueEditor
+      label={label}
+      value={value.value as Record<string, unknown>}
+      range={range?.('Coordinate')}
+      onChange={(json) => onChange({ value: json })}
+    />
+  ) : null;
 }

@@ -315,6 +315,7 @@ function Canvas({
   // A double click on a cluster opens it. The browser counts the clicks (`detail`): React Flow's own double click is
   // lost, as the first click selects the node and redraws it.
   const click = (event: React.MouseEvent, key: string) => {
+    setEdge(null);
     const n = graph.byKey.get(key);
     const fn = n?.kind === 'call' ? n.label : n?.fn;
     if (event.detail >= 2 && fn && functions.includes(fn)) return enter(fn);
@@ -576,7 +577,6 @@ function Canvas({
         onSelectionChange={({ nodes: now }) => {
           const next = now.map((n) => n.id);
           setPicked((current) => (current.join() === next.join() ? current : next));
-          if (next.length) setEdge(null);
         }}
         onEdgeClick={(_, e) => {
           onSelect(null);

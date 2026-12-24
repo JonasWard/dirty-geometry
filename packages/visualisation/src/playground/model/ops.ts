@@ -306,6 +306,24 @@ export function removeParam(definition: Definition, fnName: string, param: strin
   return mapCalls(next, fnName, ({ [param]: _, ...rest }) => rest);
 }
 
+/** Renames a param: in the body and in every call's arguments. */
+export function renameParam(definition: Definition, fnName: string, from: string, to: string): Definition {
+  if (from === to) return definition;
+  const fn = definition.functions.find((f) => f.name === fnName);
+  if (!fn) throw new Error(`No function ${fnName}`);
+  const problem = nameProblem(to);
+  if (problem) throw new Error(problem);
+  if (fn.params.some((p) => p.name === to)) throw new Error(`${fnName} already has a param ${to}`);
+  const next = mapFunction(definition, fnName, (f) => ({
+    ...f,
+    params: f.params.map((p) => (p.name === from ? { ...p, name: to } : p)),
+    body: replaceIn(f.body, refTo(from), () => ({ ref: to })),
+  }));
+  return mapCalls(next, fnName, (args) =>
+    Object.fromEntries(Object.entries(args).map(([name, value]) => [name === from ? to : name, value])),
+  );
+}
+
 export function setParamType(definition: Definition, fnName: string, param: string, type: string): Definition {
   parseTypeName(type);
   return mapFunction(definition, fnName, (f) => ({

@@ -199,6 +199,25 @@ describe('editing', () => {
     expect(outputs(inlined)).toEqual(outputs(withFn));
   });
 
+  test('renaming a param rewrites the body and every call, its own included', () => {
+    const d = def({
+      functions: [
+        { name: 'f', params: [{ name: 'x', type: 'Index' }], body: { call: 'f', args: { x: { ref: 'x' } } } },
+        { name: 'g', params: [{ name: 'x', type: 'Index' }], body: { call: 'f', args: { x: { ref: 'x' } } } },
+      ],
+      cells: [{ name: 'x', expr: { call: 'f', args: { x: 1 } } }],
+    });
+    const renamed = ops.renameParam(d, 'f', 'x', 'n');
+    expect(renamed.functions).toEqual([
+      { name: 'f', params: [{ name: 'n', type: 'Index' }], body: { call: 'f', args: { n: { ref: 'n' } } } },
+      { name: 'g', params: [{ name: 'x', type: 'Index' }], body: { call: 'f', args: { n: { ref: 'x' } } } },
+    ]);
+    expect(renamed.cells).toEqual([{ name: 'x', expr: { call: 'f', args: { n: 1 } } }]);
+    const two = ops.addParam(renamed, 'f');
+    expect(() => ops.renameParam(two, 'f', 'x', 'n')).toThrow('already has a param n');
+    expect(() => ops.renameParam(two, 'f', 'x', '2x')).toThrow();
+  });
+
   test('a param can be a list of numbers or values, and every type offered can be linked', () => {
     expect(ops.paramTypes()).toContain('Coordinate[]');
     for (const type of ops.paramTypes()) {

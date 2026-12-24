@@ -8,11 +8,10 @@
  * port goes back inside that port: the rule the migration from version 3 uses, applied when a wire is drawn.
  */
 import type { Cell, Definition, Expr, Fn } from '@dirty-geometry/vec2-recording/definition';
-import { mapExpr, setAt, walk, type ExprPath } from '@dirty-geometry/vec2-recording/expr';
+import { setAt, walk, type ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import {
   assignable,
   checkDefinition,
-  nameProblem,
   parseTypeName,
   typeName,
   typer,
@@ -590,32 +589,7 @@ export function setClusterParamType(doc: GraphDoc, fn: string, param: string, ty
 }
 /** Renames a param: in the body and in every call's arguments. */
 export function renameClusterParam(doc: GraphDoc, fn: string, from: string, to: string): GraphDoc {
-  if (from === to) return doc;
-  const problem = nameProblem(to);
-  if (problem) fail(problem);
-  const f = doc.definition.functions.find((x) => x.name === fn) ?? fail(`No cluster ${fn}`);
-  if (f.params.some((p) => p.name === to)) fail(`${fn} already has a param ${to}`);
-  const swap = (e: Expr) =>
-    mapExpr(e, (x) => (x && typeof x === 'object' && 'ref' in x && x.ref === from ? { ref: to } : x));
-  const renameArgs = (e: Expr) =>
-    mapExpr(e, (x) =>
-      x && typeof x === 'object' && 'call' in x && x.call === fn && x.args && from in x.args
-        ? { ...x, args: Object.fromEntries(Object.entries(x.args).map(([k, v]) => [k === from ? to : k, v])) }
-        : x,
-    );
-  const definition: Definition = {
-    ...doc.definition,
-    functions: doc.definition.functions.map((x) =>
-      x.name === fn
-        ? {
-            ...x,
-            params: x.params.map((p) => (p.name === from ? { ...p, name: to } : p)),
-            body: renameArgs(swap(x.body)),
-          }
-        : { ...x, body: renameArgs(x.body) },
-    ),
-    cells: doc.definition.cells.map((c) => ({ ...c, expr: renameArgs(c.expr) })),
-  };
+  const definition = ops.renameParam(doc.definition, fn, from, to);
   return { definition, layout: remapLayout(doc.layout, `f:${fn}#${from}`, `f:${fn}#${to}`) };
 }
 

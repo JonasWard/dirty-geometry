@@ -38,8 +38,8 @@ function useEdit(): [Edit, string | null] {
   return [edit, error];
 }
 
-/** A name that renames on Enter or blur; focusing it shows that input or cell on the canvas. */
-function NameField({ name, onRename }: { name: string; onRename: (to: string) => void }) {
+/** A name that renames on Enter or blur; focusing it shows that input or cell on the canvas (not `of` a function). */
+function NameField({ name, of, onRename }: { name: string; of?: string; onRename: (to: string) => void }) {
   const store = useStoreApi();
   const [text, setText] = useState(name);
   const [prev, setPrev] = useState(name);
@@ -50,11 +50,11 @@ function NameField({ name, onRename }: { name: string; onRename: (to: string) =>
   const apply = () => text.trim() && text.trim() !== name && onRename(text.trim());
   return (
     <input
-      aria-label={`${name} name`}
-      className={`${inputClass} w-24 font-semibold coarse:w-36`}
+      aria-label={of === undefined ? `${name} name` : `${of} ${name} name`}
+      className={`${inputClass} ${of === undefined ? 'w-24 coarse:w-36' : 'w-16 coarse:w-24'} font-semibold`}
       value={text}
       spellCheck={false}
-      onFocus={() => store.getState().select(name)}
+      onFocus={() => of === undefined && store.getState().select(name)}
       onChange={(event) => setText(event.target.value)}
       onBlur={apply}
       onKeyDown={(event) => event.key === 'Enter' && apply()}
@@ -303,7 +303,12 @@ function FunctionRow({
         <NameField name={fn.name} onRename={(to) => edit((d) => ops.rename(d, fn.name, to))} />(
         {fn.params.map((p) => (
           <span key={p.name} className='inline-flex items-center gap-0.5'>
-            {p.name}:
+            <NameField
+              name={p.name}
+              of={fn.name}
+              onRename={(to) => edit((d) => ops.renameParam(d, fn.name, p.name, to))}
+            />
+            :
             <select
               aria-label={`${fn.name} ${p.name} type`}
               className={selectClass}

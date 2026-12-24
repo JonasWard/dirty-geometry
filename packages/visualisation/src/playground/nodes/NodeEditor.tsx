@@ -904,10 +904,13 @@ function Help() {
     <div className='space-y-1 text-[11px] text-dg-muted'>
       <p className='font-semibold text-dg-ink'>With a mouse</p>
       <p>
-        Double-click the scene to add · drag a result onto an input · drag from an input into space to add into it ·
-        Shift-click or Shift-drag to select several · {ICON_DEFAULTS.makeCluster} or Ctrl/⌘+G makes them a cluster ·
-        Delete removes · double-click a cluster to open it · Esc closes the search.
+        Double-click the scene to add · drag a result onto an input (a field of it that fits is read) · drag a result
+        into space to read a field, an item or a method · drag from an input into space to add into it · click a wire to
+        read off it or remove it · Shift-click or Shift-drag to select several · {ICON_DEFAULTS.makeCluster} or Ctrl/⌘+G
+        makes them a cluster · {ICON_DEFAULTS.duplicate} or Ctrl/⌘+D copies a node · Delete removes · double-click a
+        cluster to open it · Esc closes the search.
       </p>
+      <p>Number fields take arithmetic: 2*3, pi/2.</p>
       <p className='font-semibold text-dg-ink'>By touch</p>
       <p>
         Tap to select (its value is drawn) · press and hold for its actions · tap a dot, then another, to wire ·

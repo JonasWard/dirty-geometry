@@ -7,8 +7,9 @@ The react-three-fiber display layer for `@dirty-geometry/vec2` geometry. It has 
 - `demos/vec2/`, `demos/graph/`: the interactive demos shown on the site under `/lab/vec2/<demo>/` and `/lab/graph/<demo>/`.
 
 - `playground/`: the `/lab/vec2/playground/` editor (`@dirty-geometry/visualisation/playground`) for vec2 definitions (version 4: inputs, functions and cells of expressions):
-  - `model/`: pure edits (`ops.ts`: rename, remove a cell into its uses, change an operation keeping its arguments, chain a method onto a value, function params), and the code view (`print.ts` writes a definition as a TypeScript module that runs against vec2, `parse.ts` reads it back; printing and parsing round-trip);
-  - `editor/`: the expression editor, one slot per argument, each with a picker that offers only what fits the slot's type (a name, a literal, an operation or user function, arithmetic; operations in the schema's folders, starred favourites first), and a `.` on each value to chain a method onto it;
+  - `model/`: pure edits (`ops.ts`: rename, remove a cell into its uses, change an operation keeping its arguments, chain a method onto a value, function params, copies and moves), and the code view (`print.ts` writes a definition as a TypeScript module that runs against vec2, `parse.ts` reads it back; printing and parsing round-trip);
+  - `editor/`: the expression editor, one slot per argument, each with a picker that offers only what fits the slot's type (a name, a literal, an operation or user function, arithmetic; operations in the schema's folders, starred favourites first), and a `.` on each value to chain a method onto it. Under Name it also offers the fields and items that fit (`result.polygons`, `ring[0]`), and a function may pick itself; `at` turns `[i]` into an index that can be a name or negative. List items and params have move buttons, cells and functions a duplicate button (⧉);
+  - `ShapeEditor.tsx`: stored values and shape inputs, edited by the fields of their JSON type (or as JSON, behind `{}`); number fields everywhere take arithmetic (`pi/2`, `model/number.ts`) and keep the resulting number;
   - `nodes/` and `model/graph.ts`, `model/graph-edits.ts`, `model/layout.ts`: the Nodes mode, a Grasshopper-style node editor on React Flow (`@xyflow/react`):
     - every operation, call, shared form, list and stored value is a node; a `{ ref }` is a wire; literals stay on their ports;
     - functions are clusters, opened on a canvas of their own; a selection can be made a cluster (incoming wires become params) and a cluster dissolved back;
@@ -16,6 +17,8 @@ The react-three-fiber display layer for `@dirty-geometry/vec2` geometry. It has 
     - node keys come from where an expression sits (`c:<cell>@<path>`, `f:<function>@<path>`, `f:<function>#<param>`), so positions need no ids in the definition;
     - wiring follows the migration's rule: a node feeding a second port becomes a cell, and a node the viewer added that ends up feeding one port goes back inside it;
     - wires are checked while dragging (types must fit, no loops); double-click the canvas, or drag a wire from an input into space, to search for a node;
+    - reading a value: drag a result into space for its fields, items and methods; drop it on an input that takes one of its fields, and the first that fits is read (the node's dropdown changes it); or click a wire and pick a field;
+    - lists, options and stored shapes are filled on their nodes: `+ item`, a chip that starts an empty input, dropdowns for choices, and an input's value on its own node; Ctrl/⌘+D or ❐ duplicates a node, and an output's type is picked in the selection bar;
   - `store.ts`: the state (zustand), with undo/redo, automatic number ranges and the densing URL (`#/<app>` for the editor, `#/<app>/<view>` for the View tab, either followed by `/<layout>` for the node positions, all in `url.ts`; the editor with positions is `#/<app>//<layout>`);
   - a canvas of every input's and cell's geometry, and the encoding panel.
 

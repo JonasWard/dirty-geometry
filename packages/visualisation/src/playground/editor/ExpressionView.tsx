@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { toCall } from '@dirty-geometry/fn/calls';
 import { formFields, isSharedForm } from '@dirty-geometry/fn/forms';
 import { isArcOp, isLogOp, isTrigOp } from '@dirty-geometry/fn/math';
@@ -108,6 +108,11 @@ const isLarge = (children: Child[]) =>
 export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'key'> & { ed: Editing }) {
   // `part`: another field, item or method of the value a field or item is read from (`x.polygons` → `x.triMesh`).
   const [open, setOpen] = useState<'slot' | 'chain' | 'part' | null>(null);
+  const anchor = useRef<Element | null>(null);
+  const openAt = (event: React.MouseEvent, next: typeof open) => {
+    anchor.current = event.currentTarget;
+    setOpen(open ? null : next);
+  };
   const close = useCallback(() => setOpen(null), []);
   const issues = ed.issues.get(pathKey(path));
   const label = `${ed.label} ${path.join('.') || 'expression'}`;
@@ -117,7 +122,7 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
       aria-label={label}
       title={issues?.join('\n') ?? title}
       className={`${token} ${issues ? KIND.missing : KIND[kind]}`}
-      onClick={() => setOpen(open ? null : mode)}
+      onClick={(event) => openAt(event, mode)}
     >
       {text}
     </button>
@@ -312,12 +317,12 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
           aria-label={`chain on ${label}`}
           title='Read a field or item, or call a method on this value'
           className={`${token} ${KIND.ghost} opacity-0 group-hover/operand:opacity-100 focus:opacity-100`}
-          onClick={() => setOpen('chain')}
+          onClick={(event) => openAt(event, 'chain')}
         >
           .
         </button>
       )}
-      {open && (
+      {open && anchor.current && (
         <OperandPicker
           expr={open === 'part' ? unchain(expr) : expr}
           slot={slot}
@@ -326,6 +331,7 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
           optional={optional}
           chain={open !== 'slot'}
           unwrap={open === 'part'}
+          anchor={anchor.current}
           onClose={close}
         />
       )}

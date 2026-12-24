@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ARC_OPS,
   ARITHMETIC_BINARY_OPS,
@@ -91,6 +92,32 @@ function FolderView({
     </>
   );
 }
+const PICKER = { width: 320, height: 400, gap: 4, margin: 8 };
+/** Where the picker goes: under its token, or above it when there is more room there; always inside the window. */
+function placeAt(anchor: Element): React.CSSProperties {
+  const { width, height, gap, margin } = PICKER;
+  const box = anchor.getBoundingClientRect();
+  const below = window.innerHeight - box.bottom - gap - margin;
+  const above = box.top - gap - margin;
+  const left = Math.max(margin, Math.min(box.left, document.documentElement.clientWidth - width - margin));
+  return below >= Math.min(height, above)
+    ? { left, top: box.bottom + gap, maxHeight: Math.max(0, below) }
+    : { left, bottom: window.innerHeight - box.top + gap, maxHeight: Math.max(0, above) };
+}
+/** The picker's place, kept at its token while the page scrolls or the window changes size. */
+function usePlace(anchor: Element): React.CSSProperties {
+  const [place, setPlace] = useState(() => placeAt(anchor));
+  useEffect(() => {
+    const update = () => anchor.isConnected && setPlace(placeAt(anchor));
+    window.addEventListener('scroll', update, { capture: true, passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update, { capture: true });
+      window.removeEventListener('resize', update);
+    };
+  }, [anchor]);
+  return place;
+}
 /** A two-operand math expression: picking another two-operand op keeps its operands. */
 const isBinaryMath = (e: Expr | undefined): e is Extract<Expr, { math: string; args: [Expr, Expr] }> =>
   !!e && typeof e === 'object' && 'math' in e && !isUnary(e.math);
@@ -107,6 +134,7 @@ export function OperandPicker({
   optional,
   chain: chaining,
   unwrap,
+  anchor,
   onClose,
 }: {
   expr: Expr | undefined;
@@ -117,9 +145,12 @@ export function OperandPicker({
   chain?: boolean;
   /** Chaining in place of a field or item read off `expr`: offer to remove it, leaving `expr`. */
   unwrap?: boolean;
+  /** The token it was opened from. */
+  anchor: Element;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const place = usePlace(anchor);
   const any = slot === 'unknown';
   const fits = (type: Type) => any || assignable(type, slot);
   const names = ed.scope.filter((b) => fits(b.type));
@@ -139,7 +170,9 @@ export function OperandPicker({
   const favourites = useFavourites();
 
   useEffect(() => {
-    const outside = (event: MouseEvent) => ref.current && !ref.current.contains(event.target as Node) && onClose();
+    // A press on its own token is left to the token, which closes it.
+    const outside = (event: MouseEvent) =>
+      ref.current && !ref.current.contains(event.target as Node) && !anchor.contains(event.target as Node) && onClose();
     const escape = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
     document.addEventListener('mousedown', outside);
     document.addEventListener('keydown', escape);
@@ -147,7 +180,7 @@ export function OperandPicker({
       document.removeEventListener('mousedown', outside);
       document.removeEventListener('keydown', escape);
     };
-  }, [onClose]);
+  }, [onClose, anchor]);
 
   /** What is left when the method call, field or item here is removed. */
   const removable = unwrap ? expr : chaining ? undefined : unchain(expr);
@@ -227,12 +260,14 @@ export function OperandPicker({
     </div>
   );
 
-  return (
+  // Outside the row: a row scrolls sideways, which would clip it.
+  return createPortal(
     <div
       ref={ref}
       role='dialog'
       aria-label={`${chaining ? 'chain on' : 'pick'} ${ed.label} ${path.join('.') || 'expression'}`}
-      className='absolute top-full left-0 z-30 mt-1 w-80 rounded-md border border-dg-border bg-white p-2 text-xs shadow-lg'
+      className='fixed z-50 w-80 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-md border border-dg-border bg-white p-2 text-xs text-dg-ink shadow-lg'
+      style={place}
     >
       <div className='mb-1 flex items-center justify-between gap-1'>
         <span className='truncate font-mono text-[10px] text-dg-subtle'>
@@ -323,7 +358,8 @@ export function OperandPicker({
           leave out
         </button>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
 

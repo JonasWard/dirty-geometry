@@ -1,5 +1,5 @@
 /** The literal forms an operand type admits, and the literal a new operand starts with. */
-import type { Expr } from '@dirty-geometry/vec2-recording/definition';
+import type { Expr, NamedNumber } from '@dirty-geometry/vec2-recording/definition';
 import {
   classJson,
   isKind,
@@ -112,6 +112,16 @@ export const DEFAULT_VALUES: Readonly<Record<string, unknown>> = {
     topRight: { type: 'GridCell2', i: 2, j: 2 },
   },
   CellCollection: { type: 'CellCollection', cells: [{ type: 'GridCell2', i: 0, j: 0 }] },
+};
+
+/** How a number stored by name is shown. */
+export const NUMBER_SYMBOLS: Readonly<Record<NamedNumber, string>> = {
+  Infinity: '∞',
+  '-Infinity': '−∞',
+  NaN: 'NaN',
+  pi: 'π',
+  tau: 'τ',
+  e: 'e',
 };
 
 export const DEFAULT_NUMBER: Readonly<Record<string, number>> = {

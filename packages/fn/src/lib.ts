@@ -3,8 +3,11 @@
  * code. Each one does what the form does when a definition is evaluated.
  */
 import * as lists from './lists';
-import { BINARY, compare, UNARY } from './math';
+import { BINARY, compare, CONSTANTS, UNARY } from './math';
 import * as random from './random';
+
+/** A full turn, `2π` (JavaScript has `Math.PI` and `Math.E`, but no tau). */
+export const TAU = CONSTANTS.tau;
 
 export const pow = BINARY.pow;
 export const min = BINARY.min;

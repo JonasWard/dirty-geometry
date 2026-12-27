@@ -10,7 +10,15 @@
 import { formFields, isSharedForm } from '@dirty-geometry/fn/forms';
 import { isArcOp, isLogOp, isTrigOp } from '@dirty-geometry/fn/math';
 import { toCall } from '@dirty-geometry/fn/calls';
-import type { Cell, Definition, Expr, Fn, Input, SharedExpr } from '@dirty-geometry/vec2-recording/definition';
+import type {
+  Cell,
+  Definition,
+  Expr,
+  Fn,
+  Input,
+  NamedNumber,
+  SharedExpr,
+} from '@dirty-geometry/vec2-recording/definition';
 import { setAt, type ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import { isOptional, isRest, operationById, slotType, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { parseTypeName, roleOf, type Analysis } from '@dirty-geometry/vec2-recording/schema/typing';
@@ -37,7 +45,7 @@ export type NodeKind =
   | 'literal'
   | 'alias';
 /** A literal held on a port (persistent data), or `undefined` when the port is empty. */
-export type PortLiteral = string | number | boolean | null | { number: 'Infinity' | '-Infinity' | 'NaN' };
+export type PortLiteral = string | number | boolean | null | { number: NamedNumber };
 export type Port = {
   /** The port's path below its node, joined with `.` (`args.center`, `0`, `items`; `''` for an alias). */
   key: string;

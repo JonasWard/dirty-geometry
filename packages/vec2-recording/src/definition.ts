@@ -6,16 +6,18 @@
  * functions). Cells flagged `output` are the definition's result; each declares its `type`.
  */
 import type * as F from '@dirty-geometry/fn/forms';
-import type { BinaryOp } from '@dirty-geometry/fn/math';
+import type { BinaryOp, Constant } from '@dirty-geometry/fn/math';
 
 export type Literal = string | number | boolean | null;
 /** The two-operand math operations (`+`, `pow`, `min`, …). */
 export type MathOp = BinaryOp;
+export type NamedNumber = 'Infinity' | '-Infinity' | 'NaN' | Constant;
 export type Expr =
   | Literal
   /** A list (also a rest argument's items). */
   | Expr[]
-  | { number: 'Infinity' | '-Infinity' | 'NaN' }
+  /** A number by name: one that JSON has no way to write, or a constant that is to stay exact. */
+  | { number: NamedNumber }
   /** A vec2 value as its `toJson()`. */
   | { value: unknown }
   /** An options object (`{ mesh: true }`). */

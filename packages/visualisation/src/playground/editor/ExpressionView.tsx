@@ -8,7 +8,7 @@ import type { Expr, SharedExpr } from '@dirty-geometry/vec2-recording/definition
 import type { ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import { isOptional, isRest, operationById, slotType, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { parseTypeName, roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
-import { literalShape } from '../defaults';
+import { literalShape, NUMBER_SYMBOLS } from '../defaults';
 import { describeJson } from '../describe';
 import { itemAt, itemOf, methodsOf, move, nextItem, partsOf, replaceOf, unchain } from '../model/ops';
 import { operationLabel } from '../operations';
@@ -174,7 +174,7 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
     children = expr.map((e, i) => ({ key: String(i), expr: e, slot: itemOf(slot), path: at(i) }));
     add = () => ed.set(at(expr.length), nextItem(expr, itemOf(slot)));
   } else if ('ref' in expr) body = head('ref', expr.ref);
-  else if ('number' in expr) body = head('literal', { Infinity: '∞', '-Infinity': '−∞', NaN: 'NaN' }[expr.number]);
+  else if ('number' in expr) body = head('literal', NUMBER_SYMBOLS[expr.number]);
   else if ('value' in expr) body = head('literal', describeJson(expr.value), 'a stored value');
   else if ('object' in expr) {
     const fields = literalShape(slot).object ?? {};

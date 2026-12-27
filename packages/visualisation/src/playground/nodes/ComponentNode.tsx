@@ -9,7 +9,7 @@ import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { memo, useRef, useState } from 'react';
 import type { Expr, Input } from '@dirty-geometry/vec2-recording/definition';
 import { typeName } from '@dirty-geometry/vec2-recording/schema/typing';
-import { defaultLiteral, literalShape } from '../defaults';
+import { defaultLiteral, literalShape, NUMBER_SYMBOLS } from '../defaults';
 import type { GraphNode, Port, PortLiteral } from '../model/graph';
 import { formatNumber } from '../model/print';
 import { InputValueEditor, ValueEditor } from '../ShapeEditor';
@@ -86,7 +86,7 @@ const literalText = (v: PortLiteral | undefined): string => {
   if (typeof v === 'number') return formatNumber(v);
   if (typeof v === 'string') return `'${v}'`;
   if (v === null) return 'null';
-  if (typeof v === 'object') return v.number;
+  if (typeof v === 'object') return NUMBER_SYMBOLS[v.number];
   return String(v);
 };
 

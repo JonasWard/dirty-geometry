@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import type { Definition } from '../../src/definition';
+import { checkDefinition } from '../../schema/typing';
+import type { Definition, Expr, NamedNumber } from '../../src/definition';
 import { evaluate } from '../../src/evaluate';
 
 const def = (partial: Partial<Definition>): Definition => ({
@@ -11,6 +12,22 @@ const def = (partial: Partial<Definition>): Definition => ({
   ...partial,
 });
 const toJson = (value: unknown) => (value as { toJson(): unknown }).toJson();
+
+describe('numbers by name', () => {
+  test('constants are exact in any number slot; infinities and NaN are as before', () => {
+    const value = (number: NamedNumber) => {
+      const cell = evaluate(def({ cells: [{ name: 'x', expr: { number } }] })).cells.get('x')!;
+      return 'value' in cell && cell.value;
+    };
+    const names = ['pi', 'tau', 'e', 'Infinity', '-Infinity', 'NaN'] as const;
+    expect(names.map(value)).toEqual([Math.PI, 2 * Math.PI, Math.E, Infinity, -Infinity, NaN]);
+    const cells = [{ name: 'p', expr: { op: 'Vec2.new', args: { x: { number: 'tau' }, y: { number: 'e' } } } as Expr }];
+    const definition = def({ cells });
+    expect(checkDefinition(definition).issues).toEqual([]);
+    const p = evaluate(definition).cells.get('p') as { value: unknown };
+    expect(toJson(p.value)).toEqual({ type: 'Vec2', x: 2 * Math.PI, y: Math.E });
+  });
+});
 
 describe('evaluate', () => {
   const definition = def({

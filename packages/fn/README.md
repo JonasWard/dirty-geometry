@@ -21,6 +21,10 @@ import { white, jittered, smooth } from '@dirty-geometry/fn/random';
 
 Angles are radians. `cot(x) = 1 / tan(x)` (so `cot(0)` is `Infinity`), `acot(x) = π/2 − atan(x)` (range (0, π), continuous at 0), and `atan2(y, x)` takes `y` first, like `Math.atan2`, giving (−π, π]. `asin` and `acos` return `null` outside −1…1 instead of NaN, so whatever uses the result fails with a message. `TRIG_OPS` and `ARC_OPS` name the two groups, for hosts that type trig operands apart from other math.
 
+## Constants
+
+`CONSTANTS` holds `pi`, `tau` (`2π`, a full turn) and `e` by name, for hosts that store them as data. `lib.TAU` is the one JavaScript lacks.
+
 ## Logarithms
 
 `ln`, `log2` and `log10` return `null` for 0 and below (instead of `-Infinity` or NaN), like `asin`/`acos` outside −1…1. `LOG_OPS` names them.

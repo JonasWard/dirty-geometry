@@ -140,6 +140,7 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
           label={label}
           value={expr}
           onChange={(v) => ed.set(path, v, { coalesce: `${ed.label}:${pathKey(path)}` })}
+          onExpression={(e) => ed.set(path, e, { coalesce: `${ed.label}:${pathKey(path)}`, continued: true })}
           narrow
         />
         {head('literal', '▾', 'change')}

@@ -9,7 +9,7 @@ import { describeValue } from './describe';
 import { pathKey, type Editing } from './editor/context';
 import { Operand } from './editor/ExpressionView';
 import * as ops from './model/ops';
-import { usePlayground, useStoreApi } from './store';
+import { usePlayground, useStoreApi, type CommitOptions } from './store';
 import { InputValueEditor } from './ShapeEditor';
 import { inputClass, selectClass } from './widgets';
 
@@ -20,7 +20,7 @@ const button = 'rounded border border-dg-border px-2 py-0.5 hover:border-dg-stee
 const remove = 'px-1 text-dg-subtle hover:text-red-600';
 const copy = 'px-1 text-dg-subtle hover:text-dg-steel-600';
 const PARAM_TYPES = ops.paramTypes();
-type Edit = (f: (d: Definition) => Definition, options?: { coalesce?: string }) => void;
+type Edit = (f: (d: Definition) => Definition, options?: CommitOptions) => void;
 
 /** Runs an edit through the store; an edit that is refused (a name in use) shows why. */
 function useEdit(): [Edit, string | null] {

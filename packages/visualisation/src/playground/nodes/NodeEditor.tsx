@@ -191,6 +191,11 @@ function Canvas({
     (): NodeActions => ({
       setLiteral: (key, port, value, coalesce) =>
         edit((doc) => edits.setPortLiteral(doc, key, port, value), coalesce ? { coalesce: `${key}:${port}` } : {}),
+      setExpression: (key, port, e) =>
+        edit((doc) => edits.setExpression(doc, key, port, e), {
+          coalesce: `${key}:${port ?? 'value'}`,
+          continued: true,
+        }),
       setValue: (key, value) => edit((doc) => edits.setNodeLiteral(doc, key, value), { coalesce: `${key}:value` }),
       setInput: (name, value) =>
         edit((doc) => ({ ...doc, definition: ops.setInput(doc.definition, name, { value }) }), {

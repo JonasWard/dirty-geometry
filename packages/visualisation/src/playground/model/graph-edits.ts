@@ -329,6 +329,13 @@ export function setPortLiteral(doc: GraphDoc, targetKey: string, portKey: string
     return { ...doc, definition: setIn(doc.definition, target.owner, target.path, literal ?? null) };
   return { ...doc, definition: setIn(doc.definition, target.owner!, [...target.path, ...port.path], literal) };
 }
+/** Puts an expression typed into a number field (`pi/2`) in the number's place: on a port, or a value node's own. */
+export function setExpression(doc: GraphDoc, key: string, portKey: string | undefined, expr: Expr): GraphDoc {
+  const node = nodeOf(toGraph(doc.definition), key);
+  if (!node.owner) fail('That number cannot be an expression');
+  const path = portKey === undefined ? node.path : [...node.path, ...portOf(node, portKey).path];
+  return { ...doc, definition: setIn(doc.definition, node.owner!, path, expr) };
+}
 /** A value node's own value: a literal (a number panel) or a stored shape. */
 export function setNodeLiteral(doc: GraphDoc, key: string, literal: Expr): GraphDoc {
   const node = nodeOf(toGraph(doc.definition), key);

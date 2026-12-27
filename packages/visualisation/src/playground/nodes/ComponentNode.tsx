@@ -19,6 +19,8 @@ import { useNumberText, type Json } from '../widgets';
 /** What a node can ask of the editor. */
 export type NodeActions = {
   setLiteral: (key: string, port: string, value: Expr | undefined, coalesce?: boolean) => void;
+  /** An expression typed in place of a number: on a port, or the node's own. */
+  setExpression: (key: string, port: string | undefined, e: Expr) => void;
   setValue: (key: string, value: Expr) => void;
   /** The value of an input, by its name. */
   setInput: (name: string, value: Input['value']) => void;
@@ -92,8 +94,18 @@ const literalText = (v: PortLiteral | undefined): string => {
 };
 
 /** A number edited in place: applied while typing when it reads as a number (or as arithmetic). */
-function NumberField({ value, label, onChange }: { value: number; label: string; onChange: (v: number) => void }) {
-  const field = useNumberText(value, onChange, { format: formatNumber });
+function NumberField({
+  value,
+  label,
+  onChange,
+  onExpression,
+}: {
+  value: number;
+  label: string;
+  onChange: (v: number) => void;
+  onExpression?: (e: Expr) => void;
+}) {
+  const field = useNumberText(value, onChange, { format: formatNumber, ...(onExpression && { onExpression }) });
   return (
     <input
       aria-label={label}
@@ -110,12 +122,14 @@ function LiteralEditor({
   label,
   choices,
   onChange,
+  onExpression,
 }: {
   value: PortLiteral;
   label: string;
   /** The values the port takes, when it only takes some. */
   choices?: readonly (string | number | boolean)[];
   onChange: (v: Expr) => void;
+  onExpression?: (e: Expr) => void;
 }) {
   if (choices && value !== null && typeof value !== 'object') {
     const options = [...new Set([value, ...choices])].sort((a, b) => choices.indexOf(a) - choices.indexOf(b));
@@ -169,7 +183,8 @@ function LiteralEditor({
       </select>
     );
   }
-  if (typeof value === 'number') return <NumberField value={value} label={label} onChange={onChange} />;
+  if (typeof value === 'number')
+    return <NumberField value={value} label={label} onChange={onChange} {...(onExpression && { onExpression })} />;
   if (typeof value === 'boolean')
     return (
       <button
@@ -241,6 +256,7 @@ function PortRow({
             label={label}
             choices={literalShape(port.slot).choices}
             onChange={(v) => actions?.setLiteral(node.key, port.key, v, true)}
+            onExpression={(e) => actions?.setExpression(node.key, port.key, e)}
           />
           {port.optional && !port.item && actions && (
             <button
@@ -512,6 +528,7 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
                 value={node.expr as PortLiteral}
                 label={`${node.cell?.name ?? 'value'} value`}
                 onChange={(v) => actions.setValue(node.key, v)}
+                onExpression={(e) => actions.setExpression(node.key, undefined, e)}
               />
             ) : (
               <span className='font-mono text-[11px] text-dg-ink'>{literalText(node.expr as PortLiteral)}</span>

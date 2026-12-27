@@ -358,6 +358,10 @@ describe('constants', () => {
     expect(toGraph(d.definition).byKey.get('c:rotation')!.inputs[0]!.literal).toEqual({ number: 'tau' });
     d = edits.setPortLiteral(d, 'c:rotation', 'args.radians', 3);
     expect(d.definition.cells[0]!.expr).toMatchObject({ args: { radians: 3 } });
+    const half: Expr = { math: '/', args: [{ number: 'pi' }, 2] };
+    d = edits.setExpression(d, 'c:rotation', 'args.radians', half);
+    expect(d.definition.cells[0]!.expr).toMatchObject({ args: { radians: half } });
+    expect(toDefinition(toGraph(d.definition))).toEqual(d.definition);
   });
 });
 

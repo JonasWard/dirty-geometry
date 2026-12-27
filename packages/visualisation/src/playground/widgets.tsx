@@ -2,7 +2,8 @@
 
 /** Small editors for literal values: numbers that may be typed half-way, and stored vec2 values. */
 import { useEffect, useState } from 'react';
-import { parseNumber } from './model/number';
+import type { Expr } from '@dirty-geometry/vec2-recording/definition';
+import { parseConstant, parseNumber } from './model/number';
 
 const inputClass =
   'rounded border border-dg-border bg-white px-1.5 py-0.5 font-mono text-xs text-dg-ink focus:border-dg-steel-600 focus:outline-none';
@@ -11,12 +12,17 @@ export { inputClass };
 
 /**
  * The text of a number field: it keeps what is typed until it reads as a number or as arithmetic (so "-", "1." and
- * "2*" can be typed), and goes back to the value when the field is left.
+ * "2*" can be typed), and goes back to the value when the field is left. With `onExpression`, text with a constant
+ * (`pi/2`) is given there instead, once it is finished: on Enter or when the field is left.
  */
 export function useNumberText(
   value: number,
   onChange: (value: number) => void,
-  { format = String, allowNonFinite = false }: { format?: (value: number) => string; allowNonFinite?: boolean } = {},
+  {
+    format = String,
+    allowNonFinite = false,
+    onExpression,
+  }: { format?: (value: number) => string; allowNonFinite?: boolean; onExpression?: (e: Expr) => void } = {},
 ) {
   const read = (text: string) =>
     parseNumber(text) ?? (allowNonFinite && /^[+-]?Infinity$/.test(text.trim()) ? Number(text) : undefined);
@@ -26,14 +32,21 @@ export function useNumberText(
     setPrev(value);
     if (read(text) !== value) setText(format(value));
   }
+  const finish = () => {
+    const expression = onExpression && parseConstant(text);
+    setText(format(value));
+    if (expression !== undefined) onExpression!(expression);
+  };
   return {
     value: text,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       setText(event.target.value);
+      if (onExpression && parseConstant(event.target.value) !== undefined) return;
       const next = read(event.target.value);
       if (next !== undefined) onChange(next);
     },
-    onBlur: () => setText(format(value)),
+    onBlur: finish,
+    onKeyDown: (event: React.KeyboardEvent) => event.key === 'Enter' && finish(),
   };
 }
 
@@ -45,6 +58,7 @@ export function NumberInput({
   label,
   allowNonFinite = false,
   narrow = false,
+  onExpression,
 }: {
   value: number;
   onChange: (value: number) => void;
@@ -53,8 +67,10 @@ export function NumberInput({
   allowNonFinite?: boolean;
   /** Sized to short numbers, for inline use in expressions. */
   narrow?: boolean;
+  /** Takes text with a constant in it (`pi/2`), where an expression can stand. */
+  onExpression?: (e: Expr) => void;
 }) {
-  const field = useNumberText(value, onChange, { allowNonFinite });
+  const field = useNumberText(value, onChange, { allowNonFinite, ...(onExpression && { onExpression }) });
   return (
     <input
       aria-label={label}

@@ -21,7 +21,7 @@ import {
   formatHash,
   parseHash,
 } from '../src/playground/url';
-import { parseNumber } from '../src/playground/model/number';
+import { parseConstant, parseNumber } from '../src/playground/model/number';
 import * as ops from '../src/playground/model/ops';
 import { DEFAULT_FAVOURITES } from '../src/playground/operations';
 import { fieldsType, hasFields, startOf } from '../src/playground/ShapeEditor';
@@ -87,6 +87,15 @@ describe('number fields', () => {
     expect(parseNumber('-(1 - 3) * 2')).toBe(4);
     expect(parseNumber('pi/2')).toBe(Math.PI / 2);
     expect(parseNumber('2*π')).toBe(2 * Math.PI);
+  });
+  test('a constant stays one, plain parts around it are worked out', () => {
+    const [pi, tau] = [{ number: 'pi' }, { number: 'tau' }];
+    expect(parseConstant('pi')).toEqual(pi as Expr);
+    expect(parseConstant('τ / (2 * 4)')).toEqual({ math: '/', args: [tau, 8] } as Expr);
+    expect(parseConstant('-pi + 1')).toEqual({ math: '+', args: [{ math: 'neg', args: [pi] }, 1] } as Expr);
+    expect(parseConstant('E')).toEqual({ number: 'e' });
+    for (const text of ['2*3', '1e-6', '1e6', '1e', 'pi/', 'p', 'pi/0']) expect(parseConstant(text)).toBeUndefined();
+    expect([parseNumber('tau'), parseNumber('2*e'), parseNumber('1e-6')]).toEqual([2 * Math.PI, 2 * Math.E, 1e-6]);
   });
   test('what is half typed, or no number, is not', () => {
     for (const text of ['', ' ', '-', '1e', '2*', '(1', '1)', 'pie', 'p', '1 2', '1/0', 'x', '()', 'alert(1)'])
@@ -389,6 +398,18 @@ describe('store', () => {
     expect(store.getState().past).toHaveLength(1);
     store.getState().undo();
     expect(store.getState().definition.inputs[0]!.value).toBe(2);
+  });
+
+  test('an edit that finishes an earlier one joins it, however late', async () => {
+    const store = fresh();
+    const set = (value: number, continued: boolean) =>
+      store.getState().commit(ops.setInput(base, 'w', { value }), { coalesce: 'w', continued });
+    set(3, false);
+    await Bun.sleep(850);
+    set(4, true);
+    expect(store.getState().past).toHaveLength(1);
+    store.getState().undo();
+    expect(store.getState().definition).toEqual(base);
   });
 
   test('presets follow the definition while automatic, and the hash is kept current', () => {

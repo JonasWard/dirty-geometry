@@ -341,6 +341,26 @@ describe('editing in the node view', () => {
   });
 });
 
+describe('constants', () => {
+  test('the search finds them, and one wired into a port sits on it', () => {
+    const entries = paletteEntries(def({}), []);
+    const found = (query: string) => searchPalette(entries, query)[0] as { label: string; expr: Expr };
+    expect(found('tau')).toMatchObject({ expr: { number: 'tau' } });
+    expect(found('turn').expr).toEqual({ number: 'tau' });
+    expect(found('pi').expr).toEqual({ number: 'pi' });
+    const at = { x: 0, y: 0 };
+    let d: edits.GraphDoc = edits.addNode({ definition: def({}), layout: {} }, { op: 'Mat3.rotation' }, at);
+    d = edits.addNode(d, { number: 'tau' }, at);
+    d = edits.connect(d, 'c:tau', 'c:rotation', 'args.radians');
+    expect(d.definition.cells).toEqual([
+      { name: 'rotation', expr: { op: 'Mat3.rotation', args: { radians: { number: 'tau' } } } },
+    ]);
+    expect(toGraph(d.definition).byKey.get('c:rotation')!.inputs[0]!.literal).toEqual({ number: 'tau' });
+    d = edits.setPortLiteral(d, 'c:rotation', 'args.radians', 3);
+    expect(d.definition.cells[0]!.expr).toMatchObject({ args: { radians: 3 } });
+  });
+});
+
 describe('options', () => {
   test('an options node shows every field, sets and clears them, and writes only the set ones', () => {
     let d: edits.GraphDoc = edits.addNode(

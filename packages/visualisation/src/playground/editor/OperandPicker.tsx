@@ -7,6 +7,7 @@ import {
   ARITHMETIC_BINARY_OPS,
   ARITHMETIC_UNARY_OPS,
   isUnary,
+  CONSTANT_NAMES,
   LOG_OPS,
   TRIG_OPS,
 } from '@dirty-geometry/fn/math';
@@ -14,7 +15,7 @@ import type { Expr } from '@dirty-geometry/vec2-recording/definition';
 import type { ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import { operations, type Operation, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { assignable, isNumeric, members, roleOf, typeName } from '@dirty-geometry/vec2-recording/schema/typing';
-import { DEFAULT_VALUES, defaultLiteral, defaultObject, literalShape } from '../defaults';
+import { DEFAULT_VALUES, defaultLiteral, defaultObject, literalShape, NUMBER_SYMBOLS } from '../defaults';
 import {
   callFunction,
   chain,
@@ -33,6 +34,8 @@ import { useFavourites } from '../store';
 import { ValueEditor } from '../ShapeEditor';
 import type { Editing } from './context';
 
+/** Number types that hold whole numbers. */
+const WHOLE = new Set(['Integer', 'Index']);
 type Tab = 'name' | 'value' | 'operation' | 'math' | 'logic' | 'list' | 'random';
 const TABS: Record<Tab, string> = {
   name: 'Name',
@@ -427,6 +430,10 @@ function Literals({
       ['number', defaultLiteral(shape.number ?? 'Coordinate') ?? 0],
       ['∞', { number: 'Infinity' }],
     ),
+    // Not where a whole number stands: an index is never π.
+    ...(any || (shape.number && !WHOLE.has(shape.number))
+      ? CONSTANT_NAMES.map((name): [string, Expr] => [NUMBER_SYMBOLS[name], { number: name }])
+      : []),
     ...when(any || shape.boolean, ['true', true], ['false', false]),
     ...(shape.choices ?? []).map((c): [string, Expr] => [typeof c === 'string' ? `'${c}'` : String(c), c]),
     ...when(any || shape.string, ['text', '']),

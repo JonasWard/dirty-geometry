@@ -5,7 +5,7 @@
  */
 import { toCall } from '@dirty-geometry/fn/calls';
 import { isSharedForm } from '@dirty-geometry/fn/forms';
-import { isUnary, type UnaryOp } from '@dirty-geometry/fn/math';
+import { isConstant, isUnary, type UnaryOp } from '@dirty-geometry/fn/math';
 import type { Cell, Definition, Expr, Fn, Input, MathOp } from '@dirty-geometry/vec2-recording/definition';
 import { mapExpr, setAt, type ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import {
@@ -135,6 +135,7 @@ export function addCell(
 }
 /** A cell name from what it holds: `vec2` for `new Vec2(…)`, `evaluate` for `x.evaluate(…)`. */
 export function nameFor(expr: Expr): string {
+  if (isObj(expr) && 'number' in expr && isConstant(expr.number)) return expr.number;
   if (isObj(expr) && 'op' in expr) {
     const [owner, member] = expr.op.split('.') as [string, string];
     return member === 'new' ? owner.charAt(0).toLowerCase() + owner.slice(1) : member;

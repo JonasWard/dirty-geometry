@@ -6,7 +6,14 @@
  * was clicked.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ARC_OPS, ARITHMETIC_BINARY_OPS, ARITHMETIC_UNARY_OPS, LOG_OPS, TRIG_OPS } from '@dirty-geometry/fn/math';
+import {
+  ARC_OPS,
+  ARITHMETIC_BINARY_OPS,
+  ARITHMETIC_UNARY_OPS,
+  CONSTANT_NAMES,
+  LOG_OPS,
+  TRIG_OPS,
+} from '@dirty-geometry/fn/math';
 import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
 import { isOptional, isRest, operations, slotType, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { inputTypes, roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
@@ -89,6 +96,13 @@ export function paletteEntries(definition: Definition, favourites: readonly stri
       expr: choice.expr,
     });
   entries.push({ group: 'Values', label: 'number', search: 'value number panel', expr: 0 });
+  for (const name of CONSTANT_NAMES)
+    entries.push({
+      group: 'Values',
+      label: { pi: 'π (pi)', tau: 'τ (tau, a full turn)', e: 'e (constant)' }[name],
+      search: `value constant ${name}${name === 'tau' ? ' turn 2pi' : ''}`,
+      expr: { number: name },
+    });
   entries.push({ group: 'Values', label: 'true / false', search: 'value boolean toggle', expr: false });
   entries.push({ group: 'Values', label: 'text', search: 'value text string', expr: '' });
   entries.push({ group: 'Values', label: '[ list ]', search: 'value list', expr: [] });

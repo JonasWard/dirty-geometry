@@ -7,7 +7,8 @@
  */
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { memo, useRef, useState } from 'react';
-import type { Expr, Input } from '@dirty-geometry/vec2-recording/definition';
+import { CONSTANTS, isConstant } from '@dirty-geometry/fn/math';
+import type { Expr, Input, NamedNumber } from '@dirty-geometry/vec2-recording/definition';
 import { typeName } from '@dirty-geometry/vec2-recording/schema/typing';
 import { defaultLiteral, literalShape, NUMBER_SYMBOLS } from '../defaults';
 import type { GraphNode, Port, PortLiteral } from '../model/graph';
@@ -143,6 +144,31 @@ function LiteralEditor({
         onChange={(event) => onChange(event.target.value)}
       />
     );
+  if (value !== null && typeof value === 'object') {
+    const named = Object.keys(NUMBER_SYMBOLS) as NamedNumber[];
+    return (
+      <select
+        aria-label={label}
+        title='a constant, or a number of your own'
+        className={`${chip} border-dg-border bg-white text-dg-ink`}
+        value={value.number}
+        onChange={(event) => {
+          const name = named.find((n) => n === event.target.value);
+          const plain = isConstant(value.number) ? CONSTANTS[value.number] : 0;
+          onChange(name ? { number: name } : plain);
+        }}
+      >
+        {named
+          .filter((name) => isConstant(name) || name === value.number)
+          .map((name) => (
+            <option key={name} value={name}>
+              {NUMBER_SYMBOLS[name]}
+            </option>
+          ))}
+        <option value=''>number</option>
+      </select>
+    );
+  }
   if (typeof value === 'number') return <NumberField value={value} label={label} onChange={onChange} />;
   if (typeof value === 'boolean')
     return (

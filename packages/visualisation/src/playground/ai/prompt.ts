@@ -59,6 +59,7 @@ export const RULES = `You write geometry definitions for the vec2 playground, a 
 
 # Expressions
 - literals: 2, "exact", true, null; lists: [a, b, c]
+- constants: {"number": "pi"}, {"number": "tau"} (2π, a full turn), {"number": "e"}: use them instead of 3.14159 or 6.2832, e.g. one of n equal turns is {"math": "/", "args": [{"number": "tau"}, {"ref": "n"}]}
 - {"ref": "radius"}: an input, an earlier cell, or a function's parameter
 - {"op": "Class.member", "args": {param: expression}}: an operation from the reference, args by parameter NAME. "Vec2.new" makes a Vec2.
 - {"op": "Class.member", "self": expression, "args": {…}}: a method (or field) on a value; the reference lists it with "self".
@@ -76,7 +77,7 @@ Build with the library's operations instead of computing coordinates yourself:
 - rounded corners: Arc2.fromFillet, joined with ArcPolygon2.fromSegments
 - a wall, inset or outline: .offset
 - copies around a centre or along a row: one Mat3.rotation / Mat3.translation per copy, applied with .transform, the copies made with generate
-- points on a circle: Circle2.evaluate (theta in radians, 2π ≈ 6.2832)
+- points on a circle: Circle2.evaluate (theta in radians; a full turn is {"number": "tau"})
 
 Number types: Coordinate (any position or offset), Length (≥ 0 size), Radians, Parameter (0…1), Integer, Index (whole ≥ 0).
 

@@ -28,7 +28,7 @@ export function definition(size: Length = 3): { a: Polygon2; b: Polygon2; union:
 
 const STAR = `
 function rim(circle: Circle2, turn: Coordinate) {
-  return circle.evaluate(turn * 6.2832);
+  return circle.evaluate(turn * lib.TAU);
 }
 
 export function definition(radius: Length = 2, inset: Length = 1.1): { star: Polygon2; area: number } {
@@ -211,7 +211,7 @@ import * as lib from '@dirty-geometry/fn/lib';
 
 function onRing(i: Index, previous: Vec2, n: Index, shape: Coordinate[]) {
   return new Circle2(new Vec2(0, 0), shape[0] + shape[1] * (lib.smooth(shape[2], i * 0.4) - 0.5)).evaluate(
-    i * (6.283 / n),
+    i * (lib.TAU / n),
   );
 }
 

@@ -8,6 +8,7 @@
  * The schema is used as generated, without densing's `schemaFromJson`, so loading it costs nothing; tests check that
  * `schemaFromJson` accepts it.
  */
+import { isConstant } from '@dirty-geometry/fn/math';
 import * as d from 'densing';
 import { isSharedForm } from '@dirty-geometry/fn/forms';
 import { isArcOp, isLogOp, isTrigOp, isUnary } from '@dirty-geometry/fn/math';
@@ -27,8 +28,31 @@ export type DenseDefinitionSchema = { schema: d.DenseSchema; options: NumericOpt
 
 const fail = (message: string): never => raise(message, DefinitionError);
 const hash = (text: string) => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 1);
-/** Written first in every payload: a payload packed with another schema is refused. */
+/** Written first in every payload: a payload packed with another schema is refused (but see `LEGACY`). */
 export const STAMP = hash(JSON.stringify([dense.fields, dense.templates]));
+/**
+ * The schema before numbers could be constants (`pi`, `tau`, `e`): today's, with those names taken off the end of its
+ * one list of named numbers. Payloads with its stamp are still read. This only holds while the rest of the schema is
+ * what it was then: a test compares the stamp with links from that time, and fails when the operations change. Then
+ * the schema those links need has to be kept as a file, like `v3/`.
+ */
+const LEGACY_TEMPLATES = (dense.templates as F[]).map((template) => {
+  const [field] = template.fields ?? [];
+  if (field?.type !== 'enum' || !field.options.includes('-Infinity')) return template;
+  return { ...template, fields: [{ ...field, options: field.options.filter((name: string) => !isConstant(name)) }] };
+});
+/** An angle range that came with the constants; a payload counts the ranges, so it matters in front of custom ones. */
+const NEW_ANGLE_RANGE = '±1000@0.001';
+const legacySchema = (schema: d.DenseSchema): d.DenseSchema => ({
+  ...schema,
+  templates: LEGACY_TEMPLATES as d.DenseSchema['templates'],
+  definitions: schema.definitions?.map((n) =>
+    n.name === 'Radians'
+      ? { ...n, presets: Object.fromEntries(Object.entries(n.presets).filter(([name]) => name !== NEW_ANGLE_RANGE)) }
+      : n,
+  ),
+});
+export const LEGACY_STAMP = hash(JSON.stringify([dense.fields, LEGACY_TEMPLATES]));
 const TEMPLATES = dense.templates as F[];
 const INDEX = new Map(TEMPLATES.map((t, i) => [t.name as string, i]));
 const ANY = TEMPLATES[INDEX.get('Any')!]!;
@@ -409,11 +433,33 @@ function pack(
   return { $presets: presets, stamp: STAMP, inputs, functions: fns, cells };
 }
 
+/** The raw data of a payload written with today's schema, or with the one before constants. */
+function readPayload(encoded: string, schema: d.DenseSchema): F {
+  const read = (s: d.DenseSchema, stamp: number): F | undefined => {
+    const data = d.undensing(s, encoded) as F;
+    return data.stamp === stamp ? data : undefined;
+  };
+  let failure: unknown;
+  try {
+    const data = read(schema, STAMP);
+    if (data) return data;
+  } catch (error) {
+    failure = error; // read with the wrong schema, an older payload may not even parse
+  }
+  try {
+    const data = read(legacySchema(schema), LEGACY_STAMP);
+    if (data) return data;
+  } catch {
+    // not an older payload either: the first failure says why
+  }
+  if (failure) throw failure;
+  return fail('This payload was written against another version of the vec2 operations');
+}
+
 export function decodeDefinition(encoded: string, dense = createDefinitionSchema()) {
   const { schema } = dense;
   const walk = walker(schema, {}, true);
-  const data = d.undensing(schema, encoded) as F;
-  if (data.stamp !== STAMP) fail('This payload was written against another version of the vec2 operations');
+  const data = readPayload(encoded, schema);
   const str = (chars: string[]) => chars.join('');
 
   function expr(o: F, key: string, names: Names): Expr {

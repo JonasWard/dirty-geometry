@@ -19,9 +19,12 @@ import {
   encodeDefinition,
   encodeInputValues,
   encodeValue,
+  LEGACY_STAMP,
   resolvePreset,
+  STAMP,
 } from '../../../schema/dense/definition';
 import { arbitraryDefinition } from '../../recording/arbitrary';
+import before from './links-before-constants.json';
 import v3Fixtures from './v3/fixtures.json';
 
 const fixtures = v3Fixtures as unknown as { name: string; dense: string; definition: DefinitionV3 }[];
@@ -35,6 +38,40 @@ const def = (cells: Definition['cells'], inputs: Definition['inputs'] = []): Def
   cells,
 });
 const point = (x: number, y: number) => ({ op: 'Vec2.new', args: { x, y } });
+
+describe('links from before constants', () => {
+  test('the older schema can still be derived', () => {
+    // When this fails, the vec2 operations (or the schema's shape) changed. Do not update the fixture: keep the schema
+    // of these links as a file with its own decoder, as v3/ does, or they stop opening.
+    expect(LEGACY_STAMP).toBe(before.stamp);
+    expect(STAMP).not.toBe(LEGACY_STAMP);
+  });
+  test.each(before.links.map((l) => [l.id, l] as const))('%s reads as it did, and is written again', (_, l) => {
+    const schema = createDefinitionSchema('options' in l ? (l.options as object) : {});
+    const { definition, presets } = decodeDefinition(l.link, schema);
+    expect(definition).toEqual(l.definition as unknown as Definition);
+    const again = encodeDefinition(definition, presets, schema);
+    expect(again).not.toBe(l.link);
+    expect(decodeDefinition(again, schema).definition).toEqual(definition);
+  });
+  test('neither an unknown stamp nor a broken payload is read', () => {
+    expect(() => decodeDefinition('AAAA')).toThrow();
+    expect(() => decodeDefinition(before.links[0]!.link.slice(0, 40))).toThrow();
+  });
+});
+
+describe('constants', () => {
+  test('come back as constants, wherever they stand', () => {
+    const [pi, tau, e] = (['pi', 'tau', 'e'] as const).map((number) => ({ number }));
+    const definition = def([
+      { name: 'a', expr: { op: 'Mat3.rotation', args: { radians: { math: '/', args: [tau!, 8] } } } },
+      { name: 'b', expr: { op: 'Vec2.new', args: { x: pi!, y: e! } } },
+      { name: 'c', expr: { op: 'Interval2.new', args: { min: { number: '-Infinity' }, max: tau! } } },
+      { name: 'd', expr: pi!, type: 'Radians', output: true },
+    ]);
+    expect(roundTrip(definition, { Radians: '±1000@0.001' })).toEqual(definition);
+  });
+});
 
 describe('definition schema', () => {
   const { schema } = createDefinitionSchema();

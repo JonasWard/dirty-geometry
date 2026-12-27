@@ -40,7 +40,8 @@ const startingWith = (first: string, ranges: string[]) => [first, ...ranges.filt
 export const NUMBERS = {
   Coordinate: startingWith('±100@0.01', grid(true)),
   Length: startingWith('0..100@0.01', grid(false)),
-  Radians: ['±7@0.001', '±7@0.01', '±7@0.0001'],
+  // An angle's factors are packed as angles too (the 8 in `2π / 8`): the last range is for those.
+  Radians: ['±7@0.001', '±7@0.01', '±7@0.0001', '±1000@0.001'],
   Parameter: ['0..1@0.001', '0..1@0.01', '0..1@0.0001'],
   Integer: ['±1024', '±32768', '±33554432'],
   Index: { extends: 'Integer', min: 0, ranges: ['0..255'] },

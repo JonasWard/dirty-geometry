@@ -17,7 +17,7 @@ import {
 import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
 import { isOptional, isRest, operations, slotType, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { inputTypes, roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
-import { defaultLiteral } from '../defaults';
+import { defaultLiteral, startArgs } from '../defaults';
 import { CALLBACK_OPS, type CallbackOp } from '../model/graph-edits';
 import { formChoices, methodsOf, partLabel, partsOf, type Part } from '../model/ops';
 import { operationLabel } from '../operations';
@@ -34,12 +34,15 @@ export type PaletteEntry =
 /** The input types listed first. */
 const COMMON_INPUTS = ['Coordinate', 'Length', 'Index', 'Integer', 'Radians', 'Parameter', 'boolean', 'Vec2'];
 
-/** An operation as a new node: number arguments start at their default, the others are left to wire. */
+/**
+ * An operation as a new node: one that makes something starts with arguments that work, so it is drawn at once; a method
+ * waits for the value it is called on, with only its numbers set.
+ */
 export function freshOp(id: string): Expr {
   const op = operations.find((o) => o.id === id)!;
-  const args: Record<string, Expr> = {};
+  const args: Record<string, Expr> = op.static || op.member === 'new' ? startArgs(op) : {};
   for (const [name, slot] of op.params) {
-    if (isOptional(slot) || isRest(slot)) continue;
+    if (name in args || isOptional(slot) || isRest(slot)) continue;
     if (roleOf(slotType(slot))) args[name] = defaultLiteral(slotType(slot)) ?? 0;
   }
   return Object.keys(args).length ? { op: id, args } : { op: id };

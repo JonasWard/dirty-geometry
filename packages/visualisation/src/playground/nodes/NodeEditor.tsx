@@ -274,9 +274,13 @@ function Canvas({
     },
     [edit],
   );
-  /** The new node `key` moved off the nodes already drawn. */
-  const settle = <D extends edits.GraphDoc>(doc: D, key: string | undefined): D => {
-    const node = key === undefined ? undefined : toGraph(doc.definition).byKey.get(key);
+  /**
+   * The new node `key` moved off the nodes already drawn (unless its place was chosen: `move`), and the values it starts
+   * with put to its left.
+   */
+  const settle = <D extends edits.GraphDoc>(doc: D, key: string | undefined, move: boolean): D => {
+    const made = toGraph(doc.definition);
+    const node = key === undefined ? undefined : made.byKey.get(key);
     const at = node && doc.layout[node.key];
     if (!at) return doc;
     const taken = nodes.map((n) => ({
@@ -284,14 +288,28 @@ function Canvas({
       width: n.measured?.width ?? COLUMN,
       height: n.measured?.height ?? nodeHeight(n.data.node),
     }));
-    const spot = freeSpot(at, { width: COLUMN, height: nodeHeight(node) }, taken);
-    return { ...doc, layout: { ...doc.layout, [node.key]: { x: Math.round(spot.x), y: Math.round(spot.y) } } };
+    const placed: Record<string, { x: number; y: number }> = {};
+    const place = (n: GraphNode, from: { x: number; y: number }, free: boolean) => {
+      const size = { width: COLUMN - 24, height: nodeHeight(n) };
+      const spot = free ? freeSpot(from, size, taken) : from;
+      placed[n.key] = { x: Math.round(spot.x), y: Math.round(spot.y) };
+      taken.push({ ...spot, ...size });
+      for (const e of made.edges.filter((e) => e.target === n.key)) {
+        const source = made.byKey.get(e.source)!;
+        if (!doc.layout[source.key] && !placed[source.key]) place(source, { x: spot.x - COLUMN, y: spot.y }, true);
+      }
+    };
+    place(node, at, move);
+    return { ...doc, layout: { ...doc.layout, ...placed } };
   };
   const pick = (entry: PaletteEntry) => {
     const { anywhere, into } = palette!;
     // In a cluster a node added with + goes left of the one it feeds, as the data flows.
     const target = anywhere && into ? positions[into.node] : undefined;
-    const at = target ? { x: target.x - COLUMN, y: target.y } : palette!.flow;
+    // With + it goes in the middle, a little to the right when values come to its left.
+    const values = 'expr' in entry && toGraph({ ...definition, cells: [{ name: 'a', expr: entry.expr }] }).edges.length;
+    const aside = anywhere && values ? COLUMN / 2 : 0;
+    const at = target ? { x: target.x - COLUMN, y: target.y } : { x: palette!.flow.x + aside, y: palette!.flow.y };
     setPalette(null);
     if ('read' in entry) {
       const { read } = entry;
@@ -304,7 +322,7 @@ function Canvas({
           at,
         );
         onSelect(added.key);
-        return anywhere ? settle(added, added.key) : added;
+        return settle(added, added.key, !!anywhere);
       });
     }
     if ('input' in entry && canvas !== 'main') return setError('A cluster sees only its params: add one with + param');
@@ -320,12 +338,12 @@ function Canvas({
           return edits.connect(added, added.key, node, port);
         }
         const next = edits.insertNode(doc, node, port, expr!, at);
-        if (!anywhere) return next;
-        return settle(next, toGraph(next.definition).edges.find((e) => e.target === node && e.port === port)?.source);
+        const made = toGraph(next.definition).edges.find((e) => e.target === node && e.port === port)?.source;
+        return settle(next, made, !!anywhere);
       }
       const added = 'input' in entry ? edits.addInputNode(doc, entry.input, at) : edits.addNode(doc, expr!, at);
       onSelect(added.key);
-      return anywhere ? settle(added, added.key) : added;
+      return settle(added, added.key, !!anywhere);
     });
   };
 

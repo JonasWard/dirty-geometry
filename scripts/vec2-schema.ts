@@ -8,10 +8,12 @@
  *   the `src` folder tree: each file lists its classes (`new` parameters, `members`) and, under
  *   `operations/**\/helpers/`, its helper functions (exports tagged `@internal` are left out).
  * - packages/vec2-recording/schema/vec2.dense.json: the same types as a densing schema (scripts/vec2-dense-schema.ts).
+ * - packages/vec2-recording/schema/dense/versions.json, frozen.ts: its version (scripts/schema-versions.ts).
  * - packages/vec2-recording/schema/bindings.ts: the class and helper tables the recorder and replay call.
  *
  *   bun run schema          # regenerate
  *   bun run schema:check    # fail when the committed files are stale
+ *   bun run schema:release  # regenerate, and give a changed dense schema the next version
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,6 +21,7 @@ import * as prettier from 'prettier';
 import ts from 'typescript';
 import { SKIP_CLASSES, SKIP_MEMBERS } from '../packages/vec2-recording/schema/policy';
 import { NUMBERS } from '../packages/vec2/src/core/numbers';
+import { loadersFile, readVersions, release, renderLoaders, renderVersions, versionsFile } from './schema-versions';
 import { renderDenseSchema } from './vec2-dense-schema';
 
 const repoRoot = path.resolve(import.meta.dir, '..');
@@ -448,9 +451,14 @@ export const schemaFiles = {
   dense: path.join(schemaDir, 'vec2.dense.json'),
   bindings: path.join(schemaDir, 'bindings.ts'),
   docs: path.join(schemaDir, 'vec2.docs.json'),
+  versions: versionsFile,
+  frozen: loadersFile,
 };
 
-export async function renderSchemaFiles(): Promise<Record<keyof typeof schemaFiles, string> & { skipped: string[] }> {
+/** `releasing`: give a dense schema without a version the next one. */
+export async function renderSchemaFiles(
+  releasing = false,
+): Promise<Record<keyof typeof schemaFiles, string> & { skipped: string[] }> {
   const { numbers, types, modules, tables, skipped, docs } = generateSchema();
   const schema = [
     '{',
@@ -496,6 +504,8 @@ export async function renderSchemaFiles(): Promise<Record<keyof typeof schemaFil
   ].join('\n');
   const config = (await prettier.resolveConfig(schemaFiles.bindings)) ?? {};
   const dense = renderDenseSchema(JSON.parse(schema));
+  const { released: before } = readVersions();
+  const released = releasing ? release(dense, before) : before;
   return {
     schema,
     dense,
@@ -505,12 +515,14 @@ export async function renderSchemaFiles(): Promise<Record<keyof typeof schemaFil
       .sort()
       .map((id) => `  ${JSON.stringify(id)}: ${JSON.stringify(docs[id])}`)
       .join(',\n')}\n}\n`,
+    versions: await prettier.format(renderVersions(dense, released), { ...config, filepath: versionsFile }),
+    frozen: await prettier.format(renderLoaders(released), { ...config, filepath: loadersFile }),
     skipped,
   };
 }
 
 if (import.meta.main) {
-  const { skipped, ...rendered } = await renderSchemaFiles();
+  const { skipped, ...rendered } = await renderSchemaFiles(process.argv.includes('--release'));
   const keys = Object.keys(schemaFiles) as (keyof typeof schemaFiles)[];
   const read = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
   const stale = keys.filter((key) => read(schemaFiles[key]) !== rendered[key]);
@@ -526,6 +538,10 @@ if (import.meta.main) {
     for (const key of stale) writeFileSync(schemaFiles[key], rendered[key]);
     console.log(
       `vec2 schema written (${rendered.schema.split('\n').length} lines). Not recordable:\n  ${skipped.join('\n  ')}`,
+    );
+    const { current } = JSON.parse(rendered.versions);
+    console.log(
+      current ? `Dense schema version ${current}.` : 'Dense schema unreleased: run `bun run schema:release`.',
     );
   }
 }

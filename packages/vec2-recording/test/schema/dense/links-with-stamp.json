@@ -1,0 +1,1123 @@
+{
+  "stamp": 1722245755,
+  "links": [
+    {
+      "id": "plate",
+      "link": "OEDM1OxPYKC6ojaGYCJUANBhOn_s4ESjAqfRfpjOI8LDIFJQWw0DT8ARJpDK94EAGj0l-EkoAISEAAGB9Wu-6tviyVjSUkySTISgACAAQR3HcgZK2iZslAAEkyAAM2SkmSAASTSAAgAICKaHSmodSKD9VgACEAAQBwlwFxCcwO2YK_CAQRQObjPKnzkEfx89uUK_CAQPxe8WCezAI13BjcAuBAA",
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [
+          { "name": "width", "type": "Coordinate", "value": 6 },
+          { "name": "height", "type": "Coordinate", "value": 4 },
+          { "name": "holeRadius", "type": "Length", "value": 1 },
+          { "name": "holeX", "type": "Coordinate", "value": 0.5 },
+          { "name": "holeSegments", "type": "Index", "value": 16 }
+        ],
+        "functions": [],
+        "cells": [
+          {
+            "name": "outline",
+            "expr": {
+              "op": "Polygon2.fromAabb2",
+              "args": {
+                "box": {
+                  "op": "Aabb2.fromMinMax",
+                  "args": {
+                    "min": { "op": "Vec2.new", "args": { "x": 0, "y": 0 } },
+                    "max": { "op": "Vec2.new", "args": { "x": { "ref": "width" }, "y": { "ref": "height" } } }
+                  }
+                }
+              }
+            },
+            "type": "Polygon2",
+            "output": true
+          },
+          {
+            "name": "hole",
+            "expr": {
+              "op": "Polygon2.fromCircle2",
+              "args": {
+                "circle": {
+                  "op": "Circle2.new",
+                  "args": {
+                    "center": {
+                      "op": "Vec2.add",
+                      "self": {
+                        "op": "Vec2.scale",
+                        "self": { "op": "Vec2.new", "args": { "x": { "ref": "width" }, "y": 0 } },
+                        "args": { "factor": { "ref": "holeX" } }
+                      },
+                      "args": {
+                        "other": {
+                          "op": "Vec2.scale",
+                          "self": { "op": "Vec2.new", "args": { "x": 0, "y": { "ref": "height" } } },
+                          "args": { "factor": 0.5 }
+                        }
+                      }
+                    },
+                    "radius": { "ref": "holeRadius" }
+                  }
+                },
+                "segments": { "ref": "holeSegments" }
+              }
+            },
+            "type": "Polygon2",
+            "output": true
+          },
+          {
+            "name": "subtract",
+            "expr": {
+              "op": "Boolean2.subtract",
+              "args": {
+                "subject": [{ "ref": "outline" }],
+                "clips": { "ref": "hole" },
+                "options": { "object": { "mesh": true } }
+              }
+            }
+          },
+          {
+            "name": "plate",
+            "expr": { "of": { "ref": "subtract" }, "field": "polygons" },
+            "type": "Polygon2[]",
+            "output": true
+          },
+          {
+            "name": "mesh",
+            "expr": { "of": { "ref": "subtract" }, "field": "triMesh" },
+            "type": "TriMesh2",
+            "output": true
+          },
+          {
+            "name": "area",
+            "expr": { "op": "Polygon2.area", "self": { "ref": "outline" } },
+            "type": "number",
+            "output": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "star",
+      "link": "EcAM1OxPYEDSn0fxOkCkigLZm8iPQUkLBA7ZjYgZ6G6iKkCYEitgvoEGSSAOgQhoAgLg-vgWwmolJKklAAAFszc4-wTUSklSSg5AAAABBIkwWlkqlgAUDAImEAAIkoGARMIAgRJYMAiYQAAiTAYBEwgCBEmgwCJhAACJOBgETCAIESeDAImEAAIlAGARMIAgRKIMAiYQAAiUgYBEwgCBEpgjXcGNwC4EAg",
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [
+          { "name": "radius", "type": "Length", "value": 2 },
+          { "name": "inset", "type": "Length", "value": 1.1 }
+        ],
+        "functions": [
+          {
+            "name": "rim",
+            "params": [
+              { "name": "circle", "type": "Circle2" },
+              { "name": "turn", "type": "Coordinate" }
+            ],
+            "body": {
+              "op": "Circle2.evaluate",
+              "self": { "ref": "circle" },
+              "args": { "theta": { "math": "*", "args": [{ "ref": "turn" }, { "number": "tau" }] } }
+            }
+          }
+        ],
+        "cells": [
+          {
+            "name": "outer",
+            "expr": {
+              "op": "Circle2.new",
+              "args": { "center": { "op": "Vec2.new", "args": { "x": 0, "y": 0 } }, "radius": { "ref": "radius" } }
+            }
+          },
+          {
+            "name": "inner",
+            "expr": {
+              "op": "Circle2.new",
+              "args": {
+                "center": { "op": "Vec2.new", "args": { "x": 0, "y": 0 } },
+                "radius": { "math": "-", "args": [{ "ref": "radius" }, { "ref": "inset" }] }
+              }
+            }
+          },
+          {
+            "name": "star",
+            "expr": {
+              "op": "Polygon2.new",
+              "args": {
+                "vertices": [
+                  { "call": "rim", "args": { "circle": { "ref": "outer" }, "turn": 0 } },
+                  { "call": "rim", "args": { "circle": { "ref": "inner" }, "turn": 0.1 } },
+                  { "call": "rim", "args": { "circle": { "ref": "outer" }, "turn": 0.2 } },
+                  { "call": "rim", "args": { "circle": { "ref": "inner" }, "turn": 0.3 } },
+                  { "call": "rim", "args": { "circle": { "ref": "outer" }, "turn": 0.4 } },
+                  { "call": "rim", "args": { "circle": { "ref": "inner" }, "turn": 0.5 } },
+                  { "call": "rim", "args": { "circle": { "ref": "outer" }, "turn": 0.6 } },
+                  { "call": "rim", "args": { "circle": { "ref": "inner" }, "turn": 0.7 } },
+                  { "call": "rim", "args": { "circle": { "ref": "outer" }, "turn": 0.8 } },
+                  { "call": "rim", "args": { "circle": { "ref": "inner" }, "turn": 0.9 } }
+                ]
+              }
+            },
+            "type": "Polygon2",
+            "output": true
+          },
+          {
+            "name": "area",
+            "expr": { "op": "Polygon2.area", "self": { "ref": "star" } },
+            "type": "number",
+            "output": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "line",
+      "link": "MAQM1OxPYCA1C0kZAAIEfY3-mRySkkSSSUk2SYC4h2t7DDHYgAAAA",
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [{ "name": "t", "type": "Parameter", "value": 0.25 }],
+        "functions": [],
+        "cells": [
+          {
+            "name": "line",
+            "expr": {
+              "op": "Line2.new",
+              "args": {
+                "from": { "op": "Vec2.new", "args": { "x": -2, "y": -1 } },
+                "to": { "op": "Vec2.new", "args": { "x": 3, "y": 2 } }
+              }
+            },
+            "type": "Line2",
+            "output": true
+          },
+          {
+            "name": "point",
+            "expr": { "op": "Line2.evaluate", "self": { "ref": "line" }, "args": { "t": { "ref": "t" } } },
+            "type": "Vec2",
+            "output": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "squares",
+      "link": "OYAM1OxPYCCRICEEFJGCDS4r_686YDYAgGyBAkSAhBBSVSwAEJQQQQkocAgBFBCShwCAEUOAQgiJQQQ4BCCIAwGDkowDAiTIBEmQFAAADCyUYBgRJzAiTmCkjBdBX6bfmCv12AAQQACAIIoHNxnlT5y",
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [{ "name": "size", "type": "Length", "value": 3 }],
+        "functions": [
+          {
+            "name": "square",
+            "params": [
+              { "name": "x", "type": "Coordinate" },
+              { "name": "y", "type": "Coordinate" },
+              { "name": "size", "type": "Length" }
+            ],
+            "body": {
+              "op": "Polygon2.new",
+              "args": {
+                "vertices": [
+                  { "op": "Vec2.new", "args": { "x": { "ref": "x" }, "y": { "ref": "y" } } },
+                  {
+                    "op": "Vec2.new",
+                    "args": { "x": { "math": "+", "args": [{ "ref": "x" }, { "ref": "size" }] }, "y": { "ref": "y" } }
+                  },
+                  {
+                    "op": "Vec2.new",
+                    "args": {
+                      "x": { "math": "+", "args": [{ "ref": "x" }, { "ref": "size" }] },
+                      "y": { "math": "+", "args": [{ "ref": "y" }, { "ref": "size" }] }
+                    }
+                  },
+                  {
+                    "op": "Vec2.new",
+                    "args": { "x": { "ref": "x" }, "y": { "math": "+", "args": [{ "ref": "y" }, { "ref": "size" }] } }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "cells": [
+          {
+            "name": "a",
+            "expr": { "call": "square", "args": { "x": 0, "y": 0, "size": { "ref": "size" } } },
+            "type": "Polygon2",
+            "output": true
+          },
+          {
+            "name": "b",
+            "expr": { "call": "square", "args": { "x": 1.5, "y": 1.5, "size": 3 } },
+            "type": "Polygon2",
+            "output": true
+          },
+          {
+            "name": "union",
+            "expr": {
+              "of": { "op": "Boolean2.union", "args": { "polygons": [{ "ref": "a" }, { "ref": "b" }] } },
+              "field": "polygons"
+            },
+            "type": "Polygon2[]",
+            "output": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "fillet",
+      "link": "MEAM1OxPYCDSn0fxOkCkoADAMEDCUkeSUDPRxliWqBhKSVJKAYQGEpJUk0EfXwMuPUsAAwIAAQBAgEDP8F-Chlj6wIAAQBAgEAAANFH3Xqc2APAgI",
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [{ "name": "radius", "type": "Length", "value": 1 }],
+        "functions": [],
+        "cells": [
+          { "name": "a", "expr": { "op": "Vec2.new", "args": { "x": -3, "y": 0 } } },
+          { "name": "corner", "expr": { "op": "Vec2.new", "args": { "x": 0, "y": 0 } } },
+          { "name": "b", "expr": { "op": "Vec2.new", "args": { "x": 0, "y": 3 } } },
+          {
+            "name": "legs",
+            "expr": {
+              "op": "Polyline2.new",
+              "args": { "vertices": [{ "ref": "a" }, { "ref": "corner" }, { "ref": "b" }] }
+            },
+            "type": "Polyline2",
+            "output": true
+          },
+          {
+            "name": "fillet",
+            "expr": {
+              "op": "Arc2.fromFillet",
+              "args": {
+                "from": { "ref": "a" },
+                "corner": { "ref": "corner" },
+                "to": { "ref": "b" },
+                "radius": { "ref": "radius" }
+              }
+            },
+            "type": "Arc2",
+            "output": true
+          },
+          {
+            "name": "length",
+            "expr": { "op": "Arc2.length", "self": { "ref": "fillet" } },
+            "type": "number",
+            "output": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "three-points",
+      "link": "MAAM1OxPYCDQYTp_7OBElgAMCOfLuoDCUkiSUD8VgYM4ZKBhKSVAAAE-9gYSkmSSgORIyx9oEAAIAgQCA0jSBxVR46sAAwIAAQBAgEDSn0fxOlgD4IBg",
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [{ "name": "height", "type": "Coordinate", "value": 1 }],
+        "functions": [],
+        "cells": [
+          { "name": "from", "expr": { "op": "Vec2.new", "args": { "x": -2, "y": 0 } } },
+          { "name": "through", "expr": { "op": "Vec2.new", "args": { "x": 0, "y": { "ref": "height" } } } },
+          { "name": "to", "expr": { "op": "Vec2.new", "args": { "x": 2, "y": 0 } } },
+          {
+            "name": "arc",
+            "expr": {
+              "op": "Arc2.fromThreePoints",
+              "args": { "from": { "ref": "from" }, "through": { "ref": "through" }, "to": { "ref": "to" } }
+            },
+            "type": "Arc2",
+            "output": true
+          },
+          {
+            "name": "points",
+            "expr": [{ "ref": "from" }, { "ref": "through" }, { "ref": "to" }],
+            "type": "Vec2[]",
+            "output": true
+          },
+          {
+            "name": "radius",
+            "expr": { "op": "Arc2.radius", "self": { "ref": "arc" } },
+            "type": "number",
+            "output": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "slot",
+      "link": "MIAM1OxPYCBzvuwKSUAAwSJDb_ZAlYACEpJEkklJMkkkpJkkslJIklrAAQkokkkokkDR9WAOMnkDggAIAAAAjXcGNwCeEAA",
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [{ "name": "gap", "type": "Length", "value": 0.5 }],
+        "functions": [],
+        "cells": [
+          {
+            "name": "slot",
+            "expr": {
+              "op": "ArcPolygon2.new",
+              "args": {
+                "vertices": [
+                  { "op": "Vec2.new", "args": { "x": -2, "y": -1 } },
+                  { "op": "Vec2.new", "args": { "x": 2, "y": -1 } },
+                  { "op": "Vec2.new", "args": { "x": 2, "y": 1 } },
+                  { "op": "Vec2.new", "args": { "x": -2, "y": 1 } }
+                ],
+                "sagittas": [0, -1, 0, -1]
+              }
+            },
+            "type": "ArcPolygon2",
+            "output": true
+          },
+          {
+            "name": "offset",
+            "expr": {
+              "op": "ArcPolygon2.offset",
+              "self": { "ref": "slot" },
+              "args": { "distance": { "math": "neg", "args": [{ "ref": "gap" }] } }
+            },
+            "type": "ArcPolygon2",
+            "output": true
+          },
+          {
+            "name": "area",
+            "expr": { "op": "ArcPolygon2.area", "self": { "ref": "slot" } },
+            "type": "number",
+            "output": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "lens",
+      "link": "CYAM1OxPYCDSn0fxOkCkiBBHB5GqQDYAgaU-j-J0gUgVRKCCSQQgFAYIQDAICJIKAAAGEEAwCAgAACgAAEfXxf2eq_TYAAhAAwAAQQBwMQB91Ag-jrfBG1OUDnqv12AAQQACAOBiAPuoEH0db4I13BjcAnkPRAIAAA",
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [{ "name": "radius", "type": "Length", "value": 2 }],
+        "functions": [
+          {
+            "name": "disc",
+            "params": [
+              { "name": "x", "type": "Coordinate" },
+              { "name": "radius", "type": "Length" }
+            ],
+            "body": {
+              "op": "ArcPolygon2.fromCircle2",
+              "args": {
+                "circle": {
+                  "op": "Circle2.new",
+                  "args": {
+                    "center": { "op": "Vec2.new", "args": { "x": { "ref": "x" }, "y": 0 } },
+                    "radius": { "ref": "radius" }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "cells": [
+          { "name": "a", "expr": { "call": "disc", "args": { "x": 0, "radius": { "ref": "radius" } } } },
+          {
+            "name": "b",
+            "expr": { "call": "disc", "args": { "x": { "ref": "radius" }, "radius": { "ref": "radius" } } }
+          },
+          {
+            "name": "lens",
+            "expr": {
+              "of": {
+                "op": "Boolean2.intersect",
+                "args": {
+                  "subject": [{ "ref": "a" }],
+                  "clips": [{ "ref": "b" }],
+                  "options": { "object": { "arcs": { "object": { "mode": "exact" } } } }
+                }
+              },
+              "field": "regions"
+            },
+            "type": "ArcPolygon2[]",
+            "output": true
+          },
+          {
+            "name": "both",
+            "expr": {
+              "of": {
+                "op": "Boolean2.union",
+                "args": {
+                  "polygons": [{ "ref": "a" }, { "ref": "b" }],
+                  "options": { "object": { "arcs": { "object": { "mode": "exact" } } } }
+                }
+              },
+              "field": "regions"
+            },
+            "type": "ArcPolygon2[]",
+            "output": true
+          },
+          {
+            "name": "area",
+            "expr": { "op": "ArcPolygon2.area", "self": { "of": { "ref": "lens" }, "index": 0 } },
+            "type": "number",
+            "output": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "wave",
+      "link": "OAAM1OxPYCEREE6ekbO1AiTQAAYJHtBOccSsABCUkjSTISklqSZCUk3STISkoKSZFgAGSbiS0SbgNH1YA4yeOMCAAAAA0UfdepzYAyCAA",
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [{ "name": "distance", "type": "Coordinate", "value": 0.4 }],
+        "functions": [],
+        "cells": [
+          {
+            "name": "wave",
+            "expr": {
+              "op": "ArcPolyline2.new",
+              "args": {
+                "vertices": [
+                  { "op": "Vec2.new", "args": { "x": -3, "y": 0 } },
+                  { "op": "Vec2.new", "args": { "x": -1, "y": 0 } },
+                  { "op": "Vec2.new", "args": { "x": 1, "y": 0 } },
+                  { "op": "Vec2.new", "args": { "x": 3, "y": 0 } }
+                ],
+                "sagittas": [1, -1, 1]
+              }
+            },
+            "type": "ArcPolyline2",
+            "output": true
+          },
+          {
+            "name": "offset",
+            "expr": {
+              "op": "ArcPolyline2.offset",
+              "self": { "ref": "wave" },
+              "args": { "distance": { "ref": "distance" } }
+            },
+            "type": "ArcPolyline2",
+            "output": true
+          },
+          {
+            "name": "length",
+            "expr": { "op": "ArcPolyline2.length", "self": { "ref": "wave" } },
+            "type": "number",
+            "output": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "mounting-plate",
+      "link": "CgAM1OxPYMC6ojaGYFJSwDQYTp_7OCkmQBpT6P4nSBSQyAtmbyI9BSQyAjam-VBSQPAkez2KBSQMhAz0cZYlqoAwQwBhBgDDDAaU-j-J0gUfWCAEIIgRgR3HcgGA2AIBsgQNKfR_E6QKQKolBBBCCIBoE7gAYSkmSQJ3BAwlAAEkgTuEBhKAAIABAncMDCUkwACBMdoPjAQMAgGGAQADAIAgoACAmO4HxgIGAQADAIAhgEAgUABATHeD4wEDAIAhgEAgwCAYKAAgJjwB8YCBgEAgwCAYYBAAFAAQPq133Vt8QQMWABAQEmvCAiwIChAWa8ICrAgMEBprwgMsCA4QHmvCA6wICAXEJzA7Z6r9VgACECDAAEDBMCAAYEAAwUACBgmBByAAAAGBAAMFAAgYJgQcgAAABgQcgAEABgoAEDBMCAAYEHIABAAYKABMDEAfdQIPo63wWzNzj7ZA4IEAAUCNdwY3AA4DgOA4qEPRAkAAKhD0QJAAGoQ9ECQACqEPRAkAA6hD0QJAAQEh13WGABzPCBE8IFA",
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [
+          { "name": "width", "type": "Length", "value": 6 },
+          { "name": "height", "type": "Length", "value": 4 },
+          { "name": "radius", "type": "Length", "value": 1 },
+          { "name": "inset", "type": "Length", "value": 1 },
+          { "name": "bolt", "type": "Length", "value": 0.3 },
+          { "name": "wall", "type": "Length", "value": 0.25 }
+        ],
+        "functions": [
+          {
+            "name": "corner",
+            "params": [
+              { "name": "a", "type": "Vec2" },
+              { "name": "b", "type": "Vec2" },
+              { "name": "c", "type": "Vec2" },
+              { "name": "radius", "type": "Length" }
+            ],
+            "body": {
+              "op": "Arc2.fromFillet",
+              "args": {
+                "from": { "ref": "a" },
+                "corner": { "ref": "b" },
+                "to": { "ref": "c" },
+                "radius": { "ref": "radius" }
+              }
+            }
+          },
+          {
+            "name": "hole",
+            "params": [
+              { "name": "x", "type": "Coordinate" },
+              { "name": "y", "type": "Coordinate" },
+              { "name": "radius", "type": "Length" }
+            ],
+            "body": {
+              "op": "ArcPolygon2.fromCircle2",
+              "args": {
+                "circle": {
+                  "op": "Circle2.new",
+                  "args": {
+                    "center": { "op": "Vec2.new", "args": { "x": { "ref": "x" }, "y": { "ref": "y" } } },
+                    "radius": { "ref": "radius" }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "cells": [
+          { "name": "p0", "expr": { "op": "Vec2.new", "args": { "x": 0, "y": 0 } } },
+          { "name": "p1", "expr": { "op": "Vec2.new", "args": { "x": { "ref": "width" }, "y": 0 } } },
+          { "name": "p2", "expr": { "op": "Vec2.new", "args": { "x": { "ref": "width" }, "y": { "ref": "height" } } } },
+          { "name": "p3", "expr": { "op": "Vec2.new", "args": { "x": 0, "y": { "ref": "height" } } } },
+          {
+            "name": "c0",
+            "expr": {
+              "call": "corner",
+              "args": {
+                "a": { "ref": "p3" },
+                "b": { "ref": "p0" },
+                "c": { "ref": "p1" },
+                "radius": { "ref": "radius" }
+              }
+            }
+          },
+          {
+            "name": "c1",
+            "expr": {
+              "call": "corner",
+              "args": {
+                "a": { "ref": "p0" },
+                "b": { "ref": "p1" },
+                "c": { "ref": "p2" },
+                "radius": { "ref": "radius" }
+              }
+            }
+          },
+          {
+            "name": "c2",
+            "expr": {
+              "call": "corner",
+              "args": {
+                "a": { "ref": "p1" },
+                "b": { "ref": "p2" },
+                "c": { "ref": "p3" },
+                "radius": { "ref": "radius" }
+              }
+            }
+          },
+          {
+            "name": "c3",
+            "expr": {
+              "call": "corner",
+              "args": {
+                "a": { "ref": "p2" },
+                "b": { "ref": "p3" },
+                "c": { "ref": "p0" },
+                "radius": { "ref": "radius" }
+              }
+            }
+          },
+          {
+            "name": "outline",
+            "expr": {
+              "op": "ArcPolygon2.fromSegments",
+              "args": {
+                "segments": [
+                  { "ref": "c0" },
+                  {
+                    "op": "Line2.new",
+                    "args": {
+                      "from": { "op": "Arc2.to", "self": { "ref": "c0" } },
+                      "to": { "op": "Arc2.from", "self": { "ref": "c1" } }
+                    }
+                  },
+                  { "ref": "c1" },
+                  {
+                    "op": "Line2.new",
+                    "args": {
+                      "from": { "op": "Arc2.to", "self": { "ref": "c1" } },
+                      "to": { "op": "Arc2.from", "self": { "ref": "c2" } }
+                    }
+                  },
+                  { "ref": "c2" },
+                  {
+                    "op": "Line2.new",
+                    "args": {
+                      "from": { "op": "Arc2.to", "self": { "ref": "c2" } },
+                      "to": { "op": "Arc2.from", "self": { "ref": "c3" } }
+                    }
+                  },
+                  { "ref": "c3" },
+                  {
+                    "op": "Line2.new",
+                    "args": {
+                      "from": { "op": "Arc2.to", "self": { "ref": "c3" } },
+                      "to": { "op": "Arc2.from", "self": { "ref": "c0" } }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "name": "plate",
+            "expr": {
+              "of": {
+                "op": "Boolean2.subtract",
+                "args": {
+                  "subject": [{ "ref": "outline" }],
+                  "clips": [
+                    {
+                      "call": "hole",
+                      "args": { "x": { "ref": "inset" }, "y": { "ref": "inset" }, "radius": { "ref": "bolt" } }
+                    },
+                    {
+                      "call": "hole",
+                      "args": {
+                        "x": { "math": "-", "args": [{ "ref": "width" }, { "ref": "inset" }] },
+                        "y": { "ref": "inset" },
+                        "radius": { "ref": "bolt" }
+                      }
+                    },
+                    {
+                      "call": "hole",
+                      "args": {
+                        "x": { "math": "-", "args": [{ "ref": "width" }, { "ref": "inset" }] },
+                        "y": { "math": "-", "args": [{ "ref": "height" }, { "ref": "inset" }] },
+                        "radius": { "ref": "bolt" }
+                      }
+                    },
+                    {
+                      "call": "hole",
+                      "args": {
+                        "x": { "ref": "inset" },
+                        "y": { "math": "-", "args": [{ "ref": "height" }, { "ref": "inset" }] },
+                        "radius": { "ref": "bolt" }
+                      }
+                    }
+                  ],
+                  "options": { "object": { "arcs": { "object": { "mode": "exact" } } } }
+                }
+              },
+              "field": "regions"
+            },
+            "type": "ArcPolygon2[]",
+            "output": true
+          },
+          {
+            "name": "inner",
+            "expr": {
+              "op": "ArcPolygon2.offset",
+              "self": { "ref": "outline" },
+              "args": { "distance": { "ref": "wall" } }
+            },
+            "type": "ArcPolygon2",
+            "output": true
+          },
+          {
+            "name": "area",
+            "expr": {
+              "math": "+",
+              "args": [
+                {
+                  "math": "+",
+                  "args": [
+                    {
+                      "math": "+",
+                      "args": [
+                        {
+                          "math": "+",
+                          "args": [
+                            { "op": "ArcPolygon2.signedArea", "self": { "of": { "ref": "plate" }, "index": 0 } },
+                            { "op": "ArcPolygon2.signedArea", "self": { "of": { "ref": "plate" }, "index": 1 } }
+                          ]
+                        },
+                        { "op": "ArcPolygon2.signedArea", "self": { "of": { "ref": "plate" }, "index": 2 } }
+                      ]
+                    },
+                    { "op": "ArcPolygon2.signedArea", "self": { "of": { "ref": "plate" }, "index": 3 } }
+                  ]
+                },
+                { "op": "ArcPolygon2.signedArea", "self": { "of": { "ref": "plate" }, "index": 4 } }
+              ]
+            },
+            "type": "number",
+            "output": true
+          },
+          {
+            "name": "ring",
+            "expr": {
+              "math": "-",
+              "args": [
+                { "op": "ArcPolygon2.area", "self": { "ref": "outline" } },
+                { "op": "ArcPolygon2.area", "self": { "ref": "inner" } }
+              ]
+            },
+            "type": "number",
+            "output": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "half-ring",
+      "link": "CYAM1OxPYEC4Pr4FsFJGC2ZucfYFJECCODyNUQaU-j-J0gUgVRKSZJBAAMEh13WAeq_VYAAjAEFAABgAAhgCCgAHAxAH3UCD6Ot8EduAWeeq_UIAJEpJkklJUk4GIA-6gQfR1vgjXcGNwCeQ9EAQAA",
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [
+          { "name": "outer", "type": "Length", "value": 3 },
+          { "name": "inner", "type": "Length", "value": 2 }
+        ],
+        "functions": [
+          {
+            "name": "disc",
+            "params": [{ "name": "radius", "type": "Length" }],
+            "body": {
+              "op": "ArcPolygon2.fromCircle2",
+              "args": {
+                "circle": {
+                  "op": "Circle2.new",
+                  "args": { "center": { "op": "Vec2.new", "args": { "x": 0, "y": 0 } }, "radius": { "ref": "radius" } }
+                }
+              }
+            }
+          }
+        ],
+        "cells": [
+          {
+            "name": "ring",
+            "expr": {
+              "of": {
+                "op": "Boolean2.subtract",
+                "args": {
+                  "subject": [{ "call": "disc", "args": { "radius": { "ref": "outer" } } }],
+                  "clips": [{ "call": "disc", "args": { "radius": { "ref": "inner" } } }],
+                  "options": { "object": { "arcs": { "object": { "mode": "exact" } } } }
+                }
+              },
+              "field": "regions"
+            }
+          },
+          {
+            "name": "half",
+            "expr": {
+              "of": {
+                "op": "Boolean2.subtract",
+                "args": {
+                  "subject": { "ref": "ring" },
+                  "clips": {
+                    "op": "InfiniteLine2.new",
+                    "args": {
+                      "through": { "op": "Vec2.new", "args": { "x": 0, "y": 0 } },
+                      "direction": { "op": "Vec2.new", "args": { "x": 1, "y": 0 } }
+                    }
+                  },
+                  "options": { "object": { "arcs": { "object": { "mode": "exact" } } } }
+                }
+              },
+              "field": "regions"
+            },
+            "type": "ArcPolygon2[]",
+            "output": true
+          },
+          {
+            "name": "area",
+            "expr": { "op": "ArcPolygon2.area", "self": { "of": { "ref": "half" }, "index": 0 } },
+            "type": "number",
+            "output": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "gear",
+      "link": "ecAM1OxPYIDSn0fxOkCkigNBhOn_s4KSDAuqI2hmBSQUEbU44AKSDAgub4udoMF1RG0MwKC5Goc1MFB7fQA9SyHAiV7IARKSfRDsQAQEn1EoIYdggJPqcjUCIAoLkahzUwADgAAAAEEcHkaoQKolJPokn0AAACNqbKIPVfrsACQgCMAwUABAoEAAIk-gYBgoACBQIAARKCowDBQAECgQAAiUQhgGCgAIFAgABEo3jAMFAAQKBAACJScGAYKAAgUCAAESmSMAwUABAoEAAIlPYYBgoACBQIAARKkeBiAPuoEH0db4I6p0j89V-oQCYolJPokn0AANgYgD7qBB9HW-CNdwY3AA4qEPRAMAAKhD0QDAAE",
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [
+          { "name": "radius", "type": "Length", "value": 2 },
+          { "name": "height", "type": "Length", "value": 0.6 },
+          { "name": "width", "type": "Length", "value": 0.5 },
+          { "name": "bore", "type": "Length", "value": 0.6 }
+        ],
+        "functions": [
+          {
+            "name": "tooth",
+            "params": [
+              { "name": "width", "type": "Length" },
+              { "name": "reach", "type": "Length" },
+              { "name": "degrees", "type": "Coordinate" }
+            ],
+            "body": {
+              "op": "Polygon2.transform",
+              "self": {
+                "op": "Polygon2.fromAabb2",
+                "args": {
+                  "box": {
+                    "op": "Aabb2.fromPoints",
+                    "args": {
+                      "points": [
+                        {
+                          "op": "Vec2.new",
+                          "args": {
+                            "x": 0,
+                            "y": { "math": "/", "args": [{ "math": "neg", "args": [{ "ref": "width" }] }, 2] }
+                          }
+                        },
+                        {
+                          "op": "Vec2.new",
+                          "args": { "x": { "ref": "reach" }, "y": { "math": "/", "args": [{ "ref": "width" }, 2] } }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "args": {
+                "matrix": {
+                  "op": "Mat3.rotation",
+                  "args": {
+                    "radians": {
+                      "op": "Angle.radians",
+                      "self": { "op": "Angle.fromDegrees", "args": { "degrees": { "ref": "degrees" } } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "cells": [
+          { "name": "reach", "expr": { "math": "+", "args": [{ "ref": "radius" }, { "ref": "height" }] } },
+          {
+            "name": "disc",
+            "expr": {
+              "op": "ArcPolygon2.fromCircle2",
+              "args": {
+                "circle": {
+                  "op": "Circle2.new",
+                  "args": { "center": { "op": "Vec2.new", "args": { "x": 0, "y": 0 } }, "radius": { "ref": "radius" } }
+                }
+              }
+            }
+          },
+          {
+            "name": "body",
+            "expr": {
+              "of": {
+                "op": "Boolean2.union",
+                "args": {
+                  "polygons": [
+                    { "ref": "disc" },
+                    {
+                      "call": "tooth",
+                      "args": { "width": { "ref": "width" }, "reach": { "ref": "reach" }, "degrees": 0 }
+                    },
+                    {
+                      "call": "tooth",
+                      "args": { "width": { "ref": "width" }, "reach": { "ref": "reach" }, "degrees": 45 }
+                    },
+                    {
+                      "call": "tooth",
+                      "args": { "width": { "ref": "width" }, "reach": { "ref": "reach" }, "degrees": 90 }
+                    },
+                    {
+                      "call": "tooth",
+                      "args": { "width": { "ref": "width" }, "reach": { "ref": "reach" }, "degrees": 135 }
+                    },
+                    {
+                      "call": "tooth",
+                      "args": { "width": { "ref": "width" }, "reach": { "ref": "reach" }, "degrees": 180 }
+                    },
+                    {
+                      "call": "tooth",
+                      "args": { "width": { "ref": "width" }, "reach": { "ref": "reach" }, "degrees": 225 }
+                    },
+                    {
+                      "call": "tooth",
+                      "args": { "width": { "ref": "width" }, "reach": { "ref": "reach" }, "degrees": 270 }
+                    },
+                    {
+                      "call": "tooth",
+                      "args": { "width": { "ref": "width" }, "reach": { "ref": "reach" }, "degrees": 315 }
+                    }
+                  ],
+                  "options": { "object": { "arcs": { "object": { "mode": "exact" } } } }
+                }
+              },
+              "field": "regions"
+            }
+          },
+          {
+            "name": "gear",
+            "expr": {
+              "of": {
+                "op": "Boolean2.subtract",
+                "args": {
+                  "subject": { "ref": "body" },
+                  "clips": {
+                    "op": "ArcPolygon2.fromCircle2",
+                    "args": {
+                      "circle": {
+                        "op": "Circle2.new",
+                        "args": {
+                          "center": { "op": "Vec2.new", "args": { "x": 0, "y": 0 } },
+                          "radius": { "ref": "bore" }
+                        }
+                      }
+                    }
+                  },
+                  "options": { "object": { "arcs": { "object": { "mode": "exact" } } } }
+                }
+              },
+              "field": "regions"
+            },
+            "type": "ArcPolygon2[]",
+            "output": true
+          },
+          {
+            "name": "area",
+            "expr": {
+              "math": "+",
+              "args": [
+                { "op": "ArcPolygon2.signedArea", "self": { "of": { "ref": "gear" }, "index": 0 } },
+                { "op": "ArcPolygon2.signedArea", "self": { "of": { "ref": "gear" }, "index": 1 } }
+              ]
+            },
+            "type": "number",
+            "output": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "wobbly-ring",
+      "link": "EcDM1OxPYKDSNIHFVGCEjAGlPo_idIFJFAaeQCgh0QUkMBIjubiBkkBwOVniAiVAwaP0NAh70AZIIEUEGL9iWC3DAGcCAuWqo4BIQyTRKSVJKDgIQiMAAA6CEIjAAEORwQhEYABB0CAk4SCh0CAOw0BEDRR9CdD8YLiHa3sAwBkggHKzxAQMMLgQAiBEJusbxx8nhBcQ7W9gGAS8EACAkOu6wB0wAAASFYABgAEABAAMH1a77q2-LJVBAAEe9nT2Ongh06COhACBAAQC0lbei_BB46EAg",
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [
+          { "name": "points", "type": "Index", "value": 48 },
+          { "name": "radius", "type": "Length", "value": 2 },
+          { "name": "wobble", "type": "Length", "value": 1.2 },
+          { "name": "seed", "type": "Integer", "value": 7 },
+          { "name": "cut", "type": "Coordinate", "value": 1 }
+        ],
+        "functions": [
+          {
+            "name": "onRing",
+            "params": [
+              { "name": "i", "type": "Index" },
+              { "name": "previous", "type": "Vec2" },
+              { "name": "n", "type": "Index" },
+              { "name": "shape", "type": "Coordinate[]" }
+            ],
+            "body": {
+              "op": "Circle2.evaluate",
+              "self": {
+                "op": "Circle2.new",
+                "args": {
+                  "center": { "op": "Vec2.new", "args": { "x": 0, "y": 0 } },
+                  "radius": {
+                    "math": "+",
+                    "args": [
+                      { "of": { "ref": "shape" }, "index": 0 },
+                      {
+                        "math": "*",
+                        "args": [
+                          { "of": { "ref": "shape" }, "index": 1 },
+                          {
+                            "math": "-",
+                            "args": [
+                              {
+                                "random": "smooth",
+                                "seed": { "of": { "ref": "shape" }, "index": 2 },
+                                "t": { "math": "*", "args": [{ "ref": "i" }, 0.4] }
+                              },
+                              0.5
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              "args": {
+                "theta": {
+                  "math": "*",
+                  "args": [{ "ref": "i" }, { "math": "/", "args": [{ "number": "tau" }, { "ref": "n" }] }]
+                }
+              }
+            }
+          },
+          {
+            "name": "leftOf",
+            "params": [
+              { "name": "point", "type": "Vec2" },
+              { "name": "i", "type": "Index" },
+              { "name": "cut", "type": "Coordinate" }
+            ],
+            "body": { "compare": "<", "args": [{ "op": "Vec2.x", "self": { "ref": "point" } }, { "ref": "cut" }] }
+          },
+          {
+            "name": "byHeight",
+            "params": [{ "name": "point", "type": "Vec2" }],
+            "body": { "op": "Vec2.y", "self": { "ref": "point" } }
+          }
+        ],
+        "cells": [
+          {
+            "name": "ring",
+            "expr": {
+              "list": "generate",
+              "fn": "onRing",
+              "count": { "ref": "points" },
+              "data": [{ "ref": "radius" }, { "ref": "wobble" }, { "ref": "seed" }]
+            }
+          },
+          {
+            "name": "outline",
+            "expr": { "op": "Polygon2.new", "args": { "vertices": { "ref": "ring" } } },
+            "type": "Polygon2",
+            "output": true
+          },
+          {
+            "name": "kept",
+            "expr": {
+              "list": "sort",
+              "fn": "byHeight",
+              "items": { "list": "filter", "fn": "leftOf", "items": { "ref": "ring" }, "data": { "ref": "cut" } }
+            },
+            "type": "Vec2[]",
+            "output": true
+          },
+          { "name": "count", "expr": { "list": "length", "items": { "ref": "kept" } }, "type": "Index", "output": true }
+        ]
+      }
+    },
+    {
+      "id": "empty",
+      "link": "AAAM1OxPYAAAA",
+      "definition": { "format": "vec2-definition", "version": 4, "inputs": [], "functions": [], "cells": [] }
+    },
+    {
+      "id": "custom-angle-range-and-view",
+      "link": "ACAGanYnsBBIrYL6AknCAAIEduAWYAB2GhJPsAM2DnAAA",
+      "options": { "custom": { "Radians": { "degree": { "min": -360, "max": 360, "precision": 1 } } } },
+      "view": "ACAGVA",
+      "values": [45],
+      "definition": {
+        "format": "vec2-definition",
+        "version": 4,
+        "inputs": [{ "name": "turn", "type": "Radians", "value": 90 }],
+        "functions": [],
+        "cells": [
+          { "name": "half", "expr": { "math": "/", "args": [{ "number": "tau" }, 2] } },
+          { "name": "m", "expr": { "op": "Mat3.rotation", "args": { "radians": { "ref": "turn" } } }, "output": true }
+        ]
+      }
+    }
+  ]
+}

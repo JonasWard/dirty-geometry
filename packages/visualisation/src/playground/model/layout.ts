@@ -53,6 +53,17 @@ export const nodeHeight = (node: GraphNode) => (node.cell ? 20 : 0) + 30 + 22 * 
 export const COLUMN = 260;
 const GAP = 24;
 
+export type Box = Point & { width: number; height: number };
+/** The place for a new node of `size` at `at`, or below what is in the way there. */
+export function freeSpot(at: Point, size: { width: number; height: number }, taken: readonly Box[]): Point {
+  let y = at.y;
+  const beside = (b: Box) => at.x < b.x + b.width + GAP && b.x < at.x + size.width + GAP;
+  // From the top down, a box that has been passed is never in the way again.
+  for (const b of taken.filter(beside).sort((a, b) => a.y - b.y))
+    if (y < b.y + b.height + GAP && b.y < y + size.height + GAP) y = b.y + b.height + GAP;
+  return { x: at.x, y };
+}
+
 /**
  * Positions for every node on `canvas`: stored ones are kept; the others go in columns by how many steps they are
  * from a node with no inputs (left to right, as data flows), below the stored ones.

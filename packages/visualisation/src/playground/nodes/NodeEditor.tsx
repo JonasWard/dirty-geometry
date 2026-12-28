@@ -32,9 +32,9 @@ import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition
 import type { Evaluation } from '@dirty-geometry/vec2-recording/evaluate';
 import type { Analysis } from '@dirty-geometry/vec2-recording/schema/typing';
 import { describeValue } from '../describe';
-import { issuesByNode, type Canvas, type Graph, type GraphNode } from '../model/graph';
+import { issuesByNode, toGraph, type Canvas, type Graph, type GraphNode } from '../model/graph';
 import * as edits from '../model/graph-edits';
-import { autoLayout, type Layout } from '../model/layout';
+import { autoLayout, COLUMN, freeSpot, nodeHeight, type Layout } from '../model/layout';
 import * as ops from '../model/ops';
 import { isDoubleTap, selectionActions, type Tap } from '../model/selection';
 import { useStoreApi, type CommitOptions } from '../store';
@@ -128,6 +128,8 @@ function Canvas({
     into?: { node: string; port: string };
     /** Opened for the value of this node (its wire dragged onto the empty canvas): what can be read off it. */
     from?: string;
+    /** Opened with the + button: nobody chose the point, so the new node goes where there is room. */
+    anywhere?: boolean;
   } | null>(null);
   /** The nodes selected together (a box, Shift or Ctrl), and the selected wire. */
   const [picked, setPicked] = useState<string[]>([]);
@@ -147,7 +149,7 @@ function Canvas({
   const openPalette = (
     clientX: number,
     clientY: number,
-    target: { into?: { node: string; port: string }; from?: string } = {},
+    target: { into?: { node: string; port: string }; from?: string; anywhere?: boolean } = {},
   ) => {
     const rect = box.current!.getBoundingClientRect();
     setPalette({
@@ -272,8 +274,24 @@ function Canvas({
     },
     [edit],
   );
+  /** The new node `key` moved off the nodes already drawn. */
+  const settle = <D extends edits.GraphDoc>(doc: D, key: string | undefined): D => {
+    const node = key === undefined ? undefined : toGraph(doc.definition).byKey.get(key);
+    const at = node && doc.layout[node.key];
+    if (!at) return doc;
+    const taken = nodes.map((n) => ({
+      ...n.position,
+      width: n.measured?.width ?? COLUMN,
+      height: n.measured?.height ?? nodeHeight(n.data.node),
+    }));
+    const spot = freeSpot(at, { width: COLUMN, height: nodeHeight(node) }, taken);
+    return { ...doc, layout: { ...doc.layout, [node.key]: { x: Math.round(spot.x), y: Math.round(spot.y) } } };
+  };
   const pick = (entry: PaletteEntry) => {
-    const at = palette!.flow;
+    const { anywhere, into } = palette!;
+    // In a cluster a node added with + goes left of the one it feeds, as the data flows.
+    const target = anywhere && into ? positions[into.node] : undefined;
+    const at = target ? { x: target.x - COLUMN, y: target.y } : palette!.flow;
     setPalette(null);
     if ('read' in entry) {
       const { read } = entry;
@@ -290,17 +308,19 @@ function Canvas({
       doc = { ...doc, layout: { ...positions, ...doc.layout } };
       let expr: Expr | undefined = 'expr' in entry ? entry.expr : undefined;
       if ('callback' in entry) ({ expr, ...doc } = edits.withCallback(doc, entry.callback));
-      if (palette!.into) {
-        const { node, port } = palette!.into;
+      if (into) {
+        const { node, port } = into;
         if ('input' in entry) {
           const added = edits.addInputNode(doc, entry.input, at);
           return edits.connect(added, added.key, node, port);
         }
-        return edits.insertNode(doc, node, port, expr!, at);
+        const next = edits.insertNode(doc, node, port, expr!, at);
+        if (!anywhere) return next;
+        return settle(next, toGraph(next.definition).edges.find((e) => e.target === node && e.port === port)?.source);
       }
       const added = 'input' in entry ? edits.addInputNode(doc, entry.input, at) : edits.addNode(doc, expr!, at);
       onSelect(added.key);
-      return added;
+      return anywhere ? settle(added, added.key) : added;
     });
   };
 
@@ -356,17 +376,17 @@ function Canvas({
    * Opens the search at a point: on the main canvas for a new node there; in a cluster (one expression) for a node
    * that goes into the selected node's first empty input.
    */
-  const addAt = (clientX: number, clientY: number, node = selection.node) => {
-    if (canvas === 'main') return openPalette(clientX, clientY);
+  const addAt = (clientX: number, clientY: number, node = selection.node, anywhere = false) => {
+    if (canvas === 'main') return openPalette(clientX, clientY, { anywhere });
     const port = node?.inputs.find((p) => !p.filled) ?? node?.inputs.find((p) => p.literal !== undefined);
     if (!node || !port)
       return setError('In a cluster a node goes into an input: select a node with an empty input, or drag from one');
-    openPalette(clientX, clientY, { into: { node: node.key, port: port.key } });
+    openPalette(clientX, clientY, { into: { node: node.key, port: port.key }, anywhere });
   };
   /** + : the search in the middle of the scene. */
   const addFromButton = () => {
     const rect = box.current!.getBoundingClientRect();
-    addAt(rect.left + rect.width / 2 - 140, rect.top + 48);
+    addAt(rect.left + rect.width / 2 - 140, rect.top + 48, undefined, true);
   };
   const newCluster = () => {
     let made = '';

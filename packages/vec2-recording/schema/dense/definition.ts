@@ -17,6 +17,7 @@ import { DefinitionError, fail as raise } from '../../src/definition';
 import { NUMBER_TYPES, classJson, operationById, type Type } from '../schema';
 import { checkDefinition, members, parseTypeName, typeName, typer, widen, type FnType } from '../typing';
 import dense from '../vec2.dense.json';
+import versions from './versions.json';
 
 type F = Record<string, any>;
 /** The range each number type is packed with (`{ Coordinate: '±10@0.001' }`); otherwise its first range. */
@@ -27,6 +28,8 @@ export type NumericOptions = { custom?: Record<string, Record<string, CustomPres
 export type DenseDefinitionSchema = { schema: d.DenseSchema; options: NumericOptions };
 
 const fail = (message: string): never => raise(message, DefinitionError);
+/** The version of today's schema; 0 while it is unreleased. */
+export const CURRENT: number = versions.current;
 const hash = (text: string) => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 1);
 /** Written first in every payload: a payload packed with another schema is refused (but see `LEGACY`). */
 export const STAMP = hash(JSON.stringify([dense.fields, dense.templates]));
@@ -53,29 +56,44 @@ const legacySchema = (schema: d.DenseSchema): d.DenseSchema => ({
   ),
 });
 export const LEGACY_STAMP = hash(JSON.stringify([dense.fields, LEGACY_TEMPLATES]));
-const TEMPLATES = dense.templates as F[];
-const INDEX = new Map(TEMPLATES.map((t, i) => [t.name as string, i]));
+/** A version's schema, and what reading and writing look up in it. */
+type Layout = { schema: d.DenseSchema; templates: F[]; index: Map<string, number>; valueTemplates: F[] };
+function layoutOf(file: unknown): Layout {
+  const schema = file as d.DenseSchema;
+  const templates = schema.templates as F[];
+  const index = new Map(templates.map((t, i) => [t.name as string, i]));
+  // `MathJson` is template 0; the value templates end where `Any` starts.
+  return { schema, templates, index, valueTemplates: templates.slice(0, index.get('Any')) };
+}
+/** The layout of each version at hand: today's, and older ones once `loadSchemasFor` has loaded them. */
+const layouts = new Map<number, Layout>([[CURRENT, layoutOf(dense)]]);
+const layoutFor = (version: number): Layout =>
+  layouts.get(version) ?? fail(`The schema of version ${version} is not loaded`);
+/** Definitions are always written with today's. */
+const { templates: TEMPLATES, index: INDEX } = layoutFor(CURRENT);
 const ANY = TEMPLATES[INDEX.get('Any')!]!;
 /** The types a cell, an input or a function body can be packed as (and so declared as). */
 export const PACKABLE_TYPES: readonly string[] = Object.keys(ANY.variants).filter(Boolean);
-/** `MathJson` is template 0; the value templates end where `Any` starts. */
 const VALUE = { type: 'reference', name: 'value', ref: 0 };
-const VALUE_TEMPLATES = TEMPLATES.slice(0, INDEX.get('Any'));
-const ranges = (o: NumericOptions): d.NumericDefinition[] =>
-  (dense.definitions as unknown as d.NumericDefinition[]).map((n) => ({
+const ranges = (o: NumericOptions, { schema }: Layout): d.NumericDefinition[] =>
+  schema.definitions!.map((n) => ({
     ...n,
     presets: { ...n.presets, ...o.custom?.[n.name] },
   }));
 
 const cache = new Map<string, DenseDefinitionSchema>();
-export function createDefinitionSchema(options: NumericOptions = {}): DenseDefinitionSchema {
-  const key = JSON.stringify(options);
-  if (!cache.has(key))
-    cache.set(key, { options, schema: { ...(dense as unknown as d.DenseSchema), definitions: ranges(options) } });
+export function createDefinitionSchema(options: NumericOptions = {}, version = CURRENT): DenseDefinitionSchema {
+  const key = JSON.stringify([version, options]);
+  if (!cache.has(key)) {
+    const layout = layoutFor(version);
+    cache.set(key, { options, schema: { ...layout.schema, definitions: ranges(options, layout) } });
+  }
   return cache.get(key)!;
 }
-export const createValueSchema = (options: NumericOptions = {}) =>
-  d.schemaFromJson({ definitions: ranges(options), templates: VALUE_TEMPLATES, fields: [VALUE] });
+export function createValueSchema(options: NumericOptions = {}) {
+  const layout = layoutFor(CURRENT);
+  return d.schemaFromJson({ definitions: ranges(options, layout), templates: layout.valueTemplates, fields: [VALUE] });
+}
 
 export function resolvePreset(definitions: readonly d.NumericDefinition[], type: string, active: ActivePresets = {}) {
   const presets = definitions.find((definition) => definition.name === type)?.presets ?? {};
@@ -458,12 +476,15 @@ function readPayload(encoded: string, schema: d.DenseSchema): F {
 
 export function decodeDefinition(encoded: string, dense = createDefinitionSchema()) {
   const { schema } = dense;
+  const { templates, index } = layoutFor(CURRENT);
   const walk = walker(schema, {}, true);
   const data = readPayload(encoded, schema);
+  const fieldsOf = (t: F, key: string): F[] | undefined => templates[t.variants[key]]?.fields;
+  const keyOf = (f: F): string => templates[f.ref]!.name;
   const str = (chars: string[]) => chars.join('');
 
   function expr(o: F, key: string, names: Names): Expr {
-    const t = TEMPLATES[INDEX.get(key)!]!;
+    const t = templates[index.get(key)!]!;
     const only = (name: string) => fieldsOf(t, name)![0]!;
     const at = <T>(list: T[] | undefined, i: number, what: string) => list?.[i] ?? fail(`No ${what} ${i} here`);
     switch (o.type) {
@@ -635,15 +656,14 @@ export const decodeValue = (encoded: string, schema = createValueSchema()) =>
 
 /** The characters a stored string input may hold. */
 const PRINTABLE = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i));
-const NUMBER_DEFINITIONS = new Set((dense.definitions as { name: string }[]).map((n) => n.name));
 
 /** The field one input's value is packed in: a number in its type's range, a bit, text, or a class's own fields. */
-function inputField(type: string, name: string): F {
-  if (NUMBER_DEFINITIONS.has(type)) return { type: 'reference_numeric', name, ref: type };
+function inputField(type: string, name: string, { schema, index, valueTemplates }: Layout): F {
+  if (schema.definitions!.some((n) => n.name === type)) return { type: 'reference_numeric', name, ref: type };
   if (type === 'boolean') return { type: 'bool', name, defaultValue: false };
   if (type === 'string') return d.enumArray(name, d.enumeration('char', PRINTABLE), 0, 64);
-  const ref = classJson[type] === undefined ? undefined : INDEX.get(classJson[type]!);
-  if (ref === undefined || ref >= VALUE_TEMPLATES.length) fail(`An input of type ${type} cannot be stored`);
+  const ref = classJson[type] === undefined ? undefined : index.get(classJson[type]!);
+  if (ref === undefined || ref >= valueTemplates.length) fail(`An input of type ${type} cannot be stored`);
   return { type: 'reference', name, ref };
 }
 
@@ -652,12 +672,23 @@ const valuesCache = new Map<string, d.DenseSchema>();
  * The schema of the values of inputs of `types`, in that order. Names and types are not stored, nor a stamp:
  * whoever reads the values knows the inputs (a playground link's definition comes before them).
  */
-export function createInputValuesSchema(types: readonly string[], options: NumericOptions = {}): d.DenseSchema {
-  const key = JSON.stringify([types, options]);
+export function createInputValuesSchema(
+  types: readonly string[],
+  options: NumericOptions = {},
+  version = CURRENT,
+): d.DenseSchema {
+  const key = JSON.stringify([version, types, options]);
   if (!valuesCache.has(key)) {
+    const layout = layoutFor(version);
     // densing wants every template referenced; one always-empty optional value (1 bit) covers them all.
-    const fields = [...types.map((type, i) => inputField(type, `v${i}`)), d.optional('_', VALUE as d.DenseField)];
-    valuesCache.set(key, d.schemaFromJson({ definitions: ranges(options), templates: VALUE_TEMPLATES, fields }));
+    const fields = [
+      ...types.map((type, i) => inputField(type, `v${i}`, layout)),
+      d.optional('_', VALUE as d.DenseField),
+    ];
+    valuesCache.set(
+      key,
+      d.schemaFromJson({ definitions: ranges(options, layout), templates: layout.valueTemplates, fields }),
+    );
   }
   return valuesCache.get(key)!;
 }
@@ -688,9 +719,17 @@ export function encodeInputValues(
   return d.densing(schema, data);
 }
 
-/** The values written by `encodeInputValues` for inputs of `types`, in that order. */
-export function decodeInputValues(text: string, types: readonly string[], options: NumericOptions = {}): Expr[] {
-  const schema = createInputValuesSchema(types, options);
+/**
+ * The values written by `encodeInputValues` for inputs of `types`, in that order. `version`: that of the definition
+ * they belong to, as the values themselves do not say.
+ */
+export function decodeInputValues(
+  text: string,
+  types: readonly string[],
+  options: NumericOptions = {},
+  version = CURRENT,
+): Expr[] {
+  const schema = createInputValuesSchema(types, options, version);
   const data = d.undensing(schema, text) as F;
   const walk = walker(schema, {}, true);
   return (schema.fields as F[]).slice(0, types.length).map((field) => {

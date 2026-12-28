@@ -557,7 +557,8 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
       </div>
       {value !== undefined && (
         <div
-          className='truncate border-t border-dg-border/60 px-2 py-0.5 font-mono text-[10px] text-dg-subtle'
+          // As wide as the node is without it: a long error does not stretch the node.
+          className='w-0 min-w-full truncate border-t border-dg-border/60 px-2 py-0.5 font-mono text-[10px] text-dg-subtle'
           title={value}
         >
           → {value}

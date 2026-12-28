@@ -26,10 +26,11 @@ export function readValues(
   text: string | undefined,
   options: NumericOptions,
   inputs: readonly Input[],
+  version?: number,
 ): { values: Values; error?: string } {
   if (!text) return { values: {} };
   try {
-    return { values: decodeViewState(text, options, inputs) };
+    return { values: decodeViewState(text, options, inputs, version) };
   } catch {
     // An older link, or one cut short: the definition still opens, with its own values.
     return {

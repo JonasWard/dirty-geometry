@@ -16,6 +16,8 @@ import { drawableOutputs, drawnItems, isPlainType, outputColor, PLAYGROUND_COLOR
 import {
   decodeAppState,
   decodeViewState,
+  loadSchemas,
+  encodeOptions,
   encodeAppState,
   encodeViewState,
   formatHash,
@@ -27,6 +29,7 @@ import { DEFAULT_FAVOURITES } from '../src/playground/operations';
 import { fieldsType, hasFields, startOf } from '../src/playground/ShapeEditor';
 import type { Json } from '../src/playground/widgets';
 import { STARTERS } from '../src/playground/starters';
+import stamped from '../../vec2-recording/test/schema/dense/links-with-stamp.json';
 import { choosePresets } from '../src/playground/presets';
 import { parseDefinition } from '../src/playground/model/parse';
 import { printDefinition } from '../src/playground/model/print';
@@ -536,7 +539,7 @@ describe('viewer link', () => {
   const app = encodeAppState({ definition, options: {}, presets: {} });
 
   test('the app state is the definition alone; custom ranges go in front of it after a dot', () => {
-    expect(app).toMatch(/^[\w-]+$/);
+    expect(app).toMatch(/^[\w-]{2}~[\w-]+$/);
     expect(decodeAppState(app).definition).toEqual(definition);
     const custom = {
       options: { custom: { Coordinate: { site: { min: -500, max: 500, precision: 0.25 } } } },
@@ -544,7 +547,7 @@ describe('viewer link', () => {
       definition,
     };
     const text = encodeAppState(custom);
-    expect(text).toMatch(/^[\w-]+\.[\w-]+$/);
+    expect(text).toMatch(/^[\w-]+\.[\w-]{2}~[\w-]+$/);
     const read = decodeAppState(text);
     expect(read.options).toEqual(custom.options);
     expect(read.presets).toMatchObject({ Coordinate: 'site' });
@@ -589,7 +592,7 @@ describe('viewer link', () => {
     const tweaked = gear.inputs.map((input, i) => ({ ...input, value: [4.25, 3.61, 2.12, 3.46][i]! }));
     const view = encodeViewState({}, tweaked);
     expect(view.length).toBeLessThanOrEqual(14); // was 58 when names, types and the stamp were repeated
-    expect(view.slice(2, 8)).not.toBe(gearApp.slice(2, 8)); // no repeated stamp
+    expect(view).not.toContain('~'); // no repeated version
     // the whole round trip, as the page does it
     const { app: readApp, view: readView } = parseHash(formatHash(gearApp, view));
     const read = decodeViewState(readView!, {}, decodeAppState(readApp).definition.inputs);
@@ -600,6 +603,19 @@ describe('viewer link', () => {
     const view = encodeViewState({}, definition.inputs);
     expect(() => decodeViewState('!!', {}, definition.inputs)).toThrow();
     expect(() => decodeViewState(view, {}, [{ name: 'q', type: 'Circle2', value: 0 }])).toThrow();
+  });
+
+  test('links with a stamp open once their schema is loaded, their view part too', async () => {
+    const l = stamped.links.find((link) => link.id === 'custom-angle-range-and-view')!;
+    const text = `${encodeOptions(l.options!)}.${l.link}`;
+    await loadSchemas(text);
+    const read = decodeAppState(text);
+    expect(read).toMatchObject({ definition: l.definition, options: l.options, version: 2 });
+    const values = decodeViewState(l.view!, read.options, read.definition.inputs, read.version);
+    expect(Object.values(values).map((input) => input.value)).toEqual(l.values!);
+    expect(loadSchemas(encodeAppState(read))).toBeUndefined();
+    expect(loadSchemas('__~A')).toBeUndefined();
+    expect(() => decodeAppState('__~A')).toThrow('version 4095');
   });
 
   test('older links are not read', () => {

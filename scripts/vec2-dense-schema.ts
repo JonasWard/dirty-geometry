@@ -15,7 +15,7 @@
  *   - one **object template per operation signature** (`(self: Vec2, other: Vec2)`): `self` (instance members), then
  *     one field per parameter, typed by that parameter's expression union;
  *   - `Any`: an expression of any type, keyed by the type's name (cell roots, function bodies, `of`, function args).
- * - `fields`: stamp, inputs, functions and cells. Every union's discriminator is `type`.
+ * - `fields`: inputs, functions and cells. Every union's discriminator is `type`.
  */
 import {
   ARC_OPS,
@@ -406,7 +406,6 @@ export function renderDenseSchema({ numbers, types, modules }: Schema): string {
   const named = (name: string, max: number, ...fields: Field[]) =>
     array(`${name}s`, { type: 'object', name, fields: [text('name'), ...fields] }, max);
   const fields = [
-    { type: 'int', name: 'stamp', min: 0, max: 0xffffffff },
     named('input', LIMITS.inputs, any('value')),
     named(
       'function',

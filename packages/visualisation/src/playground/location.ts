@@ -9,12 +9,15 @@ import { decodeLayout } from './model/layout';
 export const starter = (): Document => ({ definition: STARTERS[0]!.build(), options: {}, presets: {}, auto: true });
 
 /** The state to start with: a link's app state, else (no link, or one that cannot be read) a starter. */
-export function initialDocument(app: string, layout?: string): { document: Document; error?: string } {
+export function initialDocument(
+  app: string,
+  layout?: string,
+): { document: Document; version?: number; error?: string } {
   if (!app) return { document: starter() };
   try {
     // A shared link keeps the presets it was written with, and the node view's positions when they fit.
-    const read = decodeAppState(app);
-    return { document: { ...read, auto: false, layout: decodeLayout(layout, toGraph(read.definition)) } };
+    const { version, ...read } = decodeAppState(app);
+    return { version, document: { ...read, auto: false, layout: decodeLayout(layout, toGraph(read.definition)) } };
   } catch (error) {
     return { document: starter(), error: `Could not read the link: ${(error as Error).message}` };
   }

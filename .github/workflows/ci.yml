@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # the commit before, for the released schema versions
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -31,6 +33,11 @@ jobs:
 
       - name: Check the vec2 schema is current
         run: bun run schema:check
+
+      # Links name the schema they were written with, so main only takes released ones. Other branches may iterate.
+      - name: Check the vec2 schema is released
+        if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+        run: bun run schema:check --released HEAD^1
 
       - name: Test
         run: bun run test

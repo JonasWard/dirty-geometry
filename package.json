@@ -15,6 +15,7 @@
     "build:npm:check": "bun scripts/build-package.ts fn --check && bun scripts/build-package.ts vec2 --check && bun scripts/build-package.ts vec2-recording --check",
     "schema": "bun scripts/vec2-schema.ts",
     "schema:check": "bun scripts/vec2-schema.ts --check",
+    "schema:release": "bun scripts/vec2-schema.ts --release",
     "ai:eval": "bun scripts/ai-eval.ts",
     "format": "prettier --write \"packages/**/*.{ts,tsx,json}\"",
     "format:check": "prettier --check \"packages/**/*.{ts,tsx,json}\""

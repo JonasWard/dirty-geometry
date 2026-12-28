@@ -24,7 +24,7 @@ import { decodeLayout } from './model/layout';
 import { NodeEditor } from './nodes/NodeEditor';
 import { usePreview } from './nodes/preview';
 import { createPlaygroundStore, StoreContext, useAnalysis, usePlayground, useStoreApi } from './store';
-import { decodeAppState, encodeViewState, formatHash, parseHash } from './url';
+import { decodeAppState, encodeViewState, formatHash, loadSchemas, parseHash } from './url';
 import { InputValueEditor } from './ShapeEditor';
 import { changedInputs, readValues, ViewerPanel, type Values } from './Viewer';
 
@@ -44,11 +44,23 @@ const button =
 export type PlaygroundAbout = { title: ReactNode; body: ReactNode };
 
 export function Playground({ about }: { about?: PlaygroundAbout } = {}) {
+  // An older link waits for the schema it was written with; any other opens at once.
+  const [loading] = useState(() =>
+    typeof window === 'undefined' ? undefined : loadSchemas(parseHash(window.location.hash).app),
+  );
+  const [ready, setReady] = useState(!loading);
+  useEffect(() => void loading?.then(() => setReady(true)), [loading]);
+  return ready ? <LoadedPlayground about={about} /> : null;
+}
+
+function LoadedPlayground({ about }: { about?: PlaygroundAbout }) {
   const [initial] = useState(() => {
     const parsed = parseHash(typeof window === 'undefined' ? '' : window.location.hash);
-    const { document, error } = initialDocument(parsed.app, parsed.layout);
+    const { document, version, error } = initialDocument(parsed.app, parsed.layout);
     // A link that cannot be read opens the starter in the editor; its view part means nothing then.
-    const read = error ? { values: {} } : readValues(parsed.view, document.options, document.definition.inputs);
+    const read = error
+      ? { values: {} }
+      : readValues(parsed.view, document.options, document.definition.inputs, version);
     // An unreadable view part (from an older link) opens the editor, with the notice.
     const view: View = parsed.view && !error && !read.error ? 'view' : 'edit';
     return { store: createPlaygroundStore(document), view, values: read.values, error: error ?? read.error };
@@ -154,14 +166,22 @@ function PlaygroundView({
       if (hash === lastHash.current) return;
       lastHash.current = hash;
       const parsed = parseHash(hash);
+      const loading = loadSchemas(parsed.app);
+      if (!loading) return open(parsed);
+      // Unless the page moved on (an edit, or another link) while the older schema loaded.
+      void loading.then(() => lastHash.current === hash && open(parsed));
+    };
+    const open = (parsed: ReturnType<typeof parseHash>) => {
+      let version: number | undefined;
       let loadedOptions = store.getState().options;
       const current = store.getState().encoding;
       if (parsed.app && (parsed.app !== current.hash || parsed.layout !== current.layout)) {
         try {
-          const read = decodeAppState(parsed.app);
+          const { version: written, ...read } = decodeAppState(parsed.app);
           const layout = decodeLayout(parsed.layout, toGraph(read.definition));
           store.getState().load({ ...read, auto: false, layout }, 'push');
           loadedOptions = read.options;
+          version = written;
           setNotice(undefined);
         } catch (error) {
           // Keep what is open; the next write puts its link back.
@@ -170,7 +190,7 @@ function PlaygroundView({
           return;
         }
       }
-      const read = readValues(parsed.view, loadedOptions, store.getState().definition.inputs);
+      const read = readValues(parsed.view, loadedOptions, store.getState().definition.inputs, version);
       const next: View = parsed.view && !read.error ? 'view' : 'edit';
       lastView.current = next;
       setView(next);

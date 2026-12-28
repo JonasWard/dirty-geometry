@@ -37,7 +37,7 @@ bun run dev
 | --- | --- |
 | `/lab/` | Hub: every demo of both libraries |
 | `/lab/vec2/`, `/lab/graph/` | One library's demos |
-| `/lab/vec2/playground/` | Build a vec2 definition as cells of expressions (edited in place, as code or as JSON) with your own functions; the state is in the URL hash: `#/<app>` (the definition as a densing string, after its custom number ranges and a `.` when it has any), or `#/<app>/<view>` for the View tab, where only the input values change (the view state holds them) |
+| `/lab/vec2/playground/` | Build a vec2 definition as cells of expressions (edited in place, as code or as JSON) with your own functions; the state is in the URL hash: `#/<app>` (the definition as its schema version, `~` and a densing string, after its custom number ranges and a `.` when it has any), or `#/<app>/<view>` for the View tab, where only the input values change (the view state holds them) |
 | `/lab/vec2/<demo>/`, `/lab/graph/<demo>/` | One demo, e.g. `/lab/vec2/curves/`, `/lab/graph/path-search/`, `/lab/vec2/definitions/` (recorded definitions) |
 
 Under a vec2 demo's overview, a card opens that demo's **playground example**. The examples are in `packages/visualisation/src/playground/lab-examples.ts`; the card's picture (`/sketches/example-<demo>.svg`) and link are made from them at build time. A new vec2 demo needs three things: its example there, with at least one input and an output that is drawn; a sentence under `lab.examples` in each dictionary; and, for an output of a new kind, a case in `components/sketches/definition.ts`. A test, or the build, says which is missing. Graph demos have none, as the playground has no graph operations.
@@ -94,7 +94,7 @@ The site is a static export (`bun run build` writes `out/`, one `<route>/index.h
 **Render.** `render.yaml` is a Blueprint for a free static site:
 
 1. In the Render dashboard, choose **New → Blueprint** and pick this repository.
-2. Render builds `main` with a pinned Bun from npm, publishes `out/` and redeploys on every push.
+2. Render builds `main` with a pinned Bun from npm, publishes `out/` and redeploys on every push that passes CI.
 
 The site is served at the root (https://dirty-geometry.onrender.com/). Sitemap and robots.txt use Render's `RENDER_EXTERNAL_URL`; for a custom domain, add `SITE_URL` (e.g. `https://geometry.example.com`) to the service's environment. To host under a sub-path instead, build with `NEXT_PUBLIC_BASE_PATH` (e.g. `/dirty-geometry`).
 

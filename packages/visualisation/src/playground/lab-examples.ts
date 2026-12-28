@@ -13,7 +13,7 @@ const L_SHAPE = `new Polygon2([
   ])`;
 
 const CURVES = `
-export function definition(length: Length = 9, x: Coordinate = 5): {
+export function definition(length: Length = 4, x: Coordinate = 8): {
   curve: Polyline2; along: Vec2; query: Vec2; closest: Vec2;
 } {
   const curve = new Polyline2([new Vec2(0, 0), new Vec2(4, 6), new Vec2(8, 0), new Vec2(12, 6)]);
@@ -150,9 +150,13 @@ function bar(interval: Interval2, i: Index, y: Coordinate) {
   return new Line2(new Vec2(interval.min, y), new Vec2(interval.max, y));
 }
 
+function stagger(interval: Interval2, i: Index) {
+  return bar(interval, i, 2 + i * 0.3);
+}
+
 export function definition(gap: Coordinate = 1): { given: Line2[]; merged: Line2[]; free: Line2[] } {
   const intervals = [new Interval2(0, 2), new Interval2(1.5, 3), new Interval2(3 + gap, 6)];
-  const given = lib.map(intervals, bar, 2);
+  const given = lib.map(intervals, stagger);
   const merged = lib.map(Interval2.merge(intervals), bar, 1);
   const free = lib.map(Interval2.complement(intervals, new Interval2(-1, 8)), bar, 0);
   return { given, merged, free };
@@ -228,3 +232,6 @@ export const labExample = (id: string): Definition | undefined =>
 /** The part of a playground link that opens a definition: `#/<app state>`. */
 export const playgroundHash = (definition: Definition): string =>
   `#/${encodeAppState({ definition, options: {}, presets: choosePresets(definition) })}`;
+
+/** What the playground draws of a definition, for pictures made without it. */
+export { drawnItems } from './draw';

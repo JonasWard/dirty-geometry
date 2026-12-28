@@ -12,6 +12,7 @@ import {
   decodeInputValues,
   encodeDefinition,
   encodeInputValues,
+  loadSchemasFor,
 } from '@dirty-geometry/vec2-recording/schema/dense/definition';
 import type { NumericPreset as CustomPreset } from 'densing';
 import type { ActivePresets, NumericOptions } from '@dirty-geometry/vec2-recording/schema/dense/definition';
@@ -90,13 +91,28 @@ export function encodeAppState(state: PlaygroundState): string {
   return hasCustomRanges(state.options) ? `${encodeOptions(state.options)}.${definition}` : definition;
 }
 
-/** An app state written by `encodeAppState`; throws when the text is not one. */
-export function decodeAppState(text: string): PlaygroundState {
+/**
+ * Loads the older schemas `decodeAppState` needs for `text`; undefined when it can be read at once (a link of today's
+ * version, or one that cannot be read at all). Never rejects: reading the link then says what is wrong.
+ */
+export function loadSchemas(text: string): Promise<unknown> | undefined {
+  try {
+    return loadSchemasFor(text.split('.').at(-1)!)?.catch(() => undefined);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * An app state written by `encodeAppState`, with the schema version it was written with; throws when the text is not
+ * one. An older link needs `loadSchemas` first.
+ */
+export function decodeAppState(text: string): PlaygroundState & { version: number } {
   const parts = text.split('.');
   if (parts.length > 2 || !parts.at(-1)) throw new Error('The link has no definition');
   const options = parts.length === 2 ? decodeOptions(parts[0]!) : {};
   const decoded = decodeDefinition(parts.at(-1)!, createDefinitionSchema(options));
-  return { options, presets: decoded.presets, definition: decoded.definition };
+  return { options, presets: decoded.presets, definition: decoded.definition, version: decoded.version };
 }
 
 /**
@@ -116,16 +132,18 @@ export function encodeViewState(options: NumericOptions, inputs: readonly Input[
   return encodeInputValues(inputs, choosePresets(inputsOnly, {}, schema), options);
 }
 
-/** The values written by `encodeViewState` for `inputs` (the definition's), by input name. */
+/** The values written by `encodeViewState` for `inputs` (the definition's), by input name; `version`: the app state's. */
 export function decodeViewState(
   text: string,
   options: NumericOptions,
   inputs: readonly Input[],
+  version?: number,
 ): Record<string, Input> {
   const values = decodeInputValues(
     text,
     inputs.map((input) => input.type),
     options,
+    version,
   );
   return Object.fromEntries(inputs.map((input, i) => [input.name, { ...input, value: values[i]! }]));
 }

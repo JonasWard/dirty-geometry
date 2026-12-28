@@ -334,13 +334,18 @@ function Canvas({
     () => (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 0.6 : 0.2),
     [],
   );
-  // Fit the view when another canvas opens (only then: the React Flow instance is a new object on every render).
-  const fit = useRef(flow.fitView);
-  fit.current = flow.fitView;
+  // Fit the view when another canvas or a starter opens (only then: the React Flow instance is a new object on every
+  // render). With no node to fit, the zoom of the graph before would make the first ones tiny.
+  const [started, setStarted] = useState(0);
+  const fit = useRef(() => {});
+  fit.current = () =>
+    void (graph.nodes.length
+      ? flow.fitView({ padding: 0.15, duration: 200, minZoom: fitMinZoom })
+      : flow.setViewport({ x: 0, y: 0, zoom: 1 }));
   useEffect(() => {
-    const timer = setTimeout(() => fit.current({ padding: 0.15, duration: 200, minZoom: fitMinZoom }), 30);
+    const timer = setTimeout(() => fit.current(), 30);
     return () => clearTimeout(timer);
-  }, [canvas]);
+  }, [canvas, started]);
 
   // A double click on a cluster opens it. The browser counts the clicks (`detail`): React Flow's own double click is
   // lost, as the first click selects the node and redraws it.
@@ -740,6 +745,8 @@ function Canvas({
                       className='block w-full rounded px-1.5 py-1 text-left text-xs hover:bg-dg-sky-100 coarse:py-1.5'
                       onClick={() => {
                         onStarter?.(s.id);
+                        setCanvas('main');
+                        setStarted((n) => n + 1);
                         setPanel(null);
                       }}
                     >

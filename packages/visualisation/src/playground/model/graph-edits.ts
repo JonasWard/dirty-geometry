@@ -17,8 +17,8 @@ import {
   typer,
   type Analysis,
 } from '@dirty-geometry/vec2-recording/schema/typing';
-import type { Type } from '@dirty-geometry/vec2-recording/schema/schema';
-import { defaultLiteral } from '../defaults';
+import { operationById, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
+import { defaultLiteral, startArgs } from '../defaults';
 import { canvasOf, isInline, nodeKey, toGraph, type Graph, type GraphNode, type Owner, type Port } from './graph';
 import { moveItemsLayout, remapLayout, wrapLayout, type Layout, type Point } from './layout';
 import * as ops from './ops';
@@ -186,6 +186,8 @@ function isPlaceholder(definition: Definition, target: GraphNode, port: Port): b
   const path = [...target.path, ...port.path];
   const held = JSON.stringify(exprAt(definition, target.owner!, path));
   if (held === '[]' || held === JSON.stringify(defaultLiteral(port.slot))) return true;
+  const op = target.kind === 'op' ? operationById.get((target.expr as { op: string }).op) : undefined;
+  if (op && port.path[0] === 'args' && held === JSON.stringify(startArgs(op)[port.path[1]!])) return true;
   const index = path.at(-1);
   if (!port.item || typeof index !== 'number' || index === 0) return false;
   return held === JSON.stringify(exprAt(definition, target.owner!, [...path.slice(0, -1), index - 1]));
@@ -201,14 +203,10 @@ export function connect(doc: GraphDoc, sourceKey: string, targetKey: string, por
   let port = portOf(target, portKey);
   // What the port holds now stays on the canvas: an anonymous node there becomes a cell.
   const held = graph.edges.find((e) => e.target === targetKey && e.port === portKey);
-  if (
-    held &&
-    !nameOf(nodeOf(graph, held.source)) &&
-    target.owner?.kind === 'cell' &&
-    held.source !== sourceKey &&
-    !isPlaceholder(doc.definition, target, port)
-  ) {
-    doc = promote(doc, held.source).doc;
+  if (held && !nameOf(nodeOf(graph, held.source)) && target.owner?.kind === 'cell' && held.source !== sourceKey) {
+    // What it was started with goes, its place too: the node wired in may take over its key.
+    if (isPlaceholder(doc.definition, target, port)) doc = { ...doc, layout: dropLayout(doc.layout, held.source) };
+    else doc = promote(doc, held.source).doc;
     graph = toGraph(doc.definition);
   }
   let source = nodeOf(graph, sourceKey);
@@ -241,6 +239,10 @@ export function connect(doc: GraphDoc, sourceKey: string, targetKey: string, por
     nodeKey(target.owner!, [...target.path, ...port.path, ...parts.map(() => 'of')]),
   );
 }
+
+/** The layout without node `key` and the nodes inside it. */
+const dropLayout = (layout: Layout, key: string): Layout =>
+  Object.fromEntries(Object.entries(layout).filter(([k]) => k !== key && !k.startsWith(`${key}.`)));
 
 /** A cell the viewer added (`name`) that now feeds one port goes back inside it, as the node `key`. */
 function foldIn(doc: GraphDoc, name: string | undefined, key: string): GraphDoc {

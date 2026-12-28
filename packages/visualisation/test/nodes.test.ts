@@ -7,8 +7,15 @@ import { issuesByNode, nodeKey, outKey, toDefinition, toGraph } from '../src/pla
 import * as edits from '../src/playground/model/graph-edits';
 import * as ops from '../src/playground/model/ops';
 import { isDoubleTap, selectionActions } from '../src/playground/model/selection';
-import { autoLayout, COLUMN, decodeLayout, encodeLayout, remapLayout } from '../src/playground/model/layout';
-import { browsePalette, freshOp, paletteEntries, readEntries, searchPalette } from '../src/playground/nodes/Palette';
+import { autoLayout, COLUMN, decodeLayout, encodeLayout, freeSpot, remapLayout } from '../src/playground/model/layout';
+import {
+  browsePalette,
+  fieldEntries,
+  freshOp,
+  paletteEntries,
+  readEntries,
+  searchPalette,
+} from '../src/playground/nodes/Palette';
 import { previewOf } from '../src/playground/nodes/preview';
 import { STARTERS } from '../src/playground/starters';
 import { formatHash, parseHash } from '../src/playground/url';
@@ -129,6 +136,19 @@ describe('the layout', () => {
     expect(kept['c:point']).toEqual({ x: -50, y: 7 });
     // The others go below the stored ones.
     expect(kept['i:t']!.y).toBeGreaterThan(7);
+  });
+
+  test('a new node goes below what is in its way', () => {
+    const size = { width: 100, height: 50 };
+    const box = (x: number, y: number) => ({ x, y, ...size });
+    expect(freeSpot({ x: 10, y: 20 }, size, [])).toEqual({ x: 10, y: 20 });
+    // Beside, and well below: not in the way.
+    expect(freeSpot({ x: 0, y: 0 }, size, [box(300, 0), box(0, 200)])).toEqual({ x: 0, y: 0 });
+    // Several, in any order: past them all, also where the gap between two is too small.
+    const taken = [box(20, 100), box(0, 0)];
+    const spot = freeSpot({ x: 0, y: 10 }, size, taken);
+    expect(spot).toEqual({ x: 0, y: 174 });
+    expect(freeSpot(spot, size, taken)).toEqual(spot);
   });
 
   test('keys move with a renamed or promoted node', () => {
@@ -455,6 +475,9 @@ describe('reading off a value', () => {
     expect(readEntries('Coordinate')).toEqual([]);
     expect(readEntries('Vec2').every((e) => e.group === 'Methods')).toBe(true);
     expect(readEntries('Distance2Result').map((e) => e.label)).toEqual(['.distance', '.a', '.b']);
+    // Beside everything else, for a selected node: its fields only.
+    expect(fieldEntries('Boolean2Result').map((e) => e.label)).toContain('.polygons');
+    expect(fieldEntries('Vec2')).toEqual([]);
   });
 });
 

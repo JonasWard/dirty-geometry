@@ -122,6 +122,9 @@ export const readEntries = (type: Type): PaletteEntry[] => [
   })),
 ];
 
+/** The fields and items that can be read off a selected node of type `of`, listed with everything else. */
+export const fieldEntries = (of: Type): PaletteEntry[] => readEntries(of).filter((e) => e.group === 'Fields');
+
 /** The entries matching every word of `query`, best first: a name that is the query, then one starting with it. */
 export function searchPalette(entries: readonly PaletteEntry[], query: string, limit = 80): PaletteEntry[] {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -181,6 +184,7 @@ const choice =
 export function Palette({
   definition,
   from,
+  selected,
   at,
   onPick,
   onClose,
@@ -188,6 +192,8 @@ export function Palette({
   definition: Definition;
   /** Opened for a value of this type: only what can be read off it is offered. */
   from?: Type;
+  /** The type of the selected node: its fields are offered first. */
+  selected?: Type;
   /** Where to show it, in the canvas element's pixels. */
   at: { x: number; y: number };
   onPick: (entry: PaletteEntry) => void;
@@ -197,8 +203,11 @@ export function Palette({
   const [query, setQuery] = useState('');
   const favourites = useFavourites();
   const all = useMemo(
-    () => (from === undefined ? paletteEntries(definition, favourites.ids) : readEntries(from)),
-    [definition, favourites.ids, from],
+    () =>
+      from === undefined
+        ? [...(selected === undefined ? [] : fieldEntries(selected)), ...paletteEntries(definition, favourites.ids)]
+        : readEntries(from),
+    [definition, favourites.ids, from, selected],
   );
   const [group, setGroup] = useState<PaletteGroup | null>(null);
   const { entries: found, moreOperations } = browsePalette(all, query, group, favourites.ids);
@@ -207,13 +216,14 @@ export function Palette({
   // A finger browses first: on a touch screen the field does not take focus (and the keyboard stays down).
   const touch = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches, []);
   useEffect(() => {
+    // Not mousedown: the canvas stops that one, to pan.
     const outside = (event: MouseEvent) => ref.current && !ref.current.contains(event.target as Node) && onClose();
     // Esc closes it wherever the focus is (on a touch screen the search field is never focused).
     const escape = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
-    document.addEventListener('mousedown', outside);
+    document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
     return () => {
-      document.removeEventListener('mousedown', outside);
+      document.removeEventListener('pointerdown', outside);
       document.removeEventListener('keydown', escape);
     };
   }, [onClose]);

@@ -5,6 +5,8 @@ services:
     runtime: static
     name: dirty-geometry
     branch: main
+    # Only what passed CI: a link made with an unreleased schema could never be read again.
+    autoDeployTrigger: checksPass
     # Bun is pinned and fetched from npm, so the build works in Render's Node build image.
     buildCommand: npx --yes bun@1.4.2 install --frozen-lockfile && npx --yes bun@1.4.2 run build
     staticPublishPath: ./out

@@ -7,6 +7,7 @@
  * - packages/vec2-recording/schema/dense/versions/<n>.json: the schema of version n, as released.
  * - packages/vec2-recording/schema/dense/frozen.ts: loads those files on demand.
  */
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -59,6 +60,15 @@ export function release(dense: string, released: Released): Released {
   mkdirSync(path.dirname(frozenFile(version)), { recursive: true });
   writeFileSync(frozenFile(version), dense);
   return { ...released, [version]: { hash: schemaHash(dense) } };
+}
+
+/** The released versions at a git ref; none when it has no versions file yet. */
+export function releasedAt(ref: string): Released {
+  const repoRoot = path.resolve(import.meta.dir, '..');
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' });
+  const file = path.relative(repoRoot, versionsFile);
+  git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`); // throws on a ref that is not there
+  return git('ls-tree', ref, '--', file) ? JSON.parse(git('show', `${ref}:${file}`)).released : {};
 }
 
 /** What keeps `versions` from being merged; `before`: the released versions of the branch it goes to. */

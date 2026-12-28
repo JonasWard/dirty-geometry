@@ -13,6 +13,8 @@
  *
  *   bun run schema          # regenerate
  *   bun run schema:check    # fail when the committed files are stale
+ *   bun run schema:check --released <ref>   # also fail when the dense schema has no version, or when a version released
+ *                                           # at <ref> (the branch it is merged to) was changed or removed
  *   bun run schema:release  # regenerate, and give a changed dense schema the next version
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -21,7 +23,16 @@ import * as prettier from 'prettier';
 import ts from 'typescript';
 import { SKIP_CLASSES, SKIP_MEMBERS } from '../packages/vec2-recording/schema/policy';
 import { NUMBERS } from '../packages/vec2/src/core/numbers';
-import { loadersFile, readVersions, release, renderLoaders, renderVersions, versionsFile } from './schema-versions';
+import {
+  loadersFile,
+  readVersions,
+  release,
+  releasedAt,
+  releaseProblems,
+  renderLoaders,
+  renderVersions,
+  versionsFile,
+} from './schema-versions';
 import { renderDenseSchema } from './vec2-dense-schema';
 
 const repoRoot = path.resolve(import.meta.dir, '..');
@@ -532,6 +543,16 @@ if (import.meta.main) {
         `Stale: ${stale.map((key) => path.relative(repoRoot, schemaFiles[key])).join(', ')}. Run \`bun run schema\`.`,
       );
       process.exit(1);
+    }
+    const gate = process.argv.indexOf('--released');
+    if (gate >= 0) {
+      const ref = process.argv[gate + 1];
+      if (!ref) throw new Error('--released needs the git ref to compare with');
+      const problems = releaseProblems(readVersions(), releasedAt(ref));
+      if (problems.length > 0) {
+        console.error(problems.join('\n'));
+        process.exit(1);
+      }
     }
     console.log('vec2 schema is up to date.');
   } else {

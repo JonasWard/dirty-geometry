@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
-import { densing, schemaFromJson, undensing } from 'densing';
+import { beforeAll, describe, expect, test } from 'bun:test';
+import { base64url, densing, schemaFromJson, undensing } from 'densing';
 import { Vec2 } from '@dirty-geometry/vec2/core/vec2';
 import { Line2 } from '@dirty-geometry/vec2/geometry/primitives/line2';
 import { defaultRegistry } from '@dirty-geometry/vec2/io/default-registry';
@@ -12,6 +12,8 @@ import { operationById, operations, types } from '../../../schema/schema';
 import { assignable } from '../../../schema/typing';
 import {
   createDefinitionSchema,
+  createInputValuesSchema,
+  CURRENT,
   createValueSchema,
   decodeDefinition,
   decodeInputValues,
@@ -19,12 +21,12 @@ import {
   encodeDefinition,
   encodeInputValues,
   encodeValue,
-  LEGACY_STAMP,
+  loadSchemasFor,
   resolvePreset,
-  STAMP,
 } from '../../../schema/dense/definition';
 import { arbitraryDefinition } from '../../recording/arbitrary';
 import before from './links-before-constants.json';
+import stamped from './links-with-stamp.json';
 import v3Fixtures from './v3/fixtures.json';
 
 const fixtures = v3Fixtures as unknown as { name: string; dense: string; definition: DefinitionV3 }[];
@@ -39,24 +41,54 @@ const def = (cells: Definition['cells'], inputs: Definition['inputs'] = []): Def
 });
 const point = (x: number, y: number) => ({ op: 'Vec2.new', args: { x, y } });
 
-describe('links from before constants', () => {
-  test('the older schema can still be derived', () => {
-    // When this fails, the vec2 operations (or the schema's shape) changed. Do not update the fixture: keep the schema
-    // of these links as a file with its own decoder, as v3/ does, or they stop opening.
-    expect(LEGACY_STAMP).toBe(before.stamp);
-    expect(STAMP).not.toBe(LEGACY_STAMP);
+type Link = { id: string; link: string; options?: object; definition: unknown; view?: string; values?: unknown[] };
+const older = [
+  ...(before.links as Link[]).map((l) => [`version 1: ${l.id}`, 1, l] as const),
+  ...(stamped.links as Link[]).map((l) => [`version 2: ${l.id}`, 2, l] as const),
+];
+
+describe('links with a stamp', () => {
+  beforeAll(async () => void (await loadSchemasFor(before.links[0]!.link)));
+
+  test.each(older)('%s reads as it did, and is written again', (_, version, l) => {
+    const schema = createDefinitionSchema(l.options ?? {});
+    const read = decodeDefinition(l.link, schema);
+    expect(read.version).toBe(version);
+    expect(read.definition).toEqual(l.definition as Definition);
+    const again = encodeDefinition(read.definition, read.presets, schema);
+    expect(decodeDefinition(again, schema)).toMatchObject({ definition: read.definition, version: CURRENT });
   });
-  test.each(before.links.map((l) => [l.id, l] as const))('%s reads as it did, and is written again', (_, l) => {
-    const schema = createDefinitionSchema('options' in l ? (l.options as object) : {});
-    const { definition, presets } = decodeDefinition(l.link, schema);
-    expect(definition).toEqual(l.definition as unknown as Definition);
-    const again = encodeDefinition(definition, presets, schema);
-    expect(again).not.toBe(l.link);
-    expect(decodeDefinition(again, schema).definition).toEqual(definition);
+
+  test('input values are read with the version of their definition', () => {
+    const l = (stamped.links as Link[]).find((link) => link.view)!;
+    expect(decodeInputValues(l.view!, ['Radians'], l.options, 2)).toEqual(l.values as never);
+    // A custom range counts the ranges before it, which version 2 has one more of.
+    const degree = { $presets: { Radians: 'degree' }, v0: 45, _: null };
+    const text = densing(createInputValuesSchema(['Radians'], l.options, 1), degree);
+    expect(decodeInputValues(text, ['Radians'], l.options, 1)).toEqual([45]);
+    expect(() => decodeInputValues(text, ['Radians'], l.options, 2)).toThrow();
   });
+
   test('neither an unknown stamp nor a broken payload is read', () => {
     expect(() => decodeDefinition('AAAA')).toThrow();
     expect(() => decodeDefinition(before.links[0]!.link.slice(0, 40))).toThrow();
+  });
+});
+
+describe('versions', () => {
+  const link = encodeDefinition(def([{ name: 'p', expr: point(1, 2) }]));
+
+  test('a definition starts with its version in 12 bits, and is read at once', () => {
+    expect(link.slice(0, 3)).toBe(`${base64url[CURRENT >> 6]}${base64url[CURRENT & 63]}~`);
+    expect(loadSchemasFor(link)).toBeUndefined();
+  });
+
+  test('a version this build does not know is refused by its number', () => {
+    expect(() => decodeDefinition(`__~${link.slice(3)}`)).toThrow('version 4095, which this build does not know');
+    expect(() => loadSchemasFor(`BA~${link.slice(3)}`)).toThrow('version 64, which');
+    for (const bad of ['~', 'A~', 'AAA~', '.A~'])
+      expect(() => decodeDefinition(bad + link.slice(3))).toThrow('version');
+    if (CURRENT !== 0) expect(() => decodeDefinition(`AA~${link.slice(3)}`)).toThrow('unreleased');
   });
 });
 
@@ -213,13 +245,6 @@ describe('definitions', () => {
   test('declared cell types are kept', () => {
     const definition = def([{ name: 'r', expr: 2, type: 'Length' }], [{ name: 'w', type: 'Coordinate', value: 3 }]);
     expect(roundTrip(definition)).toEqual(definition);
-  });
-
-  test('payloads from another vec2 schema are rejected with a clear error', () => {
-    const { schema } = createDefinitionSchema();
-    const definition = fromV3(recordPlate());
-    const data = undensing(schema, encodeDefinition(definition)) as Record<string, unknown>;
-    expect(() => decodeDefinition(densing(schema, { ...data, stamp: 1 }))).toThrow(/another version/);
   });
 });
 
@@ -404,7 +429,7 @@ describe('input values alone', () => {
     expect(decodeInputValues(text, types)).toEqual(inputs.map((input) => input.value));
   });
 
-  test('only the values are stored: no names, types or stamp', () => {
+  test('only the values are stored: no names, types or version', () => {
     const four = ['a', 'b', 'c', 'd'].map((name, i) => ({ name, type: 'Length', value: [4.25, 3.61, 2.12, 3.46][i]! }));
     const renamed = four.map((input) => ({ ...input, name: `${input.name}_much_longer_name` }));
     const text = encodeInputValues(four, { Length: '0..10@0.01' });

@@ -8,7 +8,6 @@
  * The schema is used as generated, without densing's `schemaFromJson`, so loading it costs nothing; tests check that
  * `schemaFromJson` accepts it.
  */
-import { isConstant } from '@dirty-geometry/fn/math';
 import * as d from 'densing';
 import { isSharedForm } from '@dirty-geometry/fn/forms';
 import { isArcOp, isLogOp, isTrigOp, isUnary } from '@dirty-geometry/fn/math';
@@ -17,6 +16,7 @@ import { DefinitionError, fail as raise } from '../../src/definition';
 import { NUMBER_TYPES, classJson, operationById, type Type } from '../schema';
 import { checkDefinition, members, parseTypeName, typeName, typer, widen, type FnType } from '../typing';
 import dense from '../vec2.dense.json';
+import { frozen } from './frozen';
 import versions from './versions.json';
 
 type F = Record<string, any>;
@@ -30,32 +30,6 @@ export type DenseDefinitionSchema = { schema: d.DenseSchema; options: NumericOpt
 const fail = (message: string): never => raise(message, DefinitionError);
 /** The version of today's schema; 0 while it is unreleased. */
 export const CURRENT: number = versions.current;
-const hash = (text: string) => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 1);
-/** Written first in every payload: a payload packed with another schema is refused (but see `LEGACY`). */
-export const STAMP = hash(JSON.stringify([dense.fields, dense.templates]));
-/**
- * The schema before numbers could be constants (`pi`, `tau`, `e`): today's, with those names taken off the end of its
- * one list of named numbers. Payloads with its stamp are still read. This only holds while the rest of the schema is
- * what it was then: a test compares the stamp with links from that time, and fails when the operations change. Then
- * the schema those links need has to be kept as a file, like `v3/`.
- */
-const LEGACY_TEMPLATES = (dense.templates as F[]).map((template) => {
-  const [field] = template.fields ?? [];
-  if (field?.type !== 'enum' || !field.options.includes('-Infinity')) return template;
-  return { ...template, fields: [{ ...field, options: field.options.filter((name: string) => !isConstant(name)) }] };
-});
-/** An angle range that came with the constants; a payload counts the ranges, so it matters in front of custom ones. */
-const NEW_ANGLE_RANGE = '±1000@0.001';
-const legacySchema = (schema: d.DenseSchema): d.DenseSchema => ({
-  ...schema,
-  templates: LEGACY_TEMPLATES as d.DenseSchema['templates'],
-  definitions: schema.definitions?.map((n) =>
-    n.name === 'Radians'
-      ? { ...n, presets: Object.fromEntries(Object.entries(n.presets).filter(([name]) => name !== NEW_ANGLE_RANGE)) }
-      : n,
-  ),
-});
-export const LEGACY_STAMP = hash(JSON.stringify([dense.fields, LEGACY_TEMPLATES]));
 /** A version's schema, and what reading and writing look up in it. */
 type Layout = { schema: d.DenseSchema; templates: F[]; index: Map<string, number>; valueTemplates: F[] };
 function layoutOf(file: unknown): Layout {
@@ -171,7 +145,7 @@ function plainNumbers(type: Type): Type {
 type Names = { inputs: string[]; cells: string[]; params?: string[]; fns: Fn[] };
 
 export const encodeDefinition = (def: Definition, presets: ActivePresets = {}, dense = createDefinitionSchema()) =>
-  d.densing(dense.schema, pack(def, presets, dense));
+  writeVersion(CURRENT) + d.densing(dense.schema, pack(def, presets, dense));
 
 /** Every number literal of a definition (stored values included), by the number type it is packed as. */
 export function numberLiterals(def: Definition, dense = createDefinitionSchema()): Map<string, number[]> {
@@ -448,37 +422,79 @@ function pack(
       expr: any(cell.expr, key, names, analysis.refs, cell.name),
     };
   });
-  return { $presets: presets, stamp: STAMP, inputs, functions: fns, cells };
+  return { $presets: presets, inputs, functions: fns, cells };
 }
 
-/** The raw data of a payload written with today's schema, or with the one before constants. */
-function readPayload(encoded: string, schema: d.DenseSchema): F {
-  const read = (s: d.DenseSchema, stamp: number): F | undefined => {
-    const data = d.undensing(s, encoded) as F;
-    return data.stamp === stamp ? data : undefined;
-  };
-  let failure: unknown;
+// ---- the version a definition was written with ----
+
+/** The version's 12 bits, as two characters; `~` is outside densing's alphabet, so an older link never has it. */
+const writeVersion = (version: number) => `${d.base64url[version >> 6]}${d.base64url[version & 63]}~`;
+
+/** A definition's version and payload; no version when it was written with a stamp instead. */
+function splitVersion(encoded: string): { version?: number; payload: string } {
+  const end = encoded.indexOf('~');
+  if (end < 0) return { payload: encoded };
+  const [high, low] = [...encoded.slice(0, end)].map((char) => d.base64url.indexOf(char)) as [number, number];
+  if (end !== 2 || high < 0 || low < 0) fail('This is not a definition: its version cannot be read');
+  const version = high * 64 + low;
+  if (version !== CURRENT && !(version in frozen))
+    fail(
+      version === 0
+        ? 'This definition was written with an unreleased schema'
+        : `This definition is from version ${version}, which this build does not know`,
+    );
+  return { version, payload: encoded.slice(end + 1) };
+}
+
+/** Versions whose definitions were once written with a stamp (a hash of the schema) in front, the newest first. */
+const STAMPS = Object.entries(versions.released as Record<string, { hash: string; stamp?: number }>)
+  .flatMap(([version, { stamp }]) => (stamp === undefined ? [] : [{ version: Number(version), stamp }]))
+  .sort((a, b) => b.version - a.version);
+const STAMP_FIELD = { type: 'int', name: 'stamp', min: 0, max: 0xffffffff } as d.DenseField;
+
+type Read = { version: number; data: F };
+/** A payload written with a stamp, if `version` is the one it was written with. */
+function readStamped(payload: string, { version, stamp }: (typeof STAMPS)[number], options: NumericOptions) {
+  const { schema } = createDefinitionSchema(options, version);
   try {
-    const data = read(schema, STAMP);
-    if (data) return data;
-  } catch (error) {
-    failure = error; // read with the wrong schema, an older payload may not even parse
-  }
-  try {
-    const data = read(legacySchema(schema), LEGACY_STAMP);
-    if (data) return data;
+    const data = d.undensing({ ...schema, fields: [STAMP_FIELD, ...schema.fields] }, payload) as F;
+    return data.stamp === stamp ? { version, data } : undefined;
   } catch {
-    // not an older payload either: the first failure says why
+    return undefined; // read with another version's schema, a payload may not even parse
   }
-  if (failure) throw failure;
-  return fail('This payload was written against another version of the vec2 operations');
 }
 
+/** The raw data of a definition, read with the schema it was written with. */
+function readPayload(encoded: string, options: NumericOptions): Read {
+  const { version, payload } = splitVersion(encoded);
+  if (version !== undefined)
+    return { version, data: d.undensing(createDefinitionSchema(options, version).schema, payload) as F };
+  for (const stamped of STAMPS) {
+    const read = readStamped(payload, stamped, options);
+    if (read) return read;
+  }
+  return fail('This is not a definition, or it was written against another version of the vec2 operations');
+}
+
+const load = async (version: number) => {
+  if (!layouts.has(version)) layouts.set(version, layoutOf((await frozen[version]!()).default));
+};
+/**
+ * Loads the older schemas `decodeDefinition` needs for `encoded`; undefined when it can be read at once, as every
+ * definition of today's version can. Throws when its version is not known.
+ */
+export function loadSchemasFor(encoded: string): Promise<unknown> | undefined {
+  const { version } = splitVersion(encoded);
+  const missing = (version === undefined ? STAMPS.map((s) => s.version) : [version]).filter((v) => !layouts.has(v));
+  return missing.length > 0 ? Promise.all(missing.map(load)) : undefined;
+}
+
+/** `loadSchemasFor(encoded)` first, when it may be an older one. `version`: the one it was written with. */
 export function decodeDefinition(encoded: string, dense = createDefinitionSchema()) {
-  const { schema } = dense;
-  const { templates, index } = layoutFor(CURRENT);
+  const { version, data } = readPayload(encoded, dense.options);
+  const { schema } = createDefinitionSchema(dense.options, version);
+  const { templates, index } = layoutFor(version);
   const walk = walker(schema, {}, true);
-  const data = readPayload(encoded, schema);
   const fieldsOf = (t: F, key: string): F[] | undefined => templates[t.variants[key]]?.fields;
   const keyOf = (f: F): string => templates[f.ref]!.name;
   const str = (chars: string[]) => chars.join('');
@@ -643,7 +659,7 @@ export function decodeDefinition(encoded: string, dense = createDefinitionSchema
     });
   }
   const definition: Definition = { format: 'vec2-definition', version: 4, inputs, functions, cells };
-  return { definition, presets: data.$presets as ActivePresets };
+  return { definition, presets: data.$presets as ActivePresets, version };
 }
 
 /** A vec2 value's `toJson()` as a densing string, and back. */
@@ -669,8 +685,8 @@ function inputField(type: string, name: string, { schema, index, valueTemplates 
 
 const valuesCache = new Map<string, d.DenseSchema>();
 /**
- * The schema of the values of inputs of `types`, in that order. Names and types are not stored, nor a stamp:
- * whoever reads the values knows the inputs (a playground link's definition comes before them).
+ * The schema of the values of inputs of `types`, in that order. Names and types are not stored, nor the
+ * version: whoever reads the values knows the inputs (a playground link's definition comes before them).
  */
 export function createInputValuesSchema(
   types: readonly string[],

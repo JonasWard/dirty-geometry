@@ -27,7 +27,7 @@ export const readVersions = (): Versions => JSON.parse(readFileSync(versionsFile
 export function schemaHash(dense: string): string {
   const { definitions, templates, fields } = JSON.parse(dense);
   return createHash('sha256')
-    .update(JSON.stringify([definitions, templates, fields.filter((f: { name: string }) => f.name !== 'stamp')]))
+    .update(JSON.stringify([definitions, templates, fields]))
     .digest('hex');
 }
 

@@ -35,8 +35,8 @@ jobs:
       - name: Test
         run: bun run test
 
-      - name: Build the vec2 npm package and check it installs
-        run: bun run build:vec2:check
+      - name: Build the npm packages and check they install
+        run: bun run build:npm:check
 
       - name: Build
         run: bun run build

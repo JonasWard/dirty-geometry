@@ -10,6 +10,7 @@ The site is a Bun workspace. The geometry code lives in `packages/` and is moved
 
 | Package | What |
 | --- | --- |
+| [`@dirty-geometry/fn`](../packages/fn) | pure math, list and seeded random functions, and the shared expression forms |
 | [`@dirty-geometry/vec2`](../packages/vec2) | 2D math library |
 | [`@dirty-geometry/vec2-recording`](../packages/vec2-recording) | recorded vec2 definitions, their schema and dense packing |
 | [`@dirty-geometry/graph`](../packages/graph) | undirected and half-edge graphs |
@@ -21,6 +22,14 @@ bun run test        # package tests (perf budgets: bun run test:perf)
 bun run typecheck   # packages + site
 bun run dev
 ```
+
+## npm packages
+
+`fn`, `vec2` and `vec2-recording` are published to npm; `graph` and `visualisation` are not. The workspace imports their TypeScript source directly, so nothing here needs a build.
+
+- `bun run build:npm` writes each package as npm gets it to `packages/<name>/dist`: compiled ES modules with declarations under the same import paths, a `package.json`, the README and the licence (`scripts/build-package.ts`).
+- `bun run build:npm:check` also installs the packed tarballs in a temp folder, imports every module in Node and typechecks them. CI runs it.
+- To publish, set `version` in the package's own `package.json`, build, and run `npm publish` from its `dist`. Order: `fn`, `vec2`, then `vec2-recording`, which depends on both. The source `package.json` files stay `private`, so only a `dist` can be published.
 
 ## Lab routes
 
@@ -89,6 +98,6 @@ The site is served at the root (https://dirty-geometry.onrender.com/). Sitemap a
 
 To preview the Render build locally: `bun run build`, then serve `out/` with any static server, e.g. `python3 -m http.server -d out`.
 
-**CI.** `.github/workflows/ci.yml` checks formatting, types, the vec2 schema and the tests, and builds, on every push to `main` and every pull request.
+**CI.** `.github/workflows/ci.yml` checks formatting, types, the vec2 schema, the tests and the npm packages, and builds, on every push to `main` and every pull request.
 
 The structure, logic and architecture review of the packages is in [REVIEW.md](./REVIEW.md).

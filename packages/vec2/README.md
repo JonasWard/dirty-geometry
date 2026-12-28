@@ -11,7 +11,7 @@ import { Vec2 } from '@dirty-geometry/vec2/core/vec2';
 import { ConstrainedDelaunay } from '@dirty-geometry/vec2/operations/constrained-delaunay';
 ```
 
-The package is ES modules with type declarations, and its only dependency is `robust-predicates`. Inside this repository the workspace imports the TypeScript source directly; `bun run build:vec2` writes the npm package to `dist/`, and `bun run build:vec2:check` also installs the packed tarball in a temp folder, imports every module in Node and typechecks it. Publish with `npm publish` from `dist/`.
+The package is ES modules with type declarations, and its only dependency is `robust-predicates`. Inside this repository the workspace imports the TypeScript source directly; building and publishing the npm package is described in the [repository docs](https://github.com/JonasWard/dirty-geometry/blob/main/docs/README.md#npm-packages).
 
 ## Layout
 
@@ -107,7 +107,7 @@ The core (`operations/helpers/cdt/`) is an adjacency mesh with walking point loc
 
 ## Definitions
 
-Recording calls into a definition, evaluating one, the generated type schema and dense packing live in [`@dirty-geometry/vec2-recording`](../vec2-recording), which builds on this package. Nothing here imports it.
+Recording calls into a definition, evaluating one, the generated type schema and dense packing live in [`@dirty-geometry/vec2-recording`](https://github.com/JonasWard/dirty-geometry/tree/main/packages/vec2-recording), which builds on this package. Nothing here imports it.
 
 ## Tests
 

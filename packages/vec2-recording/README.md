@@ -1,6 +1,10 @@
 # @dirty-geometry/vec2-recording
 
-Definitions for [`@dirty-geometry/vec2`](../vec2): geometry as data. It records vec2 calls into a definition, type-checks and evaluates definitions, and packs them into a compact string. It depends on `vec2`, on `@dirty-geometry/fn` for the math, list and random forms, and on `densing` for packing; `vec2` itself imports none of this.
+Definitions for [`@dirty-geometry/vec2`](https://github.com/JonasWard/dirty-geometry/tree/main/packages/vec2): geometry as data. It records vec2 calls into a definition, type-checks and evaluates definitions, and packs them into a compact string. It depends on `vec2`, on `@dirty-geometry/fn` for the math, list and random forms, and on `densing` for packing; `vec2` itself imports none of this.
+
+```bash
+npm install @dirty-geometry/vec2-recording
+```
 
 Import each module by its path: `src/` modules directly (`@dirty-geometry/vec2-recording/evaluate`), the schema under `schema/` (`@dirty-geometry/vec2-recording/schema/typing`).
 

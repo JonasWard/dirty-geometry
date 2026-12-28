@@ -97,14 +97,16 @@ function PlaygroundView({
   const selected = usePlayground((s) => s.selected);
   const canUndo = usePlayground((s) => s.past.length > 0);
   const canRedo = usePlayground((s) => s.future.length > 0);
-  const [mode, setMode] = useState<Mode>('cells');
+  const [mode, setMode] = useState<Mode>(initialMode);
   /** A prompt's last attempt that did not work, opened in the JSON tab (keyed so the editor starts over on it). */
   const [seed, setSeed] = useState<{ key: number; seed: CodeSeed } | null>(null);
   /** The Raw mode to come back to from Nodes. */
   const [raw, setRaw] = useState<Exclude<Mode, 'nodes'>>('cells');
   const switchTo = (next: View, nodes: boolean) => {
     setView(next);
-    if (next === 'edit') setMode(nodes ? 'nodes' : raw);
+    if (next !== 'edit') return;
+    setMode(nodes ? 'nodes' : raw);
+    rememberEditor(nodes);
   };
   const [view, setView] = useState<View>(initialView);
   const [values, setValues] = useState<Values>(initialValues);
@@ -388,8 +390,8 @@ function PlaygroundView({
       <div ref={panes} className='fixed inset-x-0 top-12 bottom-0 z-10 flex bg-dg-canvas'>
         {about && <div className='sr-only'>{about.title}</div>}
         {(notice || linkBox) && (
-          // At the bottom: the top of the scene holds the cluster's tools.
-          <div className='absolute bottom-16 left-14 z-30 max-w-md space-y-1'>
+          // Above the selection's bar: the top of the scene holds the cluster's tools.
+          <div className='absolute bottom-28 left-14 z-30 max-w-md space-y-1'>
             {noticeBox}
             {linkBox}
           </div>
@@ -543,9 +545,30 @@ function PlaygroundView({
 
 export default Playground;
 
+const NARROW = '(max-width: 1023.98px)';
+const EDITOR_KEY = 'dirty-geometry.playground.editor';
+
+/** The editor to open with: the one last chosen in this browser, else Nodes where there is room for them. */
+function initialMode(): Mode {
+  try {
+    const last = window.localStorage.getItem(EDITOR_KEY);
+    if (last) return last === 'nodes' ? 'nodes' : 'cells';
+  } catch {
+    // no storage: nothing was remembered
+  }
+  return typeof window !== 'undefined' && !window.matchMedia?.(NARROW).matches ? 'nodes' : 'cells';
+}
+function rememberEditor(nodes: boolean) {
+  try {
+    window.localStorage.setItem(EDITOR_KEY, nodes ? 'nodes' : 'raw');
+  } catch {
+    // no storage: the next visit starts afresh
+  }
+}
+
 /** Whether the screen is narrower than the two-column layout (below Tailwind's lg). */
 function useNarrow() {
-  const query = '(max-width: 1023.98px)';
+  const query = NARROW;
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(query).matches);
   useEffect(() => {
     const media = window.matchMedia?.(query);

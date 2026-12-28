@@ -9,8 +9,8 @@
  * step each, a drag included. Double-click the canvas to add a node; drag from a result to an input to wire it
  * (only where the types fit); Delete removes the selected nodes and wires.
  *
- * The controls float on the scene: a + button and a column of small ones, and an icon bar over the selection (on a
- * touch screen it opens with a long press, so a tap only selects). Their characters are the viewer's to choose.
+ * The controls float on the scene: a + button and a column of small ones, and an icon bar for the selection, docked
+ * where it covers no node (on a touch screen it opens with a long press, so a tap only selects). Their characters are the viewer's to choose.
  */
 import {
   applyNodeChanges,
@@ -18,8 +18,6 @@ import {
   BackgroundVariant,
   Controls,
   MiniMap,
-  NodeToolbar,
-  Position,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
@@ -276,9 +274,13 @@ function Canvas({
     },
     [edit],
   );
-  /** The new node `key` moved off the nodes already drawn. */
-  const settle = <D extends edits.GraphDoc>(doc: D, key: string | undefined): D => {
-    const node = key === undefined ? undefined : toGraph(doc.definition).byKey.get(key);
+  /**
+   * The new node `key` moved off the nodes already drawn (unless its place was chosen: `move`), and the values it starts
+   * with put to its left.
+   */
+  const settle = <D extends edits.GraphDoc>(doc: D, key: string | undefined, move: boolean): D => {
+    const made = toGraph(doc.definition);
+    const node = key === undefined ? undefined : made.byKey.get(key);
     const at = node && doc.layout[node.key];
     if (!at) return doc;
     const taken = nodes.map((n) => ({
@@ -286,14 +288,28 @@ function Canvas({
       width: n.measured?.width ?? COLUMN,
       height: n.measured?.height ?? nodeHeight(n.data.node),
     }));
-    const spot = freeSpot(at, { width: COLUMN, height: nodeHeight(node) }, taken);
-    return { ...doc, layout: { ...doc.layout, [node.key]: { x: Math.round(spot.x), y: Math.round(spot.y) } } };
+    const placed: Record<string, { x: number; y: number }> = {};
+    const place = (n: GraphNode, from: { x: number; y: number }, free: boolean) => {
+      const size = { width: COLUMN - 24, height: nodeHeight(n) };
+      const spot = free ? freeSpot(from, size, taken) : from;
+      placed[n.key] = { x: Math.round(spot.x), y: Math.round(spot.y) };
+      taken.push({ ...spot, ...size });
+      for (const e of made.edges.filter((e) => e.target === n.key)) {
+        const source = made.byKey.get(e.source)!;
+        if (!doc.layout[source.key] && !placed[source.key]) place(source, { x: spot.x - COLUMN, y: spot.y }, true);
+      }
+    };
+    place(node, at, move);
+    return { ...doc, layout: { ...doc.layout, ...placed } };
   };
   const pick = (entry: PaletteEntry) => {
     const { anywhere, into } = palette!;
     // In a cluster a node added with + goes left of the one it feeds, as the data flows.
     const target = anywhere && into ? positions[into.node] : undefined;
-    const at = target ? { x: target.x - COLUMN, y: target.y } : palette!.flow;
+    // With + it goes in the middle, a little to the right when values come to its left.
+    const values = 'expr' in entry && toGraph({ ...definition, cells: [{ name: 'a', expr: entry.expr }] }).edges.length;
+    const aside = anywhere && values ? COLUMN / 2 : 0;
+    const at = target ? { x: target.x - COLUMN, y: target.y } : { x: palette!.flow.x + aside, y: palette!.flow.y };
     setPalette(null);
     if ('read' in entry) {
       const { read } = entry;
@@ -306,7 +322,7 @@ function Canvas({
           at,
         );
         onSelect(added.key);
-        return anywhere ? settle(added, added.key) : added;
+        return settle(added, added.key, !!anywhere);
       });
     }
     if ('input' in entry && canvas !== 'main') return setError('A cluster sees only its params: add one with + param');
@@ -322,12 +338,12 @@ function Canvas({
           return edits.connect(added, added.key, node, port);
         }
         const next = edits.insertNode(doc, node, port, expr!, at);
-        if (!anywhere) return next;
-        return settle(next, toGraph(next.definition).edges.find((e) => e.target === node && e.port === port)?.source);
+        const made = toGraph(next.definition).edges.find((e) => e.target === node && e.port === port)?.source;
+        return settle(next, made, !!anywhere);
       }
       const added = 'input' in entry ? edits.addInputNode(doc, entry.input, at) : edits.addNode(doc, expr!, at);
       onSelect(added.key);
-      return anywhere ? settle(added, added.key) : added;
+      return settle(added, added.key, !!anywhere);
     });
   };
 
@@ -336,13 +352,18 @@ function Canvas({
     () => (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 0.6 : 0.2),
     [],
   );
-  // Fit the view when another canvas opens (only then: the React Flow instance is a new object on every render).
-  const fit = useRef(flow.fitView);
-  fit.current = flow.fitView;
+  // Fit the view when another canvas or a starter opens (only then: the React Flow instance is a new object on every
+  // render). With no node to fit, the zoom of the graph before would make the first ones tiny.
+  const [started, setStarted] = useState(0);
+  const fit = useRef(() => {});
+  fit.current = () =>
+    void (graph.nodes.length
+      ? flow.fitView({ padding: 0.15, duration: 200, minZoom: fitMinZoom })
+      : flow.setViewport({ x: 0, y: 0, zoom: 1 }));
   useEffect(() => {
-    const timer = setTimeout(() => fit.current({ padding: 0.15, duration: 200, minZoom: fitMinZoom }), 30);
+    const timer = setTimeout(() => fit.current(), 30);
     return () => clearTimeout(timer);
-  }, [canvas]);
+  }, [canvas, started]);
 
   // A double click on a cluster opens it. The browser counts the clicks (`detail`): React Flow's own double click is
   // lost, as the first click selects the node and redraws it.
@@ -630,14 +651,12 @@ function Canvas({
         proOptions={{ hideAttribution: true }}
       >
         <Background variant={BackgroundVariant.Lines} gap={20} color='#eef1f5' />
-        <MiniMap pannable zoomable className='!hidden !bg-dg-sky-100 lg:!block' position='top-right' />
+        {/* The map covers a corner of the scene: only where there is room for it, and a graph to find one's way in. */}
+        {graph.nodes.length > 8 && (
+          <MiniMap pannable zoomable className='!hidden !bg-dg-sky-100 xl:!block' position='top-right' />
+        )}
         {/* Pinch zooms on a touch screen: there only "fit the view" stays, in the free top-right corner. */}
         <Controls showInteractive={false} showZoom={!touch} position={touch ? 'top-right' : 'bottom-left'} />
-        {selection.kind !== 'edge' && !touch && (
-          <NodeToolbar nodeId={keys} isVisible={menuOpen} position={Position.Top} offset={8}>
-            {selectionMenu}
-          </NodeToolbar>
-        )}
       </ReactFlow>
 
       {/* Where we are: the main canvas, or a cluster (with its own tools). */}
@@ -717,9 +736,17 @@ function Canvas({
         </div>
       )}
 
-      {/* On a touch screen the selection's bar sits at the top of the scene, where it always fits. */}
-      {touch && menuOpen && selection.kind !== 'edge' && (
-        <div className='absolute top-14 right-2 left-2 z-10 flex'>{selectionMenu}</div>
+      {/* The selection's bar has a fixed place: over the selected node it would hide the ones it is to be wired to. */}
+      {menuOpen && selection.kind !== 'edge' && (
+        <div
+          className={
+            touch
+              ? 'absolute top-14 right-2 left-2 z-10 flex'
+              : 'pointer-events-none absolute right-14 bottom-4 left-14 z-10 flex justify-center *:pointer-events-auto'
+          }
+        >
+          {selectionMenu}
+        </div>
       )}
 
       {/* The floating buttons: + (add) and the small ones above it. */}
@@ -739,6 +766,8 @@ function Canvas({
                       className='block w-full rounded px-1.5 py-1 text-left text-xs hover:bg-dg-sky-100 coarse:py-1.5'
                       onClick={() => {
                         onStarter?.(s.id);
+                        setCanvas('main');
+                        setStarted((n) => n + 1);
                         setPanel(null);
                       }}
                     >
@@ -840,7 +869,7 @@ function Canvas({
 const issueList = (issues?: { node: string[]; ports: Map<string, string[]> }) =>
   issues ? [...issues.node, ...[...issues.ports.values()].flat()] : [];
 
-/** What can be done with the selection: icons (with words on wide screens), over the selected nodes. */
+/** What can be done with the selection: icons (with words on wide screens). */
 function SelectionMenu({
   actions,
   icons,
@@ -887,7 +916,7 @@ function SelectionMenu({
     </button>
   );
   return (
-    <div className={`${card} max-w-[min(22rem,90vw)] flex-col items-start`}>
+    <div className={`${card} max-w-[min(32rem,100%)] flex-col items-start`}>
       <div className='flex flex-wrap items-center gap-1'>
         {actions.kind === 'nodes' && <span className='px-1 text-[11px] text-dg-subtle'>{count} nodes</span>}
         {actions.open && button('open', `open ${actions.open}`, onOpen)}

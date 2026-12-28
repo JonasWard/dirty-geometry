@@ -34,7 +34,7 @@ import {
   VALUE_CLASSES,
 } from '@dirty-geometry/vec2-recording/schema/typing';
 import { PACKABLE_TYPES } from '@dirty-geometry/vec2-recording/schema/dense/definition';
-import { DEFAULT_NUMBER, DEFAULT_VALUES, defaultLiteral, tagOf } from '../defaults';
+import { DEFAULT_NUMBER, DEFAULT_VALUES, defaultLiteral, startArgs, tagOf } from '../defaults';
 
 export type { ExprPath };
 /** What a binding may refer to where an expression stands: names with their types, in definition order. */
@@ -387,13 +387,13 @@ export function itemOf(type: Type): Type {
 /** The next item of a list whose items are `item`s: a copy of the last one, else a starting value. */
 export const nextItem = (list: readonly Expr[], item: Type): Expr => list.at(-1) ?? defaultLiteral(item) ?? 0;
 
-/** A fresh expression for a slot of `type`: a number literal, the latest binding that fits, else a default literal. */
-export function defaultExpr(type: Type, scope: Scope): Expr | undefined {
+/** A fresh expression for a slot of `type`: a number literal, the latest binding that fits, else `literal`. */
+export function defaultExpr(type: Type, scope: Scope, literal = defaultLiteral(type)): Expr | undefined {
   // A number starts as a literal: the latest number in scope (an area, a count) is rarely the one meant.
-  if (roleOf(type)) return defaultLiteral(type);
+  if (roleOf(type)) return literal;
   const binding = [...scope].reverse().find((b) => assignable(b.type, type));
   if (binding) return { ref: binding.name };
-  return defaultLiteral(type);
+  return literal;
 }
 
 /**
@@ -418,6 +418,7 @@ export function changeOp(current: Expr | undefined, id: string, scope: Scope, ty
     if (carries && fits(old?.self, op.owner)) self = old!.self;
     else if (!placed && fits(current, op.owner)) [self, placed] = [current, true];
   }
+  const start = startArgs(op);
   for (const [name, slot] of op.params) {
     const type = slotType(slot);
     if (keeps(name, slot)) {
@@ -430,7 +431,7 @@ export function changeOp(current: Expr | undefined, id: string, scope: Scope, ty
       continue;
     }
     if (isOptional(slot) || isRest(slot)) continue;
-    const fresh = defaultExpr(type, scope);
+    const fresh = defaultExpr(type, scope, start[name]);
     if (fresh !== undefined) args[name] = fresh;
   }
   if (!op.static && self === undefined) self = defaultExpr(op.owner, scope);

@@ -17,7 +17,7 @@ import {
 import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
 import { isOptional, isRest, operations, slotType, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { inputTypes, roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
-import { defaultLiteral } from '../defaults';
+import { defaultLiteral, startArgs } from '../defaults';
 import { CALLBACK_OPS, type CallbackOp } from '../model/graph-edits';
 import { formChoices, methodsOf, partLabel, partsOf, type Part } from '../model/ops';
 import { operationLabel } from '../operations';
@@ -34,12 +34,15 @@ export type PaletteEntry =
 /** The input types listed first. */
 const COMMON_INPUTS = ['Coordinate', 'Length', 'Index', 'Integer', 'Radians', 'Parameter', 'boolean', 'Vec2'];
 
-/** An operation as a new node: number arguments start at their default, the others are left to wire. */
+/**
+ * An operation as a new node: one that makes something starts with arguments that work, so it is drawn at once; a method
+ * waits for the value it is called on, with only its numbers set.
+ */
 export function freshOp(id: string): Expr {
   const op = operations.find((o) => o.id === id)!;
-  const args: Record<string, Expr> = {};
+  const args: Record<string, Expr> = op.static || op.member === 'new' ? startArgs(op) : {};
   for (const [name, slot] of op.params) {
-    if (isOptional(slot) || isRest(slot)) continue;
+    if (name in args || isOptional(slot) || isRest(slot)) continue;
     if (roleOf(slotType(slot))) args[name] = defaultLiteral(slotType(slot)) ?? 0;
   }
   return Object.keys(args).length ? { op: id, args } : { op: id };
@@ -125,16 +128,30 @@ export const readEntries = (type: Type): PaletteEntry[] => [
 /** The fields and items that can be read off a selected node of type `of`, listed with everything else. */
 export const fieldEntries = (of: Type): PaletteEntry[] => readEntries(of).filter((e) => e.group === 'Fields');
 
-/** The entries matching every word of `query`, best first: a name that is the query, then one starting with it. */
+/**
+ * The entries matching every word of `query`, best first: the entry of exactly that name, making the thing named
+ * (`circle` → `new Circle2`), a name that is the query, the other ways to make that thing, then a name starting with it.
+ */
 export function searchPalette(entries: readonly PaletteEntry[], query: string, limit = 80): PaletteEntry[] {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  // Labels are found as they are written: `input: Length`, `atan2(y, x)`.
+  const words = query
+    .toLowerCase()
+    .split(/[\s:,()[\]]+/)
+    .filter(Boolean);
   const q = words.join(' ');
+  const isClass = (name?: string) => name === q || name?.replace(/\d+$/, '') === q;
   const rank = (e: PaletteEntry) => {
-    const names = (e.label.match(/[\w$]+/g) ?? []).map((w) => w.toLowerCase());
-    return names.includes(q) ? 0 : names.some((n) => n.startsWith(q)) ? 1 : 2;
+    // Without a call's arguments: `atan2(y, x)` is not a `y`.
+    const label = e.label.toLowerCase().replace(/(\w)\(.*/, '$1');
+    const names: string[] = label.match(/[\w$]+/g) ?? [];
+    if (label === q) return 0;
+    if (isClass(/^new (\w+)/.exec(label)?.[1])) return 1;
+    if (names.includes(q)) return 2;
+    if (isClass(/^(\w+)\.from/.exec(label)?.[1])) return 3;
+    return names.some((n) => n.startsWith(q)) ? 4 : 5;
   };
   return entries
-    .filter((e) => words.every((w) => `${e.group} ${e.search}`.toLowerCase().includes(w)))
+    .filter((e) => words.every((w) => `${e.group} ${e.search} ${e.label}`.toLowerCase().includes(w)))
     .map((e, i) => ({ e, i, r: q ? rank(e) : 0 }))
     .sort((a, b) => a.r - b.r || a.i - b.i)
     .map(({ e }) => e)

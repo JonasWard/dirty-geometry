@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { Definition } from '@dirty-geometry/vec2-recording/definition';
 import { encodeDefinition } from '@dirty-geometry/vec2-recording/schema/dense/definition';
-import { choosePresets, quantisationReport, rangeOf } from '../src/playground/presets';
+import { choosePresets, quantisationReport, rangeOf, sliderRange } from '../src/playground/presets';
 import { decodeAppState, encodeAppState } from '../src/playground/url';
 
 const point = (x: number, y: number): Definition => ({
@@ -45,6 +45,18 @@ describe('playground URL', () => {
 });
 
 describe('slider ranges', () => {
+  test("a node's slider spans a power of ten around its value, and does not shrink under it", () => {
+    const length = sliderRange({}, 'Length', 4)!;
+    expect(length).toEqual({ min: 0, max: 10, step: 0.01 });
+    expect(sliderRange({}, 'Coordinate', -40)).toEqual({ min: -100, max: 100, step: 0.1 });
+    expect(sliderRange({}, 'Index', 16)).toEqual({ min: 0, max: 100, step: 1 });
+    expect(sliderRange({}, 'Parameter', 0.5)).toEqual({ min: 0, max: 1, step: 0.001 });
+    const wide = sliderRange({}, 'Length', 40, length)!;
+    expect(wide.max).toBe(100);
+    expect(sliderRange({}, 'Length', 4, wide)).toBe(wide);
+    expect(sliderRange({}, 'number', 4)).toBeUndefined();
+  });
+
   test("a number type's slider spans its active preset, stepping by its precision", () => {
     expect(rangeOf({}, { Coordinate: '±10@0.01' }, 'Coordinate')).toEqual({ min: -10, max: 10, step: 0.01 });
     expect(rangeOf({}, {}, 'Index')).toEqual({ min: 0, max: 1024, step: 1 });

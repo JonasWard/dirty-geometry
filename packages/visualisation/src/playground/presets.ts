@@ -87,6 +87,18 @@ export function choosePresets(
 
 export type Range = { min: number; max: number; step: number };
 /**
+ * A slider's range for an input whose value it changes in the definition itself. The range `rangeOf` gives follows that
+ * value while ranges are chosen automatically, so it would shrink under the slider: this one is the type's own, brought
+ * down to a power of ten around `value` (`0..10` for a Length of 4), and never smaller than `held`.
+ */
+export function sliderRange(options: NumericOptions, type: string, value: number, held?: Range): Range | undefined {
+  const own = rangeOf(options, {}, type);
+  if (!own || own.max <= 10) return own;
+  const span = [10, 100, 1000, 10000].find((s) => s >= Math.abs(value)) ?? own.max;
+  if (held && held.max >= span) return held;
+  return { min: own.min < 0 ? -span : 0, max: span, step: own.step >= 1 ? 1 : span / 1000 };
+}
+/**
  * The range a number type is packed with under `presets` (for a slider): its active preset's bounds, stepping by
  * its precision (1 when it has none, as when packing). A type without presets (`number`) has none. An angle stays
  * within a turn either way, whatever factors its range was widened for.

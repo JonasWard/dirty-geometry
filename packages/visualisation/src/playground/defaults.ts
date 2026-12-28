@@ -4,9 +4,11 @@ import {
   classJson,
   isKind,
   isOptional,
+  isRest,
   NUMBER_TYPES,
   resolve,
   slotType,
+  type Operation,
   type Slot,
   type Type,
 } from '@dirty-geometry/vec2-recording/schema/schema';
@@ -149,4 +151,35 @@ export function defaultLiteral(type: Type): Expr | undefined {
   if (shape.object) return defaultObject(shape.object);
   if (shape.string) return '';
   return shape.null ? null : undefined;
+}
+
+/** The points an operation's point arguments start with, in order: apart, so a line or an arc between them has a length. */
+const START_POINTS = [v(0, 0), v(1, 0), v(1, 1)];
+const x: Expr = { value: v(1, 0) };
+const y: Expr = { value: v(0, 1) };
+/** Arguments whose type does not say what works. */
+const START_ARGS: Readonly<Record<string, Record<string, Expr>>> = {
+  'Angle.fromPt3': { a: x, b: { value: v(0, 0) }, c: y },
+  'Angle.fromTwoVectors': { from: x, to: y },
+  'Angle.vectorWithX': { vector: x },
+  'Arc2.fromCentre': { sweep: { number: 'pi' } },
+  'Arc2.fromTangent': { tangent: y, to: x },
+  'Hesse2.new': { normal: y },
+  'Hesse2.fromNormalAndPoint': { normal: y },
+  'Polygon2.fromCircle2': { segments: 16 },
+};
+
+/** The required arguments a new `op` starts with: values it works with, except that lists start empty. */
+export function startArgs(op: Operation): Record<string, Expr> {
+  let points = 0;
+  const args: Record<string, Expr> = {};
+  for (const [name, slot] of op.params) {
+    if (isOptional(slot) || isRest(slot)) continue;
+    const literal = defaultLiteral(slotType(slot));
+    const isPoint = JSON.stringify(literal) === JSON.stringify({ value: DEFAULT_VALUES.Vec2 });
+    const start = isPoint ? { value: START_POINTS[points++ % START_POINTS.length]! } : literal;
+    const chosen = START_ARGS[op.id]?.[name] ?? start;
+    if (chosen !== undefined) args[name] = chosen;
+  }
+  return args;
 }

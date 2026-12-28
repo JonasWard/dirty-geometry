@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
 import { evaluate } from '@dirty-geometry/vec2-recording/evaluate';
+import { operations } from '@dirty-geometry/vec2-recording/schema/schema';
 import { checkDefinition } from '@dirty-geometry/vec2-recording/schema/typing';
 import { arbitraryDefinition } from '../../vec2-recording/test/recording/arbitrary';
 import { issuesByNode, nodeKey, outKey, toDefinition, toGraph } from '../src/playground/model/graph';
@@ -570,8 +571,86 @@ describe('the node search', () => {
     expect(searchPalette(all, 'map').some((e) => e.group === 'Lists')).toBe(true);
     expect(searchPalette(all, 'zzzz')).toEqual([]);
   });
-  test('a new operation node starts with its number arguments set', () => {
-    expect(freshOp('Circle2.new')).toEqual({ op: 'Circle2.new', args: { radius: 1 } });
+  test('the name of a thing finds how to make it, then what else has that name', () => {
+    const labels = (query: string) => searchPalette(all, query, 3).map((e) => e.label);
+    expect(labels('circle')[0]).toBe('new Circle2');
+    expect(labels('vec')[0]).toBe('new Vec2');
+    expect(labels('polygon')[0]).toBe('new Polygon2');
+    expect(labels('polygon')[1]).toMatch(/^Polygon2\.from/);
+    expect(labels('area').every((label) => label.endsWith('.area()'))).toBe(true);
+  });
+  test('every entry is found by its own label', () => {
+    for (const entry of all) expect(searchPalette(all, entry.label, Infinity)).toContain(entry);
+    expect(searchPalette(all, 'polygon2.fromcircle2', 1)[0]!.label).toBe('Polygon2.fromCircle2');
+    expect(searchPalette(all, 'input: length', 1)[0]!.label).toBe('input: Length');
+    expect(searchPalette(all, 'x + y', 1)[0]!.label).toBe('x + y');
+  });
+  test('a method starts with its number arguments set, and waits for its value', () => {
+    expect(freshOp('Vec2.scale')).toEqual({ op: 'Vec2.scale', args: { factor: 1 } });
+    expect(freshOp('Vec2.add')).toEqual({ op: 'Vec2.add' });
+  });
+  test('an operation that makes something starts without an error', () => {
+    const makers = operations.filter((op) => op.static || op.member === 'new');
+    const failing = makers.filter((op) => {
+      const definition = def({ cells: [{ name: 'a', expr: freshOp(op.id) }] });
+      const { issues } = checkDefinition(definition);
+      return issues.length > 0 || 'error' in evaluate(definition).cells.get('a')!;
+    });
+    // Lists start empty (a point in them is a node each), and two take an object no literal stands for.
+    expect(failing.map((op) => op.id).sort()).toEqual([
+      'Aabb2.fromPointList',
+      'Aabb2.fromPoints',
+      'Aabb2.union',
+      'ArcPolygon2.fromSegments',
+      'ArcPolygon2.new',
+      'ArcPolyline2.fromSegments',
+      'ArcPolyline2.new',
+      'Axis.custom',
+      'GridPolygon2.new',
+      'GridPolyline2.new',
+      'GridRectangle2.fromVertices',
+      'Interval2.union',
+      'Line2.closestToPointForSegments',
+      'Line2.definitionOf',
+      'Line2.evaluateAtLength',
+      'Polygon2.new',
+      'Polyline2.new',
+      'RectilinearGrid2.detect',
+      'RectilinearGrid2.fromPolygons',
+      'RectilinearGrid2.fromVertices',
+      'Vec2.center',
+    ]);
+  });
+  test('wiring over a starting value replaces it; one that was edited stays as a cell', () => {
+    const at = { x: 0, y: 0 };
+    let d: edits.GraphDoc = edits.addNode({ definition: def({}), layout: {} }, freshOp('Line2.new'), at);
+    const to = 'c:line2@args.to';
+    d = { ...d, layout: { ...d.layout, [to]: { x: -260, y: 90 } } };
+    d = edits.addInputNode(d, 'Vec2', at);
+    const wired = edits.connect(d, 'i:input', 'c:line2', 'args.to');
+    expect(wired.definition.cells).toHaveLength(1);
+    expect(wired.layout[to]).toBeUndefined();
+    const edited = edits.setNodeLiteral(d, to, { value: { type: 'Vec2', x: 7, y: 7 } });
+    expect(edits.connect(edited, 'i:input', 'c:line2', 'args.to').definition.cells).toHaveLength(2);
+  });
+  test('the values of a node keep their places when it is wired in, and when it gets a name', () => {
+    const at = { x: 0, y: 0 };
+    let d: edits.GraphDoc = edits.addNode({ definition: def({}), layout: {} }, freshOp('Circle2.new'), at);
+    d = edits.addNode(d, freshOp('Polygon2.fromCircle2'), at);
+    d = { ...d, layout: { ...d.layout, 'c:circle2@args.center': { x: -260, y: 90 } } };
+    d = edits.connect(d, 'c:circle2', 'c:fromCircle2', 'args.circle');
+    expect(d.layout['c:fromCircle2@args.circle.args.center']).toEqual({ x: -260, y: 90 });
+    d = edits.nameNode(d, 'c:fromCircle2@args.circle', 'disc');
+    expect(d.layout['c:disc@args.center']).toEqual({ x: -260, y: 90 });
+    expect(Object.keys(d.layout).sort()).toEqual(['c:disc', 'c:disc@args.center', 'c:fromCircle2']);
+  });
+  test('Raw starts an operation with the same values, names in scope first', () => {
+    const changed = ops.changeOp(undefined, 'Polygon2.fromCircle2', [], () => 'unknown');
+    expect(changed).toEqual(freshOp('Polygon2.fromCircle2'));
+    const scope = [{ name: 'c', type: 'Circle2' }] as unknown as Parameters<typeof ops.changeOp>[2];
+    expect(ops.changeOp(undefined, 'Polygon2.fromCircle2', scope, () => 'unknown')).toMatchObject({
+      args: { circle: { ref: 'c' }, segments: 16 },
+    });
   });
 });
 

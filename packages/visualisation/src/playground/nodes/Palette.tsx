@@ -207,13 +207,14 @@ export function Palette({
   // A finger browses first: on a touch screen the field does not take focus (and the keyboard stays down).
   const touch = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches, []);
   useEffect(() => {
+    // Not mousedown: the canvas stops that one, to pan.
     const outside = (event: MouseEvent) => ref.current && !ref.current.contains(event.target as Node) && onClose();
     // Esc closes it wherever the focus is (on a touch screen the search field is never focused).
     const escape = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
-    document.addEventListener('mousedown', outside);
+    document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
     return () => {
-      document.removeEventListener('mousedown', outside);
+      document.removeEventListener('pointerdown', outside);
       document.removeEventListener('keydown', escape);
     };
   }, [onClose]);

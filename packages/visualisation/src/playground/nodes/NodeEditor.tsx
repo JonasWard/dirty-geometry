@@ -633,7 +633,10 @@ function Canvas({
         proOptions={{ hideAttribution: true }}
       >
         <Background variant={BackgroundVariant.Lines} gap={20} color='#eef1f5' />
-        <MiniMap pannable zoomable className='!hidden !bg-dg-sky-100 lg:!block' position='top-right' />
+        {/* The map covers a corner of the scene: only where there is room for it, and a graph to find one's way in. */}
+        {graph.nodes.length > 8 && (
+          <MiniMap pannable zoomable className='!hidden !bg-dg-sky-100 xl:!block' position='top-right' />
+        )}
         {/* Pinch zooms on a touch screen: there only "fit the view" stays, in the free top-right corner. */}
         <Controls showInteractive={false} showZoom={!touch} position={touch ? 'top-right' : 'bottom-left'} />
       </ReactFlow>

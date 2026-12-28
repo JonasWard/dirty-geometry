@@ -88,12 +88,14 @@ export function choosePresets(
 export type Range = { min: number; max: number; step: number };
 /**
  * The range a number type is packed with under `presets` (for a slider): its active preset's bounds, stepping by
- * its precision (1 when it has none, as when packing). A type without presets (`number`) has none.
+ * its precision (1 when it has none, as when packing). A type without presets (`number`) has none. An angle stays
+ * within a turn either way, whatever factors its range was widened for.
  */
 export function rangeOf(options: NumericOptions, presets: ActivePresets, type: string): Range | undefined {
   try {
     const preset = resolvePreset(createDefinitionSchema(options).schema.definitions ?? [], type, presets);
-    return { min: preset.min, max: preset.max, step: preset.precision ?? 1 };
+    const turn = type === 'Radians' && !options.custom?.Radians?.[preset.name] ? 7 : Infinity;
+    return { min: Math.max(preset.min, -turn), max: Math.min(preset.max, turn), step: preset.precision ?? 1 };
   } catch {
     return undefined;
   }

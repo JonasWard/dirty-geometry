@@ -1,18 +1,18 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { toCall } from '@dirty-geometry/fn/calls';
 import { formFields, isSharedForm } from '@dirty-geometry/fn/forms';
 import { isArcOp, isLogOp, isTrigOp } from '@dirty-geometry/fn/math';
 import type { Expr, SharedExpr } from '@dirty-geometry/vec2-recording/definition';
 import type { ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import { isOptional, isRest, operationById, slotType, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
-import { members, parseTypeName, roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
-import { literalShape } from '../defaults';
+import { parseTypeName, roleOf } from '@dirty-geometry/vec2-recording/schema/typing';
+import { literalShape, NUMBER_SYMBOLS } from '../defaults';
 import { describeJson } from '../describe';
-import { methodsOf, partsOf, replaceOf, unchain } from '../model/ops';
+import { itemAt, itemOf, methodsOf, move, nextItem, partsOf, replaceOf, unchain } from '../model/ops';
 import { operationLabel } from '../operations';
-import { NumberInput } from '../widgets';
+import { inputClass, NumberInput } from '../widgets';
 import { pathKey, type Editing } from './context';
 import { OperandPicker } from './OperandPicker';
 
@@ -99,7 +99,6 @@ const safeType = (text: string): Type => {
     return 'unknown';
   }
 };
-const itemOf = (slot: Type): Type => (members(slot).find(Array.isArray) as Type[] | undefined)?.[0] ?? 'unknown';
 /** Children go on lines of their own once one of them is an expression with arguments. */
 const isLarge = (children: Child[]) =>
   children.some(({ expr: e }) => Array.isArray(e) || (e !== null && typeof e === 'object' && 'args' in e));
@@ -108,6 +107,11 @@ const isLarge = (children: Child[]) =>
 export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'key'> & { ed: Editing }) {
   // `part`: another field, item or method of the value a field or item is read from (`x.polygons` → `x.triMesh`).
   const [open, setOpen] = useState<'slot' | 'chain' | 'part' | null>(null);
+  const anchor = useRef<Element | null>(null);
+  const openAt = (event: React.MouseEvent, next: typeof open) => {
+    anchor.current = event.currentTarget;
+    setOpen(open ? null : next);
+  };
   const close = useCallback(() => setOpen(null), []);
   const issues = ed.issues.get(pathKey(path));
   const label = `${ed.label} ${path.join('.') || 'expression'}`;
@@ -117,7 +121,7 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
       aria-label={label}
       title={issues?.join('\n') ?? title}
       className={`${token} ${issues ? KIND.missing : KIND[kind]}`}
-      onClick={() => setOpen(open ? null : mode)}
+      onClick={(event) => openAt(event, mode)}
     >
       {text}
     </button>
@@ -136,6 +140,7 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
           label={label}
           value={expr}
           onChange={(v) => ed.set(path, v, { coalesce: `${ed.label}:${pathKey(path)}` })}
+          onExpression={(e) => ed.set(path, e, { coalesce: `${ed.label}:${pathKey(path)}`, continued: true })}
           narrow
         />
         {head('literal', '▾', 'change')}
@@ -150,14 +155,27 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
         {head('literal', '▾', 'change')}
       </>
     );
+  else if (typeof expr === 'string' && !literalShape(slot).choices)
+    body = (
+      <>
+        <input
+          aria-label={label}
+          className={`${inputClass} w-28 py-px text-[11px]`}
+          placeholder='text'
+          value={expr}
+          onChange={(event) => ed.set(path, event.target.value, { coalesce: `${ed.label}:${pathKey(path)}` })}
+        />
+        {head('literal', '▾', 'change')}
+      </>
+    );
   else if (typeof expr === 'string' || expr === null) body = head('literal', expr === null ? 'null' : `'${expr}'`);
   else if (Array.isArray(expr)) {
     body = head('literal', '[', 'a list');
     brackets = ['', ']'];
     children = expr.map((e, i) => ({ key: String(i), expr: e, slot: itemOf(slot), path: at(i) }));
-    add = () => ed.set(at(expr.length), expr.at(-1) ?? (literalShape(itemOf(slot)).number ? 0 : null));
+    add = () => ed.set(at(expr.length), nextItem(expr, itemOf(slot)));
   } else if ('ref' in expr) body = head('ref', expr.ref);
-  else if ('number' in expr) body = head('literal', { Infinity: '∞', '-Infinity': '−∞', NaN: 'NaN' }[expr.number]);
+  else if ('number' in expr) body = head('literal', NUMBER_SYMBOLS[expr.number]);
   else if ('value' in expr) body = head('literal', describeJson(expr.value), 'a stored value');
   else if ('object' in expr) {
     const fields = literalShape(slot).object ?? {};
@@ -257,6 +275,15 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
               narrow
             />
             {head('literal', ']', 'another item, field or method', 'part')}
+            <button
+              type='button'
+              aria-label={`${label} by name`}
+              title='Use a name for the index, or count from the end (-1 is the last)'
+              className={`${token} ${KIND.ghost} opacity-0 group-hover/operand:opacity-100 focus:opacity-100 coarse:opacity-100`}
+              onClick={() => ed.set(path, itemAt(expr))}
+            >
+              at
+            </button>
           </>
         ) : (
           head('literal', `.${expr.field}`, 'another field or method', 'part')
@@ -278,8 +305,22 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
       {(children.length > 0 || add) && (
         <span className={large ? 'flex w-full flex-col gap-0.5 border-l border-dg-border pl-3' : 'contents'}>
           {children.map(({ key, ...child }, i) => (
-            <span key={key} className='inline-flex items-center'>
+            <span key={key} className='group/item inline-flex items-center'>
               <Operand {...child} ed={ed} />
+              {add &&
+                children.length > 1 &&
+                ([-1, 1] as const).map((by) => (
+                  <button
+                    key={by}
+                    type='button'
+                    aria-label={`move ${ed.label} ${child.path.join('.')} ${by < 0 ? 'up' : 'down'}`}
+                    disabled={by < 0 ? i === 0 : i === children.length - 1}
+                    className='px-0.5 text-[10px] text-dg-subtle opacity-0 group-hover/item:opacity-100 hover:text-dg-steel-600 focus:opacity-100 disabled:invisible coarse:opacity-100'
+                    onClick={() => ed.set(path, move(expr as Expr[], i, i + by))}
+                  >
+                    {large ? (by < 0 ? '↑' : '↓') : by < 0 ? '←' : '→'}
+                  </button>
+                ))}
               {add && (
                 <button
                   type='button'
@@ -312,12 +353,12 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
           aria-label={`chain on ${label}`}
           title='Read a field or item, or call a method on this value'
           className={`${token} ${KIND.ghost} opacity-0 group-hover/operand:opacity-100 focus:opacity-100`}
-          onClick={() => setOpen('chain')}
+          onClick={(event) => openAt(event, 'chain')}
         >
           .
         </button>
       )}
-      {open && (
+      {open && anchor.current && (
         <OperandPicker
           expr={open === 'part' ? unchain(expr) : expr}
           slot={slot}
@@ -326,6 +367,7 @@ export function Operand({ expr, slot, path, ed, name, optional }: Omit<Child, 'k
           optional={optional}
           chain={open !== 'slot'}
           unwrap={open === 'part'}
+          anchor={anchor.current}
           onClose={close}
         />
       )}

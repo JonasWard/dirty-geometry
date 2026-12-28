@@ -5,21 +5,24 @@
  */
 import { toCall } from '@dirty-geometry/fn/calls';
 import { isSharedForm } from '@dirty-geometry/fn/forms';
-import { isUnary, type UnaryOp } from '@dirty-geometry/fn/math';
+import { isConstant, isUnary, type UnaryOp } from '@dirty-geometry/fn/math';
 import type { Cell, Definition, Expr, Fn, Input, MathOp } from '@dirty-geometry/vec2-recording/definition';
 import { mapExpr, setAt, type ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import {
   isKind,
   isOptional,
   isRest,
+  NUMBER_TYPES,
   operationById,
   operations,
   slotType,
+  type Slot,
   type Type,
 } from '@dirty-geometry/vec2-recording/schema/schema';
 import {
   assignable,
   checkDefinition,
+  inputTypes,
   isClass,
   isNumeric,
   members,
@@ -28,9 +31,10 @@ import {
   parseTypeName,
   roleOf,
   typeName,
+  VALUE_CLASSES,
 } from '@dirty-geometry/vec2-recording/schema/typing';
 import { PACKABLE_TYPES } from '@dirty-geometry/vec2-recording/schema/dense/definition';
-import { DEFAULT_NUMBER, DEFAULT_VALUES, defaultLiteral } from '../defaults';
+import { DEFAULT_NUMBER, DEFAULT_VALUES, defaultLiteral, tagOf } from '../defaults';
 
 export type { ExprPath };
 /** What a binding may refer to where an expression stands: names with their types, in definition order. */
@@ -75,9 +79,10 @@ const replaceIn = (e: Expr, match: (e: Expr) => boolean, by: (e: Expr) => Expr) 
 
 /** The value a new input or a fresh argument of `type` starts with. */
 export function defaultValue(type: string): Expr {
+  if (type.endsWith('[]')) return [];
   if (type === 'boolean') return false;
   if (type === 'string') return '';
-  if (type in DEFAULT_VALUES) return { value: DEFAULT_VALUES[type] };
+  if (isClass(type)) return { value: DEFAULT_VALUES[tagOf(type)] };
   return DEFAULT_NUMBER[type] ?? 0;
 }
 
@@ -130,6 +135,7 @@ export function addCell(
 }
 /** A cell name from what it holds: `vec2` for `new Vec2(…)`, `evaluate` for `x.evaluate(…)`. */
 export function nameFor(expr: Expr): string {
+  if (isObj(expr) && 'number' in expr && isConstant(expr.number)) return expr.number;
   if (isObj(expr) && 'op' in expr) {
     const [owner, member] = expr.op.split('.') as [string, string];
     return member === 'new' ? owner.charAt(0).toLowerCase() + owner.slice(1) : member;
@@ -201,7 +207,7 @@ export function removeCell(definition: Definition, name: string): Definition {
 }
 
 /** `list` with the item at `from` moved to `to` (clamped); the same list when it stays where it is. */
-function move<T>(list: T[], from: number, to: number): T[] {
+export function move<T>(list: T[], from: number, to: number): T[] {
   const target = Math.max(0, Math.min(list.length - 1, to));
   if (from < 0 || from === target) return list;
   const next = [...list];
@@ -217,6 +223,12 @@ export function moveCell(definition: Definition, name: string, to: number): Defi
 }
 
 // ---- functions ----
+
+/** The types a function param can have: an input's, and lists of numbers or vec2 values. */
+export const paramTypes = (): string[] => [
+  ...inputTypes(),
+  ...[...NUMBER_TYPES, ...VALUE_CLASSES].map((type) => `${type}[]`),
+];
 
 export function addFunction(definition: Definition): Definition {
   const name = freeName(definition, 'f');
@@ -295,6 +307,35 @@ export function removeParam(definition: Definition, fnName: string, param: strin
   return mapCalls(next, fnName, ({ [param]: _, ...rest }) => rest);
 }
 
+/** Moves a param to `to`. Calls go by name and stay the same; a list form passes its values in the new order. */
+export const moveParam = (definition: Definition, fnName: string, param: string, to: number): Definition =>
+  mapFunction(definition, fnName, (f) => ({
+    ...f,
+    params: move(
+      f.params,
+      f.params.findIndex((p) => p.name === param),
+      to,
+    ),
+  }));
+
+/** Renames a param: in the body and in every call's arguments. */
+export function renameParam(definition: Definition, fnName: string, from: string, to: string): Definition {
+  if (from === to) return definition;
+  const fn = definition.functions.find((f) => f.name === fnName);
+  if (!fn) throw new Error(`No function ${fnName}`);
+  const problem = nameProblem(to);
+  if (problem) throw new Error(problem);
+  if (fn.params.some((p) => p.name === to)) throw new Error(`${fnName} already has a param ${to}`);
+  const next = mapFunction(definition, fnName, (f) => ({
+    ...f,
+    params: f.params.map((p) => (p.name === from ? { ...p, name: to } : p)),
+    body: replaceIn(f.body, refTo(from), () => ({ ref: to })),
+  }));
+  return mapCalls(next, fnName, (args) =>
+    Object.fromEntries(Object.entries(args).map(([name, value]) => [name === from ? to : name, value])),
+  );
+}
+
 export function setParamType(definition: Definition, fnName: string, param: string, type: string): Definition {
   parseTypeName(type);
   return mapFunction(definition, fnName, (f) => ({
@@ -303,7 +344,48 @@ export function setParamType(definition: Definition, fnName: string, param: stri
   }));
 }
 
+// ---- copies ----
+
+/** `list` with `copy` put right after the item named `name`. */
+const insertAfter = <T extends { name: string }>(list: readonly T[], name: string, copy: T): T[] =>
+  list.flatMap((item) => (item.name === name ? [item, copy] : [item]));
+
+/** A copy of an input, right after it. */
+export function duplicateInput(definition: Definition, name: string): Definition {
+  const input = definition.inputs.find((i) => i.name === name);
+  if (!input) return definition;
+  const copy = { ...input, name: freeName(definition, name) };
+  return { ...definition, inputs: insertAfter(definition.inputs, name, copy) };
+}
+/** A copy of a cell, right after it; the copy is not an output. */
+export const duplicateCell = (definition: Definition, name: string): Definition =>
+  addCell(definition, definition.cells[cellIndex(definition, name)]!.expr, {
+    name: freeName(definition, name),
+    after: name,
+  });
+/** A copy of a function, right after it; one that calls itself calls the copy. */
+export function duplicateFunction(definition: Definition, name: string): Definition {
+  const fn = definition.functions.find((f) => f.name === name);
+  if (!fn) return definition;
+  const to = freeName(definition, name);
+  const body = mapExpr(fn.body, (x) => {
+    if (isObj(x) && 'call' in x && x.call === name) return { ...x, call: to };
+    return isObj(x) && 'fn' in x && x.fn === name ? { ...x, fn: to } : x;
+  });
+  return { ...definition, functions: insertAfter(definition.functions, name, { ...fn, name: to, body }) };
+}
+
 // ---- expressions ----
+
+/** What the items of a list in a slot of `type` can be (for a tuple, any of its items' types). */
+export function itemOf(type: Type): Type {
+  const lists = members(type).flatMap((m): Type[] =>
+    Array.isArray(m) ? [m[0]!] : isKind(m, 'tuple') ? (m as { tuple: Type[] }).tuple : [],
+  );
+  return lists.length > 1 ? { or: lists } : (lists[0] ?? 'unknown');
+}
+/** The next item of a list whose items are `item`s: a copy of the last one, else a starting value. */
+export const nextItem = (list: readonly Expr[], item: Type): Expr => list.at(-1) ?? defaultLiteral(item) ?? 0;
 
 /** A fresh expression for a slot of `type`: a number literal, the latest binding that fits, else a default literal. */
 export function defaultExpr(type: Type, scope: Scope): Expr | undefined {
@@ -375,6 +457,7 @@ export const methodsOf = (type: Type) => {
 
 /** A field or an item that can be read off a value: `x.polygons`, `x[0]`. */
 export type Part = { field: string } | { index: number };
+export const partLabel = (part: Part) => ('field' in part ? `.${part.field}` : `[${part.index}]`);
 const isFields = (t: Type): t is Record<string, unknown> =>
   !!t && typeof t === 'object' && !Array.isArray(t) && !['or', 'enum', 'tuple', 'record'].some((k) => isKind(t, k));
 /** The fields of an object value (`Boolean2Result`), or the items of a tuple, or the first item of a list. */
@@ -390,6 +473,34 @@ export function partsOf(type: Type): Part[] {
   );
   return Array.from({ length: Math.min(...lengths) }, (_, index) => ({ index }));
 }
+
+/** The type of a field or item of a value of `type`. */
+function partType(type: Type, part: Part): Type {
+  const types = members(type)
+    .filter((m) => m !== 'null')
+    .map((m): Type => {
+      if ('field' in part) return slotType((m as Record<string, Slot>)[part.field]!);
+      return Array.isArray(m) ? m[0]! : (m as { tuple: Type[] }).tuple[part.index]!;
+    });
+  return types.length === 1 ? types[0]! : { or: types };
+}
+/**
+ * What can be read off a value of `type` to fit `slot`: `.polygons`, `.left.polygons`, `[0]`, each a path of at most
+ * two steps, the short ones first.
+ */
+export function fittingParts(type: Type, slot: Type): Part[][] {
+  const one = partsOf(type).map((part) => ({ path: [part], type: partType(type, part) }));
+  const two = one.flatMap((a) =>
+    partsOf(a.type).map((part) => ({ path: [...a.path, part], type: partType(a.type, part) })),
+  );
+  return [...one, ...two].filter((p) => p.type !== 'unknown' && assignable(p.type, slot)).map((p) => p.path);
+}
+/** `e` with the parts of `path` read off it, in order. */
+export const readParts = (e: Expr, path: readonly Part[]): Expr =>
+  path.reduce<Expr>((of, part) => ({ of, ...part }), e);
+
+/** `x[2]` as an item at an index that is an expression of its own: a name, or a negative number (from the end). */
+export const itemAt = (e: { of: Expr; index: number }): Expr => ({ list: 'at', items: e.of, index: e.index });
 
 /** The value a method call (`self`) or a field or item (`of`) is read from: what is left when it is removed. */
 export function unchain(e: Expr | undefined): Expr | undefined {

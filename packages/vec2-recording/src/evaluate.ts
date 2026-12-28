@@ -3,9 +3,10 @@
  * the cells after it still run (those that use it fail with "depends on …"), so the playground can show what works.
  */
 import { isSharedForm, runForm } from '@dirty-geometry/fn/forms';
+import { CONSTANTS, isConstant } from '@dirty-geometry/fn/math';
 import { isOptional, isRest, operationById } from '../schema/schema';
 import { defaultRegistry } from '@dirty-geometry/vec2/io/default-registry';
-import type { Definition, Expr, Fn } from './definition';
+import type { Definition, Expr, Fn, NamedNumber } from './definition';
 import { DefinitionError } from './definition';
 import { classTable, helperTable, mapValues } from './runtime';
 
@@ -29,13 +30,16 @@ const fail = (message: string): never => {
   throw new DefinitionError(message);
 };
 
+/** The value of `{ number: name }`. */
+export const namedNumber = (name: NamedNumber): number => (isConstant(name) ? CONSTANTS[name] : Number(name));
+
 /** A literal or stored value (an input's value, a list item). */
 export const readLiteral = (expr: Expr): unknown =>
   expr !== null && typeof expr === 'object' && !Array.isArray(expr)
     ? 'value' in expr
       ? defaultRegistry.decode(expr.value)
       : 'number' in expr
-        ? Number(expr.number)
+        ? namedNumber(expr.number)
         : fail('An input holds a literal value')
     : expr;
 

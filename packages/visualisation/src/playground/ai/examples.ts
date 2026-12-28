@@ -11,7 +11,7 @@ const FLANGE = `
 import * as lib from '@dirty-geometry/fn/lib';
 
 function boltHole(i: Index, previous: ArcPolygon2, count: Index, size: Coordinate[]) {
-  return ArcPolygon2.fromCircle2(new Circle2(new Circle2(new Vec2(0, 0), size[0]).evaluate(i * (6.2832 / count)), size[1]));
+  return ArcPolygon2.fromCircle2(new Circle2(new Circle2(new Vec2(0, 0), size[0]).evaluate(i * (lib.TAU / count)), size[1]));
 }
 
 export function definition(
@@ -44,7 +44,7 @@ export function definition(count: Index = 4, radius: Length = 0.8, spacing: Leng
 const CROSS = `
 export function definition(length: Length = 4, width: Length = 1): { cross: Polygon2[]; area: number } {
   const bar = Polygon2.fromAabb2(Aabb2.fromPoints(new Vec2(-length / 2, -width / 2), new Vec2(length / 2, width / 2)));
-  const upright = bar.transform(Mat3.rotation(1.5708));
+  const upright = bar.transform(Mat3.rotation(Math.PI / 2));
   const cross = Boolean2.union([bar, upright]).polygons;
   const area = cross[0].area();
   return { cross, area };

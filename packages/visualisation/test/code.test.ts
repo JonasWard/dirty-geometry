@@ -99,6 +99,35 @@ describe('printing and parsing', () => {
     expect(parseDefinition(printDefinition(definition))).toEqual(definition);
   });
 
+  test('constants stay constants, print as code that runs, and products of them stay products', () => {
+    const code = printDefinition(
+      parseDefinition(wrap('  const a = new Vec2(lib.TAU / 8, -Math.PI);\n  const b = 2 * Math.PI * Math.E;')),
+    );
+    expect(code).toContain('import * as lib from');
+    expect(code).toContain('new Vec2(lib.TAU / 8, -Math.PI)');
+    expect(code).toContain('2 * Math.PI * Math.E');
+    const definition = parseDefinition(code);
+    expect(definition.cells[0]!.expr).toEqual({
+      op: 'Vec2.new',
+      args: {
+        x: { math: '/', args: [{ number: 'tau' }, 8] },
+        y: { math: 'neg', args: [{ number: 'pi' }] },
+      },
+    });
+    expect(parseDefinition(printDefinition(definition))).toEqual(definition);
+    expect(parseError(wrap('  const a = Math.SQRT2;')).message).toContain('Math.PI, lib.TAU, Math.E');
+  });
+
+  test('an input or a stored value takes a constant as its plain number', () => {
+    const code = `export function definition(a: Radians = Math.PI): { p: Vec2 } {
+  const p = value({ type: 'Vec2', x: lib.TAU, y: a });
+  return { p };
+}`;
+    const definition = parseDefinition(code.replace('y: a', 'y: 0'));
+    expect(definition.inputs[0]!.value).toBe(Math.PI);
+    expect(definition.cells[0]!.expr).toEqual({ value: { type: 'Vec2', x: 2 * Math.PI, y: 0 } });
+  });
+
   test('errors say what and where', () => {
     expect(parseError(wrap('  const a = nope(1);'))).toMatchObject({ line: 2, column: 13 });
     expect(parseError(wrap('  const a = nope(1);')).message).toMatch(/nope is not a function/);
@@ -160,7 +189,7 @@ test('a definition printed with no outputs or inputs still reads back', () => {
 
 describe('what models write', () => {
   const strict = `function rim(c: Circle2, turn: Coordinate) {
-  return c.evaluate(turn * 6.2832 * 3.141592653589793);
+  return c.evaluate(turn * 6.2832 * Math.PI);
 }
 
 export function definition(r: Length = 2): { p: Vec2; n: number } {
@@ -183,8 +212,8 @@ export function definition(r: Length = 2): { p: Vec2; n: number } {
   return { p, n };
 }`;
     expect(parseDefinition(loose)).toEqual(parseDefinition(strict));
-    // Printed code stays strict: no consts in functions, no Math.
-    expect(printDefinition(parseDefinition(loose))).not.toMatch(/Math\.|\w as [A-Z]|let /);
+    // Printed code stays strict: no consts in functions, no Math but its constants.
+    expect(printDefinition(parseDefinition(loose))).not.toMatch(/Math\.(?!PI)|\w as [A-Z]|let /);
   });
   test('a model’s spiral (helper consts and casts) evaluates', () => {
     const spiral = `import * as lib from '@dirty-geometry/fn/lib';

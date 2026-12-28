@@ -2,9 +2,16 @@ import { describe, expect, test } from 'bun:test';
 import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
 import { evaluate } from '@dirty-geometry/vec2-recording/evaluate';
 import { defaultRegistry } from '@dirty-geometry/vec2/io/default-registry';
-import { operationById } from '@dirty-geometry/vec2-recording/schema/schema';
-import { checkDefinition, typer, widen } from '@dirty-geometry/vec2-recording/schema/typing';
-import { DEFAULT_VALUES } from '../src/playground/defaults';
+import { isOptional, operationById, slotType } from '@dirty-geometry/vec2-recording/schema/schema';
+import {
+  assignable,
+  checkDefinition,
+  inputTypes,
+  typer,
+  widen,
+  type Type,
+} from '@dirty-geometry/vec2-recording/schema/typing';
+import { DEFAULT_VALUES, defaultLiteral, literalShape } from '../src/playground/defaults';
 import { drawableOutputs, drawnItems, isPlainType, outputColor, PLAYGROUND_COLORS } from '../src/playground/draw';
 import {
   decodeAppState,
@@ -14,8 +21,11 @@ import {
   formatHash,
   parseHash,
 } from '../src/playground/url';
+import { parseConstant, parseNumber } from '../src/playground/model/number';
 import * as ops from '../src/playground/model/ops';
 import { DEFAULT_FAVOURITES } from '../src/playground/operations';
+import { fieldsType, hasFields, startOf } from '../src/playground/ShapeEditor';
+import type { Json } from '../src/playground/widgets';
 import { STARTERS } from '../src/playground/starters';
 import { choosePresets } from '../src/playground/presets';
 import { parseDefinition } from '../src/playground/model/parse';
@@ -70,6 +80,61 @@ describe('playground data', () => {
   });
 });
 
+describe('number fields', () => {
+  test('numbers and arithmetic are read', () => {
+    const read = { '3': 3, '-2.5': -2.5, '1.': 1, '.5': 0.5, '1e-6': 1e-6, '2*3': 6, ' 1 + 2 * 3 ': 7, '8/4/2': 1 };
+    for (const [text, value] of Object.entries(read)) expect([text, parseNumber(text)]).toEqual([text, value]);
+    expect(parseNumber('-(1 - 3) * 2')).toBe(4);
+    expect(parseNumber('pi/2')).toBe(Math.PI / 2);
+    expect(parseNumber('2*π')).toBe(2 * Math.PI);
+  });
+  test('a constant stays one, plain parts around it are worked out', () => {
+    const [pi, tau] = [{ number: 'pi' }, { number: 'tau' }];
+    expect(parseConstant('pi')).toEqual(pi as Expr);
+    expect(parseConstant('τ / (2 * 4)')).toEqual({ math: '/', args: [tau, 8] } as Expr);
+    expect(parseConstant('-pi + 1')).toEqual({ math: '+', args: [{ math: 'neg', args: [pi] }, 1] } as Expr);
+    expect(parseConstant('E')).toEqual({ number: 'e' });
+    for (const text of ['2*3', '1e-6', '1e6', '1e', 'pi/', 'p', 'pi/0']) expect(parseConstant(text)).toBeUndefined();
+    expect([parseNumber('tau'), parseNumber('2*e'), parseNumber('1e-6')]).toEqual([2 * Math.PI, 2 * Math.E, 1e-6]);
+  });
+  test('what is half typed, or no number, is not', () => {
+    for (const text of ['', ' ', '-', '1e', '2*', '(1', '1)', 'pie', 'p', '1 2', '1/0', 'x', '()', 'alert(1)'])
+      expect([text, parseNumber(text)]).toEqual([text, undefined]);
+  });
+});
+
+describe('stored shapes', () => {
+  test('every value class has fields, and starts from a value that decodes', () => {
+    for (const [tag, value] of Object.entries(DEFAULT_VALUES)) {
+      expect([tag, fieldsType(value as Json)]).toEqual([tag, `${tag}Json`]);
+      expect(startOf(`${tag}Json`)).toEqual(value);
+    }
+    expect(startOf([{ tuple: ['Index', 'Index', 'Index'] }])).toEqual([]);
+    expect(startOf({ tuple: ['Index', 'Index', 'Index'] })).toEqual([0, 0, 0]);
+    expect(startOf({ index: 'Index', size: 'Length' })).toEqual({ index: 0, size: 1 });
+  });
+  test('a type no field can edit falls back to JSON', () => {
+    expect(hasFields({ record: 'Length' })).toBe(false);
+    expect(fieldsType({ type: 'Unknown' })).toBeUndefined();
+  });
+});
+
+describe('options', () => {
+  test('a union of option shapes offers every choice, and starts valid', () => {
+    const arcs = literalShape('Boolean2Arcs').object!;
+    expect(literalShape(slotType(arcs.mode!)).choices).toEqual(['exact', 'approximate']);
+    expect(isOptional(arcs.mode!)).toBe(false);
+    expect(isOptional(arcs.chordTolerance!)).toBe(true);
+    expect(defaultLiteral('Boolean2Arcs')).toEqual({ object: { mode: 'exact' } });
+  });
+  test('options that are not a union keep their fields', () => {
+    const fields = literalShape('Boolean2Options').object!;
+    expect(Object.keys(fields).sort()).toEqual(['arcs', 'fillRule', 'mesh', 'slack']);
+    expect(Object.values(fields).every(isOptional)).toBe(true);
+    expect(defaultLiteral('Boolean2Options')).toEqual({ object: {} });
+  });
+});
+
 describe('links', () => {
   // A spiral from a user: its `data` cell mixes Radians, Length and Coordinate inputs in one list.
   test('a definition with a list of mixed number types survives the link', () => {
@@ -79,6 +144,19 @@ describe('links', () => {
     expect(store.getState().encoding.error).toBeUndefined();
     expect(decodeAppState(encodeAppState({ definition, options: {}, presets })).definition).toEqual(definition);
     expect([...evaluate(definition).cells.values()].filter((r) => 'error' in r)).toEqual([]);
+  });
+});
+
+describe('text', () => {
+  test('typed text survives the link; a slot with choices is not free text', () => {
+    const d = def({ cells: [{ name: 't', expr: 'hello, "world" #1', type: 'string', output: true }] });
+    const linked = decodeAppState(encodeAppState({ definition: d, options: {}, presets: {} })).definition;
+    expect(linked).toEqual(d);
+    // A link holds plain ASCII text only; other text is refused, and the page says so.
+    const accents = ops.setCellExpr(d, 't', [], 'é');
+    expect(() => encodeAppState({ definition: accents, options: {}, presets: {} })).toThrow('é');
+    expect(literalShape('string').choices).toBeUndefined();
+    expect(literalShape('FillRule').choices).toBeDefined();
   });
 });
 
@@ -124,6 +202,45 @@ describe('editing', () => {
     expect(ops.partsOf(['Polygon2'])).toEqual([{ index: 0 }]);
     expect(ops.partsOf('Vec2')).toEqual([]);
     expect(ops.partsOf('number')).toEqual([]);
+  });
+
+  test('every field offered for a slot fits it', () => {
+    const d = def({
+      cells: [
+        {
+          name: 'hit',
+          expr: { op: 'Distance2.closest', args: { a: { op: 'Vec2.center' }, b: { op: 'Vec2.center' } } },
+        },
+        { name: 'sides', expr: { op: 'Cut2.byLine' } },
+      ],
+    });
+    for (const [name, slot, count] of [
+      ['hit', 'Vec2', 2],
+      ['hit', 'Length', 1],
+      ['sides', ['Polygon2'], 2],
+      ['sides', 'Vec2', 0],
+    ] as const) {
+      const type = checkDefinition(d).refs.get(name)!;
+      const paths = ops.fittingParts(type, slot as Type);
+      expect([name, paths.length]).toEqual([name, count]);
+      for (const path of paths)
+        expect(assignable(typeOf(d)(ops.readParts({ ref: name }, path)), slot as Type)).toBe(true);
+    }
+  });
+
+  test('a fixed index becomes one that takes a name or counts from the end', () => {
+    const list = [vec(1, 1), vec(2, 2), vec(3, 3)];
+    const read = (index: Expr) => {
+      const at = { ...(ops.itemAt({ of: { ref: 'l' }, index: 1 }) as object), index } as Expr;
+      const cells = [
+        { name: 'l', expr: list },
+        { name: 'p', expr: at, type: 'Vec2', output: true as const },
+      ];
+      const d = def({ inputs: [{ name: 'i', type: 'Index', value: 0 }], cells });
+      expect(checkDefinition(d).issues).toEqual([]);
+      return outputs(d).p.x;
+    };
+    expect([read(1), read(-1), read({ ref: 'i' })]).toEqual([2, 3, 1]);
   });
 
   test('a field or item is kept on a new value that has it, else dropped', () => {
@@ -183,6 +300,70 @@ describe('editing', () => {
     expect(outputs(inlined)).toEqual(outputs(withFn));
   });
 
+  test('copies have a free name, sit after the original and give the same value; the original stays', () => {
+    const cell = ops.duplicateCell(base, 'b');
+    expect(cell.cells.map((c) => c.name)).toEqual(['a', 'b', 'b2']);
+    expect(cell.cells[1]).toEqual(base.cells[1]!);
+    expect(cell.cells[2]).toEqual({ name: 'b2', expr: base.cells[1]!.expr });
+    const { cells } = evaluate(cell);
+    expect(cells.get('b2')).toEqual(cells.get('b')!);
+    const input = ops.duplicateInput(base, 'w');
+    expect(input.inputs).toEqual([base.inputs[0]!, { ...base.inputs[0]!, name: 'w2' }]);
+    const fn = { name: 'f', params: [], body: { call: 'f' } };
+    expect(ops.duplicateFunction(def({ functions: [fn] }), 'f').functions).toEqual([
+      fn,
+      { name: 'f2', params: [], body: { call: 'f2' } },
+    ]);
+  });
+
+  test('params move both ways, and calls give the same result', () => {
+    const line = STARTERS.find((s) => s.id === 'squares')!.build();
+    const order = (d: Definition) => d.functions[0]!.params.map((p) => p.name).join();
+    const later = ops.moveParam(line, 'square', 'x', 2);
+    expect([order(line), order(later)]).toEqual(['x,y,size', 'y,size,x']);
+    expect(outputs(later)).toEqual(outputs(line));
+    expect(ops.moveParam(later, 'square', 'x', 0)).toEqual(line);
+  });
+
+  test('renaming a param rewrites the body and every call, its own included', () => {
+    const d = def({
+      functions: [
+        { name: 'f', params: [{ name: 'x', type: 'Index' }], body: { call: 'f', args: { x: { ref: 'x' } } } },
+        { name: 'g', params: [{ name: 'x', type: 'Index' }], body: { call: 'f', args: { x: { ref: 'x' } } } },
+      ],
+      cells: [{ name: 'x', expr: { call: 'f', args: { x: 1 } } }],
+    });
+    const renamed = ops.renameParam(d, 'f', 'x', 'n');
+    expect(renamed.functions).toEqual([
+      { name: 'f', params: [{ name: 'n', type: 'Index' }], body: { call: 'f', args: { n: { ref: 'n' } } } },
+      { name: 'g', params: [{ name: 'x', type: 'Index' }], body: { call: 'f', args: { n: { ref: 'x' } } } },
+    ]);
+    expect(renamed.cells).toEqual([{ name: 'x', expr: { call: 'f', args: { n: 1 } } }]);
+    const two = ops.addParam(renamed, 'f');
+    expect(() => ops.renameParam(two, 'f', 'x', 'n')).toThrow('already has a param n');
+    expect(() => ops.renameParam(two, 'f', 'x', '2x')).toThrow();
+  });
+
+  test('an input of every type starts with a value of that type', () => {
+    for (const type of inputTypes())
+      expect([type, checkDefinition(ops.addInput(def({}), type)).issues]).toEqual([type, []]);
+  });
+
+  test('a param can be a list of numbers or values, and every type offered can be linked', () => {
+    expect(ops.paramTypes()).toContain('Coordinate[]');
+    for (const type of ops.paramTypes()) {
+      let d = ops.addParam(ops.addFunction(base), 'f', type);
+      expect(d.functions[0]!.params[1]).toEqual({ name: 'x2', type });
+      d = ops.setCellExpr(d, 'a', ['args', 'y'], ops.callFunction(undefined, d.functions[0]!, [], typeOf(d)));
+      expect({ type, issues: checkDefinition(d).issues }).toEqual({ type, issues: [] });
+      const presets = choosePresets(d);
+      // (A stored Axis comes back with its unset fields as null, so the values are compared, not the text.)
+      const linked = decodeAppState(encodeAppState({ definition: d, options: {}, presets })).definition;
+      expect(linked.functions).toEqual(d.functions);
+      expect(outputs(linked)).toEqual(outputs(d));
+    }
+  });
+
   test('arguments can be set, left out and listed', () => {
     let d = ops.setCellExpr(base, 'a', ['args', 'y'], undefined);
     expect(d.cells[0]!.expr).toEqual({ op: 'Vec2.new', args: { x: { ref: 'w' } } });
@@ -217,6 +398,18 @@ describe('store', () => {
     expect(store.getState().past).toHaveLength(1);
     store.getState().undo();
     expect(store.getState().definition.inputs[0]!.value).toBe(2);
+  });
+
+  test('an edit that finishes an earlier one joins it, however late', async () => {
+    const store = fresh();
+    const set = (value: number, continued: boolean) =>
+      store.getState().commit(ops.setInput(base, 'w', { value }), { coalesce: 'w', continued });
+    set(3, false);
+    await Bun.sleep(850);
+    set(4, true);
+    expect(store.getState().past).toHaveLength(1);
+    store.getState().undo();
+    expect(store.getState().definition).toEqual(base);
   });
 
   test('presets follow the definition while automatic, and the hash is kept current', () => {

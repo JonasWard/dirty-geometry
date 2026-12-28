@@ -3,29 +3,24 @@
 import { useCallback, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import type { Definition, Fn, Input } from '@dirty-geometry/vec2-recording/definition';
 import type { Evaluation } from '@dirty-geometry/vec2-recording/evaluate';
-import { NUMBER_TYPES, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
-import {
-  inputTypes,
-  parseTypeName,
-  typer,
-  VALUE_CLASSES,
-  widen,
-  type Analysis,
-} from '@dirty-geometry/vec2-recording/schema/typing';
+import type { Type } from '@dirty-geometry/vec2-recording/schema/schema';
+import { inputTypes, parseTypeName, typer, widen, type Analysis } from '@dirty-geometry/vec2-recording/schema/typing';
 import { describeValue } from './describe';
 import { pathKey, type Editing } from './editor/context';
 import { Operand } from './editor/ExpressionView';
 import * as ops from './model/ops';
-import { usePlayground, useStoreApi } from './store';
-import { inputClass, NumberInput, selectClass, SliderInput, ValueEditor, type SliderRange } from './widgets';
+import { usePlayground, useStoreApi, type CommitOptions } from './store';
+import { InputValueEditor } from './ShapeEditor';
+import { inputClass, selectClass } from './widgets';
 
 const panel = 'rounded-md border border-dg-border bg-white/60 p-3 text-xs';
 const heading = 'mb-2 text-xs font-bold tracking-widest text-dg-subtle uppercase';
 const row = 'rounded border border-dg-border/60 bg-white/70 p-2';
 const button = 'rounded border border-dg-border px-2 py-0.5 hover:border-dg-steel-600 hover:text-dg-steel-600';
-const remove = 'ml-auto px-1 text-dg-subtle hover:text-red-600';
-const PARAM_TYPES = [...NUMBER_TYPES, 'boolean', 'string', ...VALUE_CLASSES, ...VALUE_CLASSES.map((c) => `${c}[]`)];
-type Edit = (f: (d: Definition) => Definition, options?: { coalesce?: string }) => void;
+const remove = 'px-1 text-dg-subtle hover:text-red-600';
+const copy = 'px-1 text-dg-subtle hover:text-dg-steel-600';
+const PARAM_TYPES = ops.paramTypes();
+type Edit = (f: (d: Definition) => Definition, options?: CommitOptions) => void;
 
 /** Runs an edit through the store; an edit that is refused (a name in use) shows why. */
 function useEdit(): [Edit, string | null] {
@@ -45,8 +40,8 @@ function useEdit(): [Edit, string | null] {
   return [edit, error];
 }
 
-/** A name that renames on Enter or blur; focusing it shows that input or cell on the canvas. */
-function NameField({ name, onRename }: { name: string; onRename: (to: string) => void }) {
+/** A name that renames on Enter or blur; focusing it shows that input or cell on the canvas (not `of` a function). */
+function NameField({ name, of, onRename }: { name: string; of?: string; onRename: (to: string) => void }) {
   const store = useStoreApi();
   const [text, setText] = useState(name);
   const [prev, setPrev] = useState(name);
@@ -54,14 +49,23 @@ function NameField({ name, onRename }: { name: string; onRename: (to: string) =>
     setPrev(name);
     setText(name);
   }
-  const apply = () => text.trim() && text.trim() !== name && onRename(text.trim());
+  const apply = () => {
+    const to = text.trim();
+    if (!to || to === name) return;
+    onRename(to);
+    // The selection follows the name (a refused rename leaves both).
+    const { selected, select, definition } = store.getState();
+    const taken = [...definition.inputs, ...definition.cells].some((b) => b.name === to);
+    const left = [...definition.inputs, ...definition.cells].every((b) => b.name !== name);
+    if (of === undefined && selected === name && taken && left) select(to);
+  };
   return (
     <input
-      aria-label={`${name} name`}
-      className={`${inputClass} w-24 font-semibold coarse:w-36`}
+      aria-label={of === undefined ? `${name} name` : `${of} ${name} name`}
+      className={`${inputClass} ${of === undefined ? 'w-24 coarse:w-36' : 'w-16 coarse:w-24'} font-semibold`}
       value={text}
       spellCheck={false}
-      onFocus={() => store.getState().select(name)}
+      onFocus={() => of === undefined && store.getState().select(name)}
       onChange={(event) => setText(event.target.value)}
       onBlur={apply}
       onKeyDown={(event) => event.key === 'Enter' && apply()}
@@ -207,42 +211,6 @@ export function InputsPanel({ analysis }: { analysis: Analysis }) {
   );
 }
 
-/**
- * The value of an input, edited by its kind: a number, a checkbox, text, or a stored vec2 value. With `range`, a
- * number (and a point's coordinates) whose type has a range gets a slider, with its exact value in a box beside it.
- */
-export function InputValueEditor({
-  input,
-  onChange,
-  range,
-}: {
-  input: Input;
-  onChange: (value: Input['value']) => void;
-  range?: (type: string) => SliderRange | undefined;
-}) {
-  const { value } = input;
-  const label = `${input.name} value`;
-  const slider = typeof value === 'number' ? range?.(input.type) : undefined;
-  return typeof value === 'number' ? (
-    slider ? (
-      <SliderInput label={label} value={value} range={slider} onChange={onChange} />
-    ) : (
-      <NumberInput label={label} value={value} onChange={onChange} />
-    )
-  ) : typeof value === 'boolean' ? (
-    <input aria-label={label} type='checkbox' checked={value} onChange={(e) => onChange(e.target.checked)} />
-  ) : typeof value === 'string' ? (
-    <input aria-label={label} className={inputClass} value={value} onChange={(e) => onChange(e.target.value)} />
-  ) : value && typeof value === 'object' && 'value' in value ? (
-    <ValueEditor
-      label={label}
-      value={value.value as Record<string, unknown>}
-      range={range?.('Coordinate')}
-      onChange={(json) => onChange({ value: json })}
-    />
-  ) : null;
-}
-
 function InputRow({ input, edit, issues }: { input: Input; edit: Edit; issues: string[] }) {
   const set = (value: Input['value']) =>
     edit((d) => ops.setInput(d, input.name, { value }), { coalesce: `input:${input.name}` });
@@ -261,6 +229,15 @@ function InputRow({ input, edit, issues }: { input: Input; edit: Edit; issues: s
           ))}
         </select>
         <InputValueEditor input={input} onChange={set} />
+        <button
+          type='button'
+          className={`${copy} ml-auto`}
+          aria-label={`duplicate ${input.name}`}
+          title='duplicate'
+          onClick={() => edit((d) => ops.duplicateInput(d, input.name))}
+        >
+          ⧉
+        </button>
         <button
           type='button'
           className={remove}
@@ -297,7 +274,7 @@ export function FunctionsPanel({ analysis }: { analysis: Analysis }) {
             key={fn.name}
             fn={fn}
             index={i}
-            earlier={functions.slice(0, i)}
+            callable={functions.slice(0, i + 1)}
             analysis={analysis}
             edit={edit}
             reorder={reorder}
@@ -312,14 +289,15 @@ export function FunctionsPanel({ analysis }: { analysis: Analysis }) {
 function FunctionRow({
   fn,
   index,
-  earlier,
+  callable,
   analysis,
   edit,
   reorder,
 }: {
   fn: Fn;
   index: number;
-  earlier: Fn[];
+  /** The functions before it, and itself (it may recurse). */
+  callable: Fn[];
   analysis: Analysis;
   edit: Edit;
   reorder: Reorder;
@@ -329,13 +307,13 @@ function FunctionRow({
     const refs = new Map(scope.map((p) => [p.name, p.type]));
     return {
       scope,
-      fns: earlier,
+      fns: callable,
       typeOf: (e) => widen(typer([], 'function', fn.name).typeOf(e, { refs, fns: analysis.fns })),
       issues: issuesOf(analysis, fn.name),
       set: (path, e, options) => edit((d) => ops.setFunctionBody(d, fn.name, path, e), options),
       label: fn.name,
     };
-  }, [fn, earlier, analysis, edit]);
+  }, [fn, callable, analysis, edit]);
   const { className, ...drop } = reorder.row(fn.name);
   return (
     <div className={`${row} ${className}`} data-reorder-row {...drop}>
@@ -343,9 +321,14 @@ function FunctionRow({
         {reorder.controls(fn.name, index)}
         <span className='text-dg-subtle'>function</span>
         <NameField name={fn.name} onRename={(to) => edit((d) => ops.rename(d, fn.name, to))} />(
-        {fn.params.map((p) => (
-          <span key={p.name} className='inline-flex items-center gap-0.5'>
-            {p.name}:
+        {fn.params.map((p, i) => (
+          <span key={p.name} className='inline-flex max-w-full flex-wrap items-center gap-0.5'>
+            <NameField
+              name={p.name}
+              of={fn.name}
+              onRename={(to) => edit((d) => ops.renameParam(d, fn.name, p.name, to))}
+            />
+            :
             <select
               aria-label={`${fn.name} ${p.name} type`}
               className={selectClass}
@@ -356,6 +339,20 @@ function FunctionRow({
                 <option key={t}>{t}</option>
               ))}
             </select>
+            {fn.params.length > 1 &&
+              ([-1, 1] as const).map((by) => (
+                <button
+                  key={by}
+                  type='button'
+                  className={small}
+                  aria-label={`move ${fn.name} ${p.name} ${by < 0 ? 'left' : 'right'}`}
+                  title='the order of the params (a list form passes its values in this order)'
+                  disabled={by < 0 ? i === 0 : i === fn.params.length - 1}
+                  onClick={() => edit((d) => ops.moveParam(d, fn.name, p.name, i + by))}
+                >
+                  {by < 0 ? '←' : '→'}
+                </button>
+              ))}
             <button
               type='button'
               className='text-dg-subtle hover:text-red-600'
@@ -375,6 +372,15 @@ function FunctionRow({
           +
         </button>
         )
+        <button
+          type='button'
+          className={`${copy} ml-auto`}
+          aria-label={`duplicate ${fn.name}`}
+          title='duplicate'
+          onClick={() => edit((d) => ops.duplicateFunction(d, fn.name))}
+        >
+          ⧉
+        </button>
         <button
           type='button'
           className={remove}
@@ -503,6 +509,15 @@ function CellRow({
             ))}
           </select>
         </label>
+        <button
+          type='button'
+          className={`${copy} ml-auto`}
+          aria-label={`duplicate ${cell.name}`}
+          title='duplicate'
+          onClick={() => edit((d) => ops.duplicateCell(d, cell.name))}
+        >
+          ⧉
+        </button>
         <button
           type='button'
           className={remove}

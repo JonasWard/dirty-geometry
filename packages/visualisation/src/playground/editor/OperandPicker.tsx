@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ARC_OPS,
   ARITHMETIC_BINARY_OPS,
   ARITHMETIC_UNARY_OPS,
   isUnary,
+  CONSTANT_NAMES,
   LOG_OPS,
   TRIG_OPS,
 } from '@dirty-geometry/fn/math';
@@ -13,13 +15,27 @@ import type { Expr } from '@dirty-geometry/vec2-recording/definition';
 import type { ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import { operations, type Operation, type Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { assignable, isNumeric, members, roleOf, typeName } from '@dirty-geometry/vec2-recording/schema/typing';
-import { DEFAULT_VALUES, defaultLiteral, literalShape } from '../defaults';
-import { callFunction, chain, changeOp, formChoices, methodsOf, partsOf, unchain, wrapMath } from '../model/ops';
+import { DEFAULT_VALUES, defaultLiteral, defaultObject, literalShape, NUMBER_SYMBOLS } from '../defaults';
+import {
+  callFunction,
+  chain,
+  changeOp,
+  fittingParts,
+  formChoices,
+  methodsOf,
+  partLabel,
+  partsOf,
+  readParts,
+  unchain,
+  wrapMath,
+} from '../model/ops';
 import { operationLabel } from '../operations';
 import { useFavourites } from '../store';
-import { ValueEditor } from '../widgets';
+import { ValueEditor } from '../ShapeEditor';
 import type { Editing } from './context';
 
+/** Number types that hold whole numbers. */
+const WHOLE = new Set(['Integer', 'Index']);
 type Tab = 'name' | 'value' | 'operation' | 'math' | 'logic' | 'list' | 'random';
 const TABS: Record<Tab, string> = {
   name: 'Name',
@@ -91,6 +107,32 @@ function FolderView({
     </>
   );
 }
+const PICKER = { width: 320, height: 400, gap: 4, margin: 8 };
+/** Where the picker goes: under its token, or above it when there is more room there; always inside the window. */
+function placeAt(anchor: Element): React.CSSProperties {
+  const { width, height, gap, margin } = PICKER;
+  const box = anchor.getBoundingClientRect();
+  const below = window.innerHeight - box.bottom - gap - margin;
+  const above = box.top - gap - margin;
+  const left = Math.max(margin, Math.min(box.left, document.documentElement.clientWidth - width - margin));
+  return below >= Math.min(height, above)
+    ? { left, top: box.bottom + gap, maxHeight: Math.max(0, below) }
+    : { left, bottom: window.innerHeight - box.top + gap, maxHeight: Math.max(0, above) };
+}
+/** The picker's place, kept at its token while the page scrolls or the window changes size. */
+function usePlace(anchor: Element): React.CSSProperties {
+  const [place, setPlace] = useState(() => placeAt(anchor));
+  useEffect(() => {
+    const update = () => anchor.isConnected && setPlace(placeAt(anchor));
+    window.addEventListener('scroll', update, { capture: true, passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update, { capture: true });
+      window.removeEventListener('resize', update);
+    };
+  }, [anchor]);
+  return place;
+}
 /** A two-operand math expression: picking another two-operand op keeps its operands. */
 const isBinaryMath = (e: Expr | undefined): e is Extract<Expr, { math: string; args: [Expr, Expr] }> =>
   !!e && typeof e === 'object' && 'math' in e && !isUnary(e.math);
@@ -107,6 +149,7 @@ export function OperandPicker({
   optional,
   chain: chaining,
   unwrap,
+  anchor,
   onClose,
 }: {
   expr: Expr | undefined;
@@ -117,21 +160,36 @@ export function OperandPicker({
   chain?: boolean;
   /** Chaining in place of a field or item read off `expr`: offer to remove it, leaving `expr`. */
   unwrap?: boolean;
+  /** The token it was opened from. */
+  anchor: Element;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const place = usePlace(anchor);
   const any = slot === 'unknown';
   const fits = (type: Type) => any || assignable(type, slot);
   const names = ed.scope.filter((b) => fits(b.type));
+  /** What fits inside the names that do not: `result.polygons`, `sides.left.polygons`, `ring[0]`. */
+  const inside = useMemo(
+    () =>
+      any
+        ? []
+        : ed.scope
+            .filter((b) => !assignable(b.type, slot))
+            .flatMap((b) => fittingParts(b.type, slot).map((path) => ({ name: b.name, path }))),
+    [any, ed.scope, slot],
+  );
   const numeric = any || members(slot).some(isNumeric);
-  const forms = useMemo(() => formChoices(expr, slot, ed.fns), [expr, slot, ed.fns]);
+  // A function may call itself, but a list form does not start out calling it.
+  const others = useMemo(() => ed.fns.filter((fn) => fn.name !== ed.label), [ed.fns, ed.label]);
+  const forms = useMemo(() => formChoices(expr, slot, others), [expr, slot, others]);
   const tabs = (Object.keys(TABS) as Tab[]).filter((t) =>
     t === 'math' ? numeric : t === 'logic' || t === 'list' || t === 'random' ? forms.some((f) => f.tab === t) : true,
   );
   const [tab, setTab] = useState<Tab>(
     expr !== null && typeof expr === 'object' && !Array.isArray(expr) && ('op' in expr || 'call' in expr)
       ? 'operation'
-      : names.length
+      : names.length || inside.length
         ? 'name'
         : 'value',
   );
@@ -139,7 +197,9 @@ export function OperandPicker({
   const favourites = useFavourites();
 
   useEffect(() => {
-    const outside = (event: MouseEvent) => ref.current && !ref.current.contains(event.target as Node) && onClose();
+    // A press on its own token is left to the token, which closes it.
+    const outside = (event: MouseEvent) =>
+      ref.current && !ref.current.contains(event.target as Node) && !anchor.contains(event.target as Node) && onClose();
     const escape = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
     document.addEventListener('mousedown', outside);
     document.addEventListener('keydown', escape);
@@ -147,7 +207,7 @@ export function OperandPicker({
       document.removeEventListener('mousedown', outside);
       document.removeEventListener('keydown', escape);
     };
-  }, [onClose]);
+  }, [onClose, anchor]);
 
   /** What is left when the method call, field or item here is removed. */
   const removable = unwrap ? expr : chaining ? undefined : unchain(expr);
@@ -161,12 +221,14 @@ export function OperandPicker({
     const pool =
       chaining && expr !== undefined ? methodsOf(ed.typeOf(expr)) : operations.filter((op) => fits(op.returns));
     const ops = pool.filter((op) => !q || op.id.toLowerCase().includes(q));
+    // What a function returns is not settled while its body is being built, so it is always offered to itself.
     const fns = chaining
       ? []
-      : ed.fns.filter((fn) => (!q || fn.name.includes(q)) && fits(ed.typeOf({ call: fn.name })));
+      : ed.fns.filter(
+          (fn) => (!q || fn.name.includes(q)) && (fn.name === ed.label || fits(ed.typeOf({ call: fn.name }))),
+        );
     const parts = chaining && expr !== undefined ? partsOf(ed.typeOf(expr)) : [];
-    const label = (p: (typeof parts)[number]) => ('field' in p ? `.${p.field}` : `[${p.index}]`);
-    return { fns, ops, tree: treeOf(ops), parts: parts.filter((p) => !q || label(p).toLowerCase().includes(q)), label };
+    return { fns, ops, tree: treeOf(ops), parts: parts.filter((p) => !q || partLabel(p).toLowerCase().includes(q)) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, chaining, expr, slot, ed]);
   const item = (op: Operation) => {
@@ -212,8 +274,8 @@ export function OperandPicker({
         </button>
       ))}
       {listed.parts.map((p) => (
-        <button key={listed.label(p)} type='button' className={choice} onClick={() => put({ of: expr!, ...p })}>
-          {listed.label(p)}
+        <button key={partLabel(p)} type='button' className={choice} onClick={() => put({ of: expr!, ...p })}>
+          {partLabel(p)}
         </button>
       ))}
       {listed.ops.filter((op) => favourites.ids.includes(op.id)).map(item)}
@@ -227,12 +289,14 @@ export function OperandPicker({
     </div>
   );
 
-  return (
+  // Outside the row: a row scrolls sideways, which would clip it.
+  return createPortal(
     <div
       ref={ref}
       role='dialog'
       aria-label={`${chaining ? 'chain on' : 'pick'} ${ed.label} ${path.join('.') || 'expression'}`}
-      className='absolute top-full left-0 z-30 mt-1 w-80 rounded-md border border-dg-border bg-white p-2 text-xs shadow-lg'
+      className='fixed z-50 w-80 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-md border border-dg-border bg-white p-2 text-xs text-dg-ink shadow-lg'
+      style={place}
     >
       <div className='mb-1 flex items-center justify-between gap-1'>
         <span className='truncate font-mono text-[10px] text-dg-subtle'>
@@ -262,15 +326,30 @@ export function OperandPicker({
         {chaining || tab === 'operation' ? (
           operationList
         ) : tab === 'name' ? (
-          names.length ? (
-            names.map((b) => (
+          <>
+            {names.map((b) => (
               <button key={b.name} type='button' className={choice} onClick={() => put({ ref: b.name })}>
                 {b.name} <span className='text-dg-subtle'>: {typeName(b.type)}</span>
               </button>
-            ))
-          ) : (
-            <p className='text-dg-subtle'>Nothing defined before here has this type.</p>
-          )
+            ))}
+            {inside.map(({ name, path }) => {
+              const parts = path.map(partLabel).join('');
+              return (
+                <button
+                  key={name + parts}
+                  type='button'
+                  className={choice}
+                  onClick={() => put(readParts({ ref: name }, path))}
+                >
+                  {name}
+                  <span className='text-dg-subtle'>{parts}</span>
+                </button>
+              );
+            })}
+            {!names.length && !inside.length && (
+              <p className='text-dg-subtle'>Nothing defined before here has this type.</p>
+            )}
+          </>
         ) : tab === 'value' ? (
           <Literals expr={expr} slot={slot} put={put} set={(v) => ed.set(path, v)} />
         ) : tab === 'math' ? (
@@ -305,7 +384,7 @@ export function OperandPicker({
                   {f.label}
                 </button>
               ))}
-            {tab === 'list' && !ed.fns.length && (
+            {tab === 'list' && !others.length && (
               <p className='w-full text-dg-subtle'>Add a function to generate, map, filter or sort with it.</p>
             )}
           </div>
@@ -323,7 +402,8 @@ export function OperandPicker({
           leave out
         </button>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -350,12 +430,16 @@ function Literals({
       ['number', defaultLiteral(shape.number ?? 'Coordinate') ?? 0],
       ['∞', { number: 'Infinity' }],
     ),
+    // Not where a whole number stands: an index is never π.
+    ...(any || (shape.number && !WHOLE.has(shape.number))
+      ? CONSTANT_NAMES.map((name): [string, Expr] => [NUMBER_SYMBOLS[name], { number: name }])
+      : []),
     ...when(any || shape.boolean, ['true', true], ['false', false]),
     ...(shape.choices ?? []).map((c): [string, Expr] => [typeof c === 'string' ? `'${c}'` : String(c), c]),
     ...when(any || shape.string, ['text', '']),
     ...when(shape.null, ['null', null]),
     ...when(any || shape.array, ['[ list ]', []]),
-    ...when(shape.object, ['{ options }', { object: {} }]),
+    ...(shape.object ? [['{ options }', defaultObject(shape.object)] as [string, Expr]] : []),
     ...(any ? Object.keys(DEFAULT_VALUES) : (shape.values ?? [])).map((tag): [string, Expr] => [
       tag,
       { value: DEFAULT_VALUES[tag] },

@@ -9,6 +9,7 @@
  * from the type of `a`, so cells are resolved in order.
  */
 import { CallError, fromCall, isCallName, type CallArg } from '@dirty-geometry/fn/calls';
+import { CONSTANT_NAMES, CONSTANTS, isConstant, type Constant } from '@dirty-geometry/fn/math';
 import type { Cell, Definition, Expr, Fn, Input } from '@dirty-geometry/vec2-recording/definition';
 import {
   NUMBER_TYPES,
@@ -27,6 +28,11 @@ import {
   widen,
   type FnType,
 } from '@dirty-geometry/vec2-recording/schema/typing';
+import { NUMBER_CODE } from './print';
+
+/** `Math.PI`, `Math.E` and `lib.TAU`, by how they are printed. */
+const CONSTANT_CODE = new Map(CONSTANT_NAMES.map((name) => [NUMBER_CODE[name]!, name]));
+const CONSTANTS_TEXT = [...CONSTANT_CODE.keys()].join(', ');
 
 /** A problem in the code, with where it is (offsets into the text, and the 1-based line and column of `from`). */
 export class CodeError extends Error {
@@ -293,10 +299,9 @@ export function parseDefinition(text: string): Definition {
   /** A helper's locals written into an expression. */
   const inline = (node: Node, locals: ReadonlyMap<string, Node>) =>
     locals.size ? mapNode(node, (n) => (n.kind === 'name' && locals.has(n.name) ? locals.get(n.name)! : n)) : node;
-  /** `Math.PI` and `Math.cos(x)` as the code's own literals and `lib` calls (`Math.sqrt(x)` is `lib.pow(x, 0.5)`). */
+  /** `Math.cos(x)` as the code's own `lib` calls (`Math.sqrt(x)` is `lib.pow(x, 0.5)`). */
   const isMath = (n: Node): n is Node & { kind: 'member' } =>
     n.kind === 'member' && n.of.kind === 'name' && n.of.name === 'Math';
-  const MATH_CONSTANTS: Record<string, number> = { PI: Math.PI, E: Math.E };
   const mathCalls = (node: Node) =>
     mapNode(node, (n) => {
       if (n.kind === 'call' && isMath(n.callee)) {
@@ -317,8 +322,6 @@ export function parseDefinition(text: string): Definition {
           return { ...n, callee: lib(fn) };
         return error(`Math.${fn} is not available; use lib.* (see the reference)`, callee.nameFrom, callee.to);
       }
-      if (isMath(n) && n.name in MATH_CONSTANTS)
-        return { kind: 'literal', value: MATH_CONSTANTS[n.name]!, from: n.from, to: n.to };
       return n;
     });
   /**
@@ -509,6 +512,16 @@ export function parseDefinition(text: string): Definition {
         return { op: op.id, ...args(op.params, node.args, node, refs, fns) };
       }
       case 'member': {
+        if (node.of.kind === 'name' && !refs.has(node.of.name)) {
+          const constant = CONSTANT_CODE.get(`${node.of.name}.${node.name}`);
+          if (constant) return { number: constant };
+          if (node.of.name === 'Math')
+            return error(
+              `Math.${node.name} is not available; the constants are ${CONSTANTS_TEXT}`,
+              node.nameFrom,
+              node.to,
+            );
+        }
         if (node.of.kind === 'name' && isClass(node.of.name) && !refs.has(node.of.name))
           return error(`${node.of.name}.${node.name} is not a value; call it`, node.from, node.to);
         const self = r(node.of);
@@ -622,6 +635,11 @@ export function parseDefinition(text: string): Definition {
         return Object.fromEntries(node.fields.map(([k, v]) => [k, json(v)]));
       case 'neg':
         if (node.a.kind === 'literal' && typeof node.a.value === 'number') return -node.a.value;
+        break;
+      case 'member': {
+        const constant = node.of.kind === 'name' && CONSTANT_CODE.get(`${node.of.name}.${node.name}`);
+        if (constant) return CONSTANTS[constant];
+      }
     }
     return error('A stored value is plain JSON', node.from, node.to);
   }
@@ -655,7 +673,10 @@ export function parseDefinition(text: string): Definition {
   }
   const refs = new Map<string, Type>();
   const outInputs: Input[] = inputs.map((input) => {
-    const value = resolve(mathCalls(input.value), new Map(), new Map());
+    const written = resolve(mathCalls(input.value), new Map(), new Map());
+    // An input's value is a plain number, to be changed with a slider.
+    const constant = written && typeof written === 'object' && 'number' in written && isConstant(written.number);
+    const value = constant ? CONSTANTS[written.number as Constant] : written;
     refs.set(input.name, input.type);
     return { name: input.name, type: input.type, value };
   });

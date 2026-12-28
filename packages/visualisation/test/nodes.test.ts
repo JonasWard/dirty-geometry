@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'bun:test';
-import type { Definition } from '@dirty-geometry/vec2-recording/definition';
+import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
 import { evaluate } from '@dirty-geometry/vec2-recording/evaluate';
 import { checkDefinition } from '@dirty-geometry/vec2-recording/schema/typing';
 import { arbitraryDefinition } from '../../vec2-recording/test/recording/arbitrary';
 import { issuesByNode, nodeKey, outKey, toDefinition, toGraph } from '../src/playground/model/graph';
 import * as edits from '../src/playground/model/graph-edits';
+import * as ops from '../src/playground/model/ops';
 import { isDoubleTap, selectionActions } from '../src/playground/model/selection';
 import { autoLayout, COLUMN, decodeLayout, encodeLayout, remapLayout } from '../src/playground/model/layout';
-import { browsePalette, freshOp, paletteEntries, searchPalette } from '../src/playground/nodes/Palette';
+import { browsePalette, freshOp, paletteEntries, readEntries, searchPalette } from '../src/playground/nodes/Palette';
 import { previewOf } from '../src/playground/nodes/preview';
 import { STARTERS } from '../src/playground/starters';
 import { formatHash, parseHash } from '../src/playground/url';
@@ -223,7 +224,7 @@ describe('editing in the node view', () => {
     d = edits.setPortLiteral(d, 'c:line@args.from', 'args.x', 7);
     expect(d.definition.cells[0]!.expr).toMatchObject({ args: { from: { args: { x: 7 } } } });
     d = edits.addNode(d, { op: 'Aabb2.fromPoints' }, { x: 0, y: 0 });
-    d = edits.addRestItem(d, 'c:fromPoints', 'points');
+    d = edits.addItem(d, 'c:fromPoints', 'points');
     expect(
       toGraph(d.definition)
         .byKey.get('c:fromPoints')!
@@ -233,6 +234,93 @@ describe('editing in the node view', () => {
     expect(d.definition.cells.map((c) => c.name)).toEqual(['end', 'line', 'point', 'fromPoints']);
     d = edits.setOutput(d, 'c:end', true);
     expect(d.definition.cells[0]).toMatchObject({ name: 'end', output: true, type: 'Vec2' });
+    d = edits.setOutputType(d, 'end', 'Geometry2');
+    expect(d.definition.cells[0]).toMatchObject({ name: 'end', output: true, type: 'Geometry2' });
+  });
+
+  test('a list is filled from empty, and taking an item out keeps the others and their places', () => {
+    let d: edits.GraphDoc = edits.addNode({ definition: def({}), layout: {} }, { op: 'Polygon2.new' }, { x: 0, y: 0 });
+    d = edits.startPort(d, 'c:polygon2', 'args.vertices');
+    const list = 'c:polygon2@args.vertices';
+    for (const i of [0, 1, 2, 3]) {
+      d = edits.addItem(d, list);
+      d = edits.insertNode(d, list, String(i), { op: 'Vec2.new', args: { x: i, y: i * i } }, { x: 10 * i, y: 0 });
+    }
+    expect(issues(d.definition)).toEqual([]);
+    d = edits.removeItem(d, list, '1');
+    expect(d.definition.cells[0]!.expr).toEqual({
+      op: 'Polygon2.new',
+      args: { vertices: [0, 2, 3].map((x) => ({ op: 'Vec2.new', args: { x, y: x * x } })) },
+    });
+    expect([0, 1, 2, 3].map((i) => d.layout[`${list}.${i}`]?.x)).toEqual([0, 20, 30, undefined]);
+    expect(toDefinition(toGraph(d.definition))).toEqual(d.definition);
+  });
+
+  test('a wire over an untouched item leaves nothing behind; one over an edited item keeps it', () => {
+    const cells = [
+      { name: 'p', expr: { op: 'Circle2.new' } },
+      { name: 'l', expr: { op: 'Polygon2.new', args: { vertices: [] } } },
+      { name: 'v', expr: { op: 'Vec2.center' }, type: 'Vec2' },
+    ];
+    let d: edits.GraphDoc = edits.addItem({ definition: def({ cells }), layout: {} }, 'c:l@args.vertices');
+    const names = (doc: edits.GraphDoc) => doc.definition.cells.map((c) => c.name).sort();
+    expect(names(edits.connect(d, 'c:v', 'c:l@args.vertices', '0'))).toEqual(['l', 'p', 'v']);
+    d = edits.insertNode(d, 'c:l@args.vertices', '0', { op: 'Vec2.new', args: { x: 3, y: 4 } }, { x: 0, y: 0 });
+    expect(names(edits.connect(d, 'c:v', 'c:l@args.vertices', '0'))).toEqual(['l', 'p', 'v', 'vec2']);
+  });
+
+  test('a wire over the empty list a filter starts with leaves nothing behind', () => {
+    const cells = [
+      { name: 'l', expr: [1, 2] },
+      { name: 'f', expr: { list: 'length', items: [] } satisfies Expr },
+    ];
+    const d = edits.connect({ definition: def({ cells }), layout: {} }, 'c:l', 'c:f', 'items');
+    expect(d.definition.cells.map((c) => c.name)).toEqual(['l', 'f']);
+  });
+
+  test('deleting a cell that a list holds closes the list up, its other nodes staying put', () => {
+    const point = (x: number) => ({ op: 'Vec2.new', args: { x, y: 0 } });
+    const definition = def({
+      cells: [
+        { name: 'a', expr: point(9) },
+        { name: 'l', expr: [point(0), { ref: 'a' }, point(2)] },
+      ],
+    });
+    const gone = edits.deleteNode({ definition, layout: { 'c:l@0': { x: 1, y: 0 }, 'c:l@2': { x: 3, y: 0 } } }, 'c:a');
+    expect(gone.definition.cells[0]!.expr).toEqual([point(0), point(2)]);
+    expect(gone.layout).toEqual({ 'c:l@0': { x: 1, y: 0 }, 'c:l@1': { x: 3, y: 0 } });
+  });
+
+  test('an output can take another type after one is declared', () => {
+    let d: edits.GraphDoc = edits.addNode(
+      { definition: def({}), layout: {} },
+      { op: 'Relation2.relate' },
+      { x: 0, y: 0 },
+    );
+    d = edits.setOutput(d, 'c:relate', true);
+    expect(edits.outputTypesOf(d.definition, checkDefinition(d.definition), 'relate')).toContain('Relation2Kind');
+  });
+
+  test('an item moves with its nodes, and stops at the ends', () => {
+    const point = (x: number) => ({ op: 'Vec2.new', args: { x, y: 0 } });
+    const layout = { 'c:l@0': { x: 0, y: 0 }, 'c:l@1': { x: 1, y: 0 }, 'c:l@10': { x: 10, y: 0 } };
+    const d = { definition: def({ cells: [{ name: 'l', expr: [point(0), point(1), point(2)] }] }), layout };
+    const down = edits.moveItem(d, 'c:l', '0', 1);
+    expect(down.definition.cells[0]!.expr).toEqual([point(1), point(0), point(2)]);
+    expect(down.layout).toEqual({ 'c:l@0': layout['c:l@1'], 'c:l@1': layout['c:l@0'], 'c:l@10': layout['c:l@10'] });
+    expect(edits.moveItem(down, 'c:l', '1', -1)).toEqual(d);
+    expect(edits.moveItem(d, 'c:l', '2', 1)).toBe(d);
+  });
+
+  test('a duplicate is a node of its own beside the original', () => {
+    const at = { x: 10, y: 10 };
+    const d = edits.duplicateNode({ ...doc(), layout: { 'c:line@args.from': at, 'i:t': at } }, 'c:line@args.from');
+    expect(d.key).toBe('c:vec2');
+    expect(d.layout['c:vec2']).toEqual({ x: 50, y: 70 });
+    expect(d.definition.cells.slice(0, 2)).toEqual(doc().definition.cells);
+    expect(edits.duplicateNode(doc(), 'i:t').key).toBe('i:t2');
+    expect(edits.duplicateNode(doc(), 'c:line').key).toBe('c:line2');
+    expect(() => edits.duplicateNode({ definition: starter('star'), layout: {} }, 'f:rim@')).toThrow('cluster');
   });
 
   test('deleting: a cell leaves empty ports where it was used; an input leaves its value', () => {
@@ -250,6 +338,123 @@ describe('editing in the node view', () => {
     d = edits.connect(d, 'c:ring', 'c:kept', 'items');
     expect(toDefinition(toGraph(d.definition))).toEqual(d.definition);
     expect(issues(d.definition)).toEqual([]);
+  });
+});
+
+describe('constants', () => {
+  test('the search finds them, and one wired into a port sits on it', () => {
+    const entries = paletteEntries(def({}), []);
+    const found = (query: string) => searchPalette(entries, query)[0] as { label: string; expr: Expr };
+    expect(found('tau')).toMatchObject({ expr: { number: 'tau' } });
+    expect(found('turn').expr).toEqual({ number: 'tau' });
+    expect(found('pi').expr).toEqual({ number: 'pi' });
+    const at = { x: 0, y: 0 };
+    let d: edits.GraphDoc = edits.addNode({ definition: def({}), layout: {} }, { op: 'Mat3.rotation' }, at);
+    d = edits.addNode(d, { number: 'tau' }, at);
+    d = edits.connect(d, 'c:tau', 'c:rotation', 'args.radians');
+    expect(d.definition.cells).toEqual([
+      { name: 'rotation', expr: { op: 'Mat3.rotation', args: { radians: { number: 'tau' } } } },
+    ]);
+    expect(toGraph(d.definition).byKey.get('c:rotation')!.inputs[0]!.literal).toEqual({ number: 'tau' });
+    d = edits.setPortLiteral(d, 'c:rotation', 'args.radians', 3);
+    expect(d.definition.cells[0]!.expr).toMatchObject({ args: { radians: 3 } });
+    const half: Expr = { math: '/', args: [{ number: 'pi' }, 2] };
+    d = edits.setExpression(d, 'c:rotation', 'args.radians', half);
+    expect(d.definition.cells[0]!.expr).toMatchObject({ args: { radians: half } });
+    expect(toDefinition(toGraph(d.definition))).toEqual(d.definition);
+  });
+});
+
+describe('options', () => {
+  test('an options node shows every field, sets and clears them, and writes only the set ones', () => {
+    let d: edits.GraphDoc = edits.addNode(
+      { definition: def({}), layout: {} },
+      { op: 'Boolean2.union' },
+      { x: 0, y: 0 },
+    );
+    const options = () => (d.definition.cells[0]!.expr as { args?: Record<string, Expr> }).args?.options;
+    d = edits.startPort(d, 'c:union', 'args.options');
+    const key = 'c:union@args.options';
+    expect(
+      toGraph(d.definition)
+        .byKey.get(key)!
+        .inputs.map((p) => [p.label, p.filled]),
+    ).toEqual(['slack', 'mesh', 'fillRule', 'arcs'].map((label) => [label, false]));
+    expect(options()).toEqual({ object: {} });
+    expect(toDefinition(toGraph(d.definition))).toEqual(d.definition);
+    d = edits.startPort(d, key, 'object.arcs');
+    expect(options()).toEqual({ object: { arcs: { object: { mode: 'exact' } } } });
+    d = edits.setPortLiteral(d, key, 'object.mesh', true);
+    d = edits.deleteNode(d, `${key}.object.arcs`);
+    expect(options()).toEqual({ object: { mesh: true } });
+    d = edits.setPortLiteral(d, key, 'object.mesh', undefined);
+    expect(options()).toEqual({ object: {} });
+  });
+});
+
+describe('reading off a value', () => {
+  const square = { value: { type: 'Polygon2', vertices: [0, 1, 2].map((x) => ({ type: 'Vec2', x, y: x * x })) } };
+  const union: Expr = { op: 'Boolean2.union', args: { polygons: [square] } };
+  const read = (d: edits.GraphDoc, key: string, make: (e: Expr) => Expr) =>
+    edits.readFrom(d, key, make, { x: 9, y: 9 });
+  const at = { x: 50, y: 60 };
+
+  test('a result dragged into space is read by a new node, the source going inside it', () => {
+    let d = edits.addNode({ definition: def({}), layout: {} }, union, at);
+    d = read(d, d.key, (of) => ({ of, field: 'polygons' }));
+    expect(d.definition.cells).toEqual([{ name: 'polygons', expr: { of: union, field: 'polygons' } }]);
+    expect(d.layout).toEqual({ 'c:polygons': { x: 9, y: 9 }, 'c:polygons@of': at });
+    d = read(d, d.key, (of) => ops.chain({ of, index: 0 }, 'Polygon2.area', []));
+    expect(d.definition.cells.map((c) => c.expr)).toEqual([
+      { op: 'Polygon2.area', self: { of: { of: union, field: 'polygons' }, index: 0 } },
+    ]);
+    expect(checkDefinition(d.definition).issues).toEqual([]);
+  });
+
+  test('a source the viewer named, or that feeds something else, stays a cell', () => {
+    const named = edits.nameNode(edits.addNode({ definition: def({}), layout: {} }, union, at), 'c:union', 'both');
+    const d = read(named, 'c:both', (of) => ({ of, field: 'polygons' }));
+    expect(d.definition.cells.map((c) => c.expr)).toEqual([union, { of: { ref: 'both' }, field: 'polygons' }]);
+  });
+
+  test('a wire is read between its ends, in a cluster too, and positions follow', () => {
+    const functions = [{ name: 'f', params: [], body: union }];
+    let d: edits.GraphDoc = { definition: def({ functions }), layout: { 'f:f@': at, 'f:f@args.polygons': at } };
+    const analysis = checkDefinition(d.definition);
+    expect(edits.partsOfNode(d.definition, analysis, toGraph(d.definition), 'f:f@').map(ops.partLabel)).toContain(
+      '.polygons',
+    );
+    d = edits.readPort(d, 'f:f#', '', { field: 'polygons' });
+    d = edits.readPort(d, 'f:f#', '', { index: 0 });
+    expect(d.definition.functions[0]!.body).toEqual({ of: { of: union, field: 'polygons' }, index: 0 });
+    expect(d.layout).toEqual({ 'f:f@of.of': at, 'f:f@of.of.args.polygons': at });
+    d = edits.setIndex(d, 'f:f@', 2);
+    expect(d.definition.functions[0]!.body).toMatchObject({ index: 2 });
+    expect(toDefinition(toGraph(d.definition))).toEqual(d.definition);
+  });
+
+  test('a wire whose field fits reads it, and the field can be changed', () => {
+    const at0 = { x: 0, y: 0 };
+    let d: edits.GraphDoc = edits.addNode({ definition: def({}), layout: {} }, { op: 'Distance2.closest' }, at);
+    d = edits.addNode(d, { op: 'Line2.new' }, at0);
+    d = edits.connect(d, 'c:closest', 'c:line2', 'args.to');
+    const line = () => d.definition.cells.at(-1)!.expr;
+    expect(line()).toEqual({ op: 'Line2.new', args: { to: { of: { op: 'Distance2.closest' }, field: 'a' } } });
+    expect(d.layout).toEqual({ 'c:line2': at0, 'c:line2@args.to.of': at });
+    d = edits.setField(d, 'c:line2@args.to', 'b');
+    expect(line()).toMatchObject({ args: { to: { field: 'b' } } });
+    expect(ops.fittingParts('Cut2Sides', ['Polygon2']).map((path) => path.map(ops.partLabel).join(''))).toEqual([
+      '.left.polygons',
+      '.right.polygons',
+    ]);
+    expect(ops.fittingParts(['Coordinate'], 'Length')).toEqual([[{ index: 0 }]]);
+    expect(ops.fittingParts('Vec2', 'Polygon2')).toEqual([]);
+  });
+
+  test('only what the value has is offered', () => {
+    expect(readEntries('Coordinate')).toEqual([]);
+    expect(readEntries('Vec2').every((e) => e.group === 'Methods')).toBe(true);
+    expect(readEntries('Distance2Result').map((e) => e.label)).toEqual(['.distance', '.a', '.b']);
   });
 });
 

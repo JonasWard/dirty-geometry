@@ -30,11 +30,12 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Definition, Expr } from '@dirty-geometry/vec2-recording/definition';
 import type { Evaluation } from '@dirty-geometry/vec2-recording/evaluate';
-import { inputTypes, type Analysis } from '@dirty-geometry/vec2-recording/schema/typing';
+import type { Analysis } from '@dirty-geometry/vec2-recording/schema/typing';
 import { describeValue } from '../describe';
 import { issuesByNode, type Canvas, type Graph, type GraphNode } from '../model/graph';
 import * as edits from '../model/graph-edits';
 import { autoLayout, type Layout } from '../model/layout';
+import * as ops from '../model/ops';
 import { isDoubleTap, selectionActions, type Tap } from '../model/selection';
 import { useStoreApi, type CommitOptions } from '../store';
 import { ComponentNode, type ComponentNodeType, type NodeActions } from './ComponentNode';
@@ -125,6 +126,8 @@ function Canvas({
     screen: { x: number; y: number };
     flow: { x: number; y: number };
     into?: { node: string; port: string };
+    /** Opened for the value of this node (its wire dragged onto the empty canvas): what can be read off it. */
+    from?: string;
   } | null>(null);
   /** The nodes selected together (a box, Shift or Ctrl), and the selected wire. */
   const [picked, setPicked] = useState<string[]>([]);
@@ -141,7 +144,11 @@ function Canvas({
   /** On a touch screen the less used buttons fold away behind one. */
   const [more, setMore] = useState(false);
   const touch = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches, []);
-  const openPalette = (clientX: number, clientY: number, into?: { node: string; port: string }) => {
+  const openPalette = (
+    clientX: number,
+    clientY: number,
+    target: { into?: { node: string; port: string }; from?: string } = {},
+  ) => {
     const rect = box.current!.getBoundingClientRect();
     setPalette({
       // Kept inside the canvas, also on a narrow phone.
@@ -150,7 +157,7 @@ function Canvas({
         y: Math.max(4, Math.min(clientY - rect.top, rect.height - 300)),
       },
       flow: flow.screenToFlowPosition({ x: clientX, y: clientY }),
-      ...(into && { into }),
+      ...target,
     });
   };
   const box = useRef<HTMLDivElement>(null);
@@ -184,13 +191,37 @@ function Canvas({
     (): NodeActions => ({
       setLiteral: (key, port, value, coalesce) =>
         edit((doc) => edits.setPortLiteral(doc, key, port, value), coalesce ? { coalesce: `${key}:${port}` } : {}),
-      setValue: (key, value) => edit((doc) => edits.setNodeLiteral(doc, key, value), { coalesce: `${key}:value` }),
-      addItem: (key, rest) => edit((doc) => edits.addRestItem(doc, key, rest)),
-      name: (key, name) =>
-        edit((doc) => {
-          const param = /^f:(.+)#(.+)$/.exec(key);
-          return param ? edits.renameClusterParam(doc, param[1]!, param[2]!, name) : edits.nameNode(doc, key, name);
+      setExpression: (key, port, e) =>
+        edit((doc) => edits.setExpression(doc, key, port, e), {
+          coalesce: `${key}:${port ?? 'value'}`,
+          continued: true,
         }),
+      setValue: (key, value) => edit((doc) => edits.setNodeLiteral(doc, key, value), { coalesce: `${key}:value` }),
+      setInput: (name, value) =>
+        edit((doc) => ({ ...doc, definition: ops.setInput(doc.definition, name, { value }) }), {
+          coalesce: `input:${name}`,
+        }),
+      addItem: (key, rest) => edit((doc) => edits.addItem(doc, key, rest)),
+      setField: (key, field) => edit((doc) => edits.setField(doc, key, field)),
+      setIndex: (key, index) => edit((doc) => edits.setIndex(doc, key, index), { coalesce: `${key}:index` }),
+      removeItem: (key, port) => edit((doc) => edits.removeItem(doc, key, port)),
+      moveItem: (key, port, by) => edit((doc) => edits.moveItem(doc, key, port, by)),
+      moveParam: (key, by) => {
+        const [, fn, param] = /^f:(.+)#(.+)$/.exec(key)!;
+        edit((doc) => edits.moveClusterParam(doc, fn!, param!, by));
+      },
+      start: (key, port) => edit((doc) => edits.startPort(doc, key, port)),
+      name: (key, name) => {
+        const param = /^f:(.+)#(.+)$/.exec(key);
+        edit((doc) => {
+          const next = param
+            ? edits.renameClusterParam(doc, param[1]!, param[2]!, name)
+            : edits.nameNode(doc, key, name);
+          // The node has a new key now: keep it selected.
+          onSelect(param ? `f:${param[1]}#${name}` : `${key.startsWith('i:') ? 'i' : 'c'}:${name}`);
+          return next;
+        });
+      },
       paramType: (key, type) => {
         const [, fn, param] = /^f:(.+)#(.+)$/.exec(key)!;
         edit((doc) => edits.setClusterParamType(doc, fn!, param!, type));
@@ -226,7 +257,8 @@ function Canvas({
     [definition, layout, analysis, graph],
   );
   const onDelete = useCallback(
-    ({ nodes: gone, edges: cut }: { nodes: { id: string }[]; edges: Edge[] }) =>
+    ({ nodes: gone, edges: cut }: { nodes: { id: string }[]; edges: Edge[] }) => {
+      setEdge(null);
       edit((doc) => {
         const removed = new Set(gone.map((n) => n.id));
         // Wires first (those of deleted nodes go with them), then the nodes, deepest first.
@@ -236,12 +268,22 @@ function Canvas({
         for (const key of [...removed].sort((a, b) => b.length - a.length))
           if (toGraphHas(doc, key)) doc = edits.deleteNode(doc, key);
         return doc;
-      }),
+      });
+    },
     [edit],
   );
   const pick = (entry: PaletteEntry) => {
     const at = palette!.flow;
     setPalette(null);
+    if ('read' in entry) {
+      const { read } = entry;
+      const make = (source: Expr): Expr => ('op' in read ? ops.chain(source, read.op, []) : { of: source, ...read });
+      return edit((doc) => {
+        const added = edits.readFrom({ ...doc, layout: { ...positions, ...doc.layout } }, palette!.from!, make, at);
+        onSelect(added.key);
+        return added;
+      });
+    }
     if ('input' in entry && canvas !== 'main') return setError('A cluster sees only its params: add one with + param');
     edit((doc) => {
       // The nodes stay where they are drawn: placing one fixes the others too.
@@ -278,6 +320,7 @@ function Canvas({
   // A double click on a cluster opens it. The browser counts the clicks (`detail`): React Flow's own double click is
   // lost, as the first click selects the node and redraws it.
   const click = (event: React.MouseEvent, key: string) => {
+    setEdge(null);
     const n = graph.byKey.get(key);
     const fn = n?.kind === 'call' ? n.label : n?.fn;
     if (event.detail >= 2 && fn && functions.includes(fn)) return enter(fn);
@@ -289,6 +332,15 @@ function Canvas({
   /** The selection the toolbar acts on: several picked nodes, else the selected node, else a wire. */
   const keys = picked.length ? picked : selected ? [selected] : [];
   const selection = selectionActions(graph, keys, edge);
+  const typeOfNode = (key: string) => {
+    const node = graph.byKey.get(key);
+    return node ? edits.nodeType(definition, analysis, node) : 'unknown';
+  };
+  const wire = selection.kind === 'edge' ? graph.edges.find((e) => e.id === edge) : undefined;
+  const wireParts = wire ? edits.partsOfNode(definition, analysis, graph, wire.source) : [];
+  const readWire = (part: ops.Part) => {
+    if (wire) edit((doc) => edits.readPort(doc, wire.target, wire.port, part));
+  };
   const deleteSelection = () => {
     if (selection.kind === 'edge') {
       const e = graph.edges.find((x) => x.id === edge);
@@ -309,7 +361,7 @@ function Canvas({
     const port = node?.inputs.find((p) => !p.filled) ?? node?.inputs.find((p) => p.literal !== undefined);
     if (!node || !port)
       return setError('In a cluster a node goes into an input: select a node with an empty input, or drag from one');
-    openPalette(clientX, clientY, { node: node.key, port: port.key });
+    openPalette(clientX, clientY, { into: { node: node.key, port: port.key } });
   };
   /** + : the search in the middle of the scene. */
   const addFromButton = () => {
@@ -330,10 +382,15 @@ function Canvas({
   const menuOpen =
     selection.kind !== 'none' &&
     (!touch || boxSelect || selection.kind === 'nodes' || (menuFor !== null && keys.includes(menuFor)));
-  const paramTypes = useMemo(() => inputTypes(), []);
+  const paramTypes = useMemo(() => ops.paramTypes(), []);
   const positions = useMemo(() => autoLayout(graph, layout, canvas), [graph, layout, canvas]);
   const derived = useMemo((): ComponentNodeType[] => {
     const wired = new Map<string, Set<string>>();
+    const fieldsOf = (node: GraphNode) => {
+      const source = graph.edges.find((e) => e.target === node.key)?.source;
+      if (node.kind !== 'part' || !source || !('field' in (node.expr as object))) return undefined;
+      return edits.partsOfNode(definition, analysis, graph, source).flatMap((p) => ('field' in p ? [p.field] : []));
+    };
     for (const e of graph.edges) wired.set(e.target, (wired.get(e.target) ?? new Set()).add(e.port));
     return graph.nodes
       .filter((n) => n.canvas === canvas)
@@ -347,6 +404,7 @@ function Canvas({
           data: {
             node,
             issues: issues.get(node.key),
+            fields: fieldsOf(node),
             value: name === undefined ? undefined : valueText(evaluation, name),
             wired: wired.get(node.key) ?? new Set(),
             nameable: canvas === 'main' && node.kind !== 'input',
@@ -358,7 +416,20 @@ function Canvas({
           },
         };
       });
-  }, [graph, canvas, positions, issues, evaluation, selected, actions, prefs.showValues, icons.open, functions]);
+  }, [
+    graph,
+    canvas,
+    positions,
+    issues,
+    evaluation,
+    selected,
+    actions,
+    prefs.showValues,
+    icons.open,
+    functions,
+    definition,
+    analysis,
+  ]);
   // React Flow moves nodes while they are dragged; the layout is written when a drag ends.
   const [nodes, setNodes] = useState(derived);
   // Rebuilt nodes keep their measured size: React Flow hides a node until it is measured, and a hidden node misses
@@ -398,10 +469,14 @@ function Canvas({
           target: e.target,
           sourceHandle: 'out',
           targetHandle: e.port,
-          style: { stroke: bad ? '#ef4444' : '#5b7a99', strokeWidth: 1.5 },
+          selected: e.id === edge,
+          style: {
+            stroke: bad ? '#ef4444' : e.id === edge ? '#1a4a72' : '#5b7a99',
+            strokeWidth: e.id === edge ? 3 : 1.5,
+          },
         };
       });
-  }, [graph, derived, issues]);
+  }, [graph, derived, issues, edge]);
 
   const makeClusterOfSelection = () =>
     edit((doc) => {
@@ -409,16 +484,26 @@ function Canvas({
       setPicked([]);
       return made;
     });
-  // Ctrl/⌘+G makes a cluster of the selection, as ⧉ does (not while a field is being typed in).
-  const clusterKey = useRef(() => {});
-  clusterKey.current = () => selection.canCluster && makeClusterOfSelection();
+  const duplicate = () =>
+    edit((doc) => {
+      const made = edits.duplicateNode({ ...doc, layout: { ...positions, ...doc.layout } }, selection.node!.key);
+      onSelect(made.key);
+      return made;
+    });
+  // Ctrl/⌘+G makes a cluster of the selection and Ctrl/⌘+D copies it, as their buttons do (not while a field is
+  // being typed in).
+  const keyActions = useRef<Record<string, () => void>>({});
+  keyActions.current = {
+    g: () => selection.canCluster && makeClusterOfSelection(),
+    d: () => selection.canDuplicate && duplicate(),
+  };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== 'g' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey)
-        return;
+      const action = keyActions.current[event.key.toLowerCase()];
+      if (!action || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
       if ((event.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable]')) return;
       event.preventDefault();
-      clusterKey.current();
+      action();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -430,11 +515,16 @@ function Canvas({
       value={selection.node?.cell ? valueText(evaluation, selection.node.cell.name) : undefined}
       issues={selection.node ? issueList(issues.get(selection.node.key)) : []}
       count={keys.length}
+      outputTypes={
+        selection.node?.cell?.output ? edits.outputTypesOf(definition, analysis, selection.node.cell.name) : []
+      }
+      onOutputType={(type) => edit((doc) => edits.setOutputType(doc, selection.node!.cell!.name, type))}
       onDelete={deleteSelection}
       onName={(name) => actions.name(selection.node!.key, name)}
       onOutput={() => actions.output(selection.node!.key, !selection.node!.cell?.output)}
       onOpen={() => enter(selection.open!)}
       onCluster={makeClusterOfSelection}
+      onDuplicate={duplicate}
     />
   );
   const fab = (name: IconName, onClick: () => void, pressed?: boolean) => (
@@ -463,6 +553,7 @@ function Canvas({
         onNodeClick={(event, node) => click(event, node.id)}
         onPaneClick={(event) => {
           onSelect(null);
+          setEdge(null);
           setMenuFor(null);
           setPanel(null);
           // A double click (or double tap) on the canvas opens the search.
@@ -475,15 +566,22 @@ function Canvas({
         }}
         onConnect={onConnect}
         onConnectEnd={(event, state) => {
-          // A wire dragged from an input onto the empty canvas: search for the node to put there.
-          if (state.isValid || state.toHandle || state.fromHandle?.type !== 'target' || !state.fromNode) return;
+          // A wire dragged onto the empty canvas: from an input, search for the node to put there; from a result, for
+          // what to read off it.
+          if (state.isValid || state.toHandle || !state.fromHandle || !state.fromNode) return;
           const point = 'changedTouches' in event ? event.changedTouches[0]! : (event as MouseEvent);
-          openPalette(point.clientX, point.clientY, { node: state.fromNode.id, port: state.fromHandle.id ?? '' });
+          openPalette(
+            point.clientX,
+            point.clientY,
+            state.fromHandle.type === 'source'
+              ? { from: state.fromNode.id }
+              : { into: { node: state.fromNode.id, port: state.fromHandle.id ?? '' } },
+          );
         }}
-        onSelectionChange={({ nodes: now, edges: wires }) => {
+        // The wire is not read from here: React Flow reports on every redraw, also when it knows of no selected wire.
+        onSelectionChange={({ nodes: now }) => {
           const next = now.map((n) => n.id);
           setPicked((current) => (current.join() === next.join() ? current : next));
-          setEdge(wires.length === 1 && !now.length ? wires[0]!.id : null);
         }}
         onEdgeClick={(_, e) => {
           onSelect(null);
@@ -569,9 +667,22 @@ function Canvas({
         </div>
       )}
 
-      {/* A selected wire: remove it. */}
+      {/* A selected wire: read a field or an item off it, or remove it. */}
       {selection.kind === 'edge' && (
-        <div className={`${card} absolute bottom-4 left-1/2 z-10 -translate-x-1/2`}>
+        <div
+          className={`${card} absolute bottom-4 left-1/2 z-10 max-w-[70%] -translate-x-1/2 flex-wrap justify-center`}
+        >
+          {wireParts.map((part) => (
+            <button
+              key={ops.partLabel(part)}
+              type='button'
+              className={`${chip} font-mono`}
+              title='read this off the wire'
+              onClick={() => readWire(part)}
+            >
+              {ops.partLabel(part)}
+            </button>
+          ))}
           <button type='button' className={chip} onClick={deleteSelection} aria-label='remove wire'>
             {icons.removeWire} <span className='hidden sm:inline'>remove wire</span>
           </button>
@@ -685,7 +796,13 @@ function Canvas({
       )}
 
       {palette && (
-        <Palette definition={definition} at={palette.screen} onPick={pick} onClose={() => setPalette(null)} />
+        <Palette
+          definition={definition}
+          {...(palette.from !== undefined && { from: typeOfNode(palette.from) })}
+          at={palette.screen}
+          onPick={pick}
+          onClose={() => setPalette(null)}
+        />
       )}
     </div>
   );
@@ -701,22 +818,29 @@ function SelectionMenu({
   value,
   issues,
   count,
+  outputTypes,
+  onOutputType,
   onDelete,
   onName,
   onOutput,
   onOpen,
   onCluster,
+  onDuplicate,
 }: {
   actions: ReturnType<typeof selectionActions>;
   icons: Icons;
   value?: string;
   issues: string[];
   count: number;
+  /** The types the selected output can declare. */
+  outputTypes: string[];
+  onOutputType: (type: string) => void;
   onDelete: () => void;
   onName: (name: string) => void;
   onOutput: () => void;
   onOpen: () => void;
   onCluster: () => void;
+  onDuplicate: () => void;
 }) {
   const [naming, setNaming] = useState<string | null>(null);
   const node = actions.node;
@@ -765,6 +889,20 @@ function SelectionMenu({
             onOutput,
             node?.cell?.output ? '!bg-dg-sky-200' : '',
           )}
+        {outputTypes.length > 1 && (
+          <select
+            aria-label='output type'
+            title='the type this output is returned as'
+            className='max-w-32 rounded border border-dg-border bg-white px-1 py-0.5 font-mono text-xs'
+            value={node?.cell?.type}
+            onChange={(event) => onOutputType(event.target.value)}
+          >
+            {[...new Set([...(node?.cell?.type ? [node.cell.type] : []), ...outputTypes])].map((type) => (
+              <option key={type}>{type}</option>
+            ))}
+          </select>
+        )}
+        {actions.canDuplicate && button('duplicate', 'duplicate', onDuplicate)}
         {actions.canCluster && button('makeCluster', 'make cluster', onCluster)}
         {actions.canDelete && button('delete', 'delete', onDelete, 'hover:!border-red-400 hover:!text-red-600')}
       </div>
@@ -779,10 +917,13 @@ function Help() {
     <div className='space-y-1 text-[11px] text-dg-muted'>
       <p className='font-semibold text-dg-ink'>With a mouse</p>
       <p>
-        Double-click the scene to add · drag a result onto an input · drag from an input into space to add into it ·
-        Shift-click or Shift-drag to select several · {ICON_DEFAULTS.makeCluster} or Ctrl/⌘+G makes them a cluster ·
-        Delete removes · double-click a cluster to open it · Esc closes the search.
+        Double-click the scene to add · drag a result onto an input (a field of it that fits is read) · drag a result
+        into space to read a field, an item or a method · drag from an input into space to add into it · click a wire to
+        read off it or remove it · Shift-click or Shift-drag to select several · {ICON_DEFAULTS.makeCluster} or Ctrl/⌘+G
+        makes them a cluster · {ICON_DEFAULTS.duplicate} or Ctrl/⌘+D copies a node · Delete removes · double-click a
+        cluster to open it · Esc closes the search.
       </p>
+      <p>Number fields take arithmetic: 2*3, pi/2.</p>
       <p className='font-semibold text-dg-ink'>By touch</p>
       <p>
         Tap to select (its value is drawn) · press and hold for its actions · tap a dot, then another, to wire ·
@@ -846,7 +987,7 @@ function ClusterTools({
     setPrev(fn);
     setName(fn);
   }
-  const types = useMemo(() => inputTypes(), []);
+  const types = useMemo(() => ops.paramTypes(), []);
   return (
     <span className='flex flex-wrap items-center gap-1'>
       <input

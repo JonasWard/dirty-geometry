@@ -50,6 +50,24 @@ describe('slider ranges', () => {
     expect(rangeOf({}, {}, 'Index')).toEqual({ min: 0, max: 1024, step: 1 });
   });
 
+  test('an angle may be divided by any count, and its slider stays within a turn', () => {
+    const expr = {
+      op: 'Mat3.rotation',
+      args: { radians: { math: '/' as const, args: [6.283, 8] as [number, number] } },
+    };
+    const definition: Definition = {
+      format: 'vec2-definition',
+      version: 4,
+      inputs: [],
+      functions: [],
+      cells: [{ name: 'm', expr }],
+    };
+    const presets = choosePresets(definition);
+    const decoded = decodeAppState(encodeAppState({ options: {}, presets, definition }));
+    expect(decoded.definition).toEqual(definition);
+    expect(rangeOf({}, presets, 'Radians')).toEqual({ min: -7, max: 7, step: 0.001 });
+  });
+
   test('custom presets count; a type without presets has no slider', () => {
     const options = { custom: { Length: { site: { min: 0, max: 500, precision: 0.25 } } } };
     expect(rangeOf(options, { Length: 'site' }, 'Length')).toEqual({ min: 0, max: 500, step: 0.25 });

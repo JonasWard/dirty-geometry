@@ -7,17 +7,36 @@
  */
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { memo, useRef, useState } from 'react';
-import type { Expr } from '@dirty-geometry/vec2-recording/definition';
+import { CONSTANTS, isConstant } from '@dirty-geometry/fn/math';
+import type { Expr, Input, NamedNumber } from '@dirty-geometry/vec2-recording/definition';
 import { typeName } from '@dirty-geometry/vec2-recording/schema/typing';
-import { defaultLiteral } from '../defaults';
+import { defaultLiteral, literalShape, NUMBER_SYMBOLS } from '../defaults';
 import type { GraphNode, Port, PortLiteral } from '../model/graph';
 import { formatNumber } from '../model/print';
+import { InputValueEditor, ValueEditor } from '../ShapeEditor';
+import { useNumberText, type Json } from '../widgets';
 
 /** What a node can ask of the editor. */
 export type NodeActions = {
   setLiteral: (key: string, port: string, value: Expr | undefined, coalesce?: boolean) => void;
+  /** An expression typed in place of a number: on a port, or the node's own. */
+  setExpression: (key: string, port: string | undefined, e: Expr) => void;
   setValue: (key: string, value: Expr) => void;
-  addItem: (key: string, rest: string) => void;
+  /** The value of an input, by its name. */
+  setInput: (name: string, value: Input['value']) => void;
+  /** One more item for a list, or for its rest parameter `rest`. */
+  addItem: (key: string, rest?: string) => void;
+  /** Which item an item node (`[0]`) reads. */
+  setIndex: (key: string, index: number) => void;
+  /** Which field a field node (`.polygons`) reads. */
+  setField: (key: string, field: string) => void;
+  removeItem: (key: string, port: string) => void;
+  /** Moves an item one place up or down. */
+  moveItem: (key: string, port: string, by: -1 | 1) => void;
+  /** Moves a cluster's param one place earlier or later. */
+  moveParam: (key: string, by: -1 | 1) => void;
+  /** Gives an empty port a starting value. */
+  start: (key: string, port: string) => void;
   name: (key: string, name: string) => void;
   output: (key: string, output: boolean) => void;
   enter: (fn: string) => void;
@@ -34,6 +53,8 @@ export type ComponentData = {
   issues?: { node: string[]; ports: Map<string, string[]> };
   /** The node's value, in short (from the last run). */
   value?: string;
+  /** The fields of the value a field node reads from. */
+  fields?: readonly string[];
   /** Wired ports (their literal is not shown). */
   wired: ReadonlySet<string>;
   /** Whether the node can be named and made an output (it is in a cell, not in a cluster). */
@@ -68,35 +89,102 @@ const literalText = (v: PortLiteral | undefined): string => {
   if (typeof v === 'number') return formatNumber(v);
   if (typeof v === 'string') return `'${v}'`;
   if (v === null) return 'null';
-  if (typeof v === 'object') return v.number;
+  if (typeof v === 'object') return NUMBER_SYMBOLS[v.number];
   return String(v);
 };
 
-/** A number edited in place: applied while typing when it reads as a number. */
-function NumberField({ value, label, onChange }: { value: number; label: string; onChange: (v: number) => void }) {
-  const [text, setText] = useState(formatNumber(value));
-  const [prev, setPrev] = useState(value);
-  if (prev !== value) {
-    setPrev(value);
-    setText(formatNumber(value));
-  }
+/** A number edited in place: applied while typing when it reads as a number (or as arithmetic). */
+function NumberField({
+  value,
+  label,
+  onChange,
+  onExpression,
+}: {
+  value: number;
+  label: string;
+  onChange: (v: number) => void;
+  onExpression?: (e: Expr) => void;
+}) {
+  const field = useNumberText(value, onChange, { format: formatNumber, ...(onExpression && { onExpression }) });
   return (
     <input
       aria-label={label}
       className={`${chip} w-14 border-dg-border bg-white text-dg-ink coarse:w-20`}
-      value={text}
-      onChange={(event) => {
-        setText(event.target.value);
-        const n = Number(event.target.value);
-        if (event.target.value.trim() !== '' && Number.isFinite(n)) onChange(n);
-      }}
+      title='a number, or arithmetic such as 2*3 or pi/2'
+      {...field}
     />
   );
 }
 
 /** A literal on a port (or a value node's own), edited in place. */
-function LiteralEditor({ value, label, onChange }: { value: PortLiteral; label: string; onChange: (v: Expr) => void }) {
-  if (typeof value === 'number') return <NumberField value={value} label={label} onChange={onChange} />;
+function LiteralEditor({
+  value,
+  label,
+  choices,
+  onChange,
+  onExpression,
+}: {
+  value: PortLiteral;
+  label: string;
+  /** The values the port takes, when it only takes some. */
+  choices?: readonly (string | number | boolean)[];
+  onChange: (v: Expr) => void;
+  onExpression?: (e: Expr) => void;
+}) {
+  if (choices && value !== null && typeof value !== 'object') {
+    const options = [...new Set([value, ...choices])].sort((a, b) => choices.indexOf(a) - choices.indexOf(b));
+    return (
+      <select
+        aria-label={label}
+        className={`${chip} max-w-28 border-dg-border bg-white text-dg-ink`}
+        value={options.indexOf(value)}
+        onChange={(event) => onChange(options[Number(event.target.value)]!)}
+      >
+        {options.map((option, i) => (
+          <option key={i} value={i}>
+            {String(option)}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  if (typeof value === 'string')
+    return (
+      <input
+        aria-label={label}
+        className={`${chip} w-24 border-dg-border bg-white text-dg-ink`}
+        placeholder='text'
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    );
+  if (value !== null && typeof value === 'object') {
+    const named = Object.keys(NUMBER_SYMBOLS) as NamedNumber[];
+    return (
+      <select
+        aria-label={label}
+        title='a constant, or a number of your own'
+        className={`${chip} border-dg-border bg-white text-dg-ink`}
+        value={value.number}
+        onChange={(event) => {
+          const name = named.find((n) => n === event.target.value);
+          const plain = isConstant(value.number) ? CONSTANTS[value.number] : 0;
+          onChange(name ? { number: name } : plain);
+        }}
+      >
+        {named
+          .filter((name) => isConstant(name) || name === value.number)
+          .map((name) => (
+            <option key={name} value={name}>
+              {NUMBER_SYMBOLS[name]}
+            </option>
+          ))}
+        <option value=''>number</option>
+      </select>
+    );
+  }
+  if (typeof value === 'number')
+    return <NumberField value={value} label={label} onChange={onChange} {...(onExpression && { onExpression })} />;
   if (typeof value === 'boolean')
     return (
       <button
@@ -110,6 +198,24 @@ function LiteralEditor({ value, label, onChange }: { value: PortLiteral; label: 
     );
   return <span className={`${chip} border-dg-border bg-white text-dg-ink`}>{literalText(value)}</span>;
 }
+
+/** One place up, one place down (at either end nothing moves). */
+const MoveButtons = ({ label, onMove }: { label: string; onMove: (by: -1 | 1) => void }) => (
+  <>
+    {([-1, 1] as const).map((by) => (
+      <button
+        key={by}
+        type='button'
+        aria-label={`move ${label} ${by < 0 ? 'up' : 'down'}`}
+        title={by < 0 ? 'move up' : 'move down'}
+        className='nodrag px-0.5 text-[10px] text-dg-subtle hover:text-dg-steel-600 coarse:px-2'
+        onClick={() => onMove(by)}
+      >
+        {by < 0 ? '↑' : '↓'}
+      </button>
+    ))}
+  </>
+);
 
 function PortRow({
   node,
@@ -129,7 +235,7 @@ function PortRow({
   const missing = !port.filled && !port.optional;
   const broken = port.unresolved !== undefined;
   const start = defaultLiteral(port.slot);
-  const startable = start !== undefined && (typeof start !== 'object' || start === null);
+  const startable = start !== undefined;
   const label = `${node.label} ${port.label}`;
   return (
     <div
@@ -148,9 +254,11 @@ function PortRow({
           <LiteralEditor
             value={port.literal}
             label={label}
+            choices={literalShape(port.slot).choices}
             onChange={(v) => actions?.setLiteral(node.key, port.key, v, true)}
+            onExpression={(e) => actions?.setExpression(node.key, port.key, e)}
           />
-          {port.optional && actions && (
+          {port.optional && !port.item && actions && (
             <button
               type='button'
               aria-label={`clear ${label}`}
@@ -170,10 +278,24 @@ function PortRow({
           title={startable ? 'set a value (or wire one in)' : 'wire a value in'}
           aria-label={`set ${label}`}
           className={`${chip} border-dashed ${missing ? 'border-red-300 bg-red-50 text-red-600' : 'border-dg-border text-dg-subtle'} ${startable ? 'hover:border-dg-steel-600' : ''}`}
-          onClick={() => startable && actions?.setLiteral(node.key, port.key, start)}
+          onClick={() => startable && actions?.start(node.key, port.key)}
         >
           {missing ? 'missing' : 'none'}
         </button>
+      )}
+      {port.item && actions && (
+        <span className='nodrag ml-auto inline-flex items-center text-[10px] text-dg-subtle'>
+          <MoveButtons label={label} onMove={(by) => actions.moveItem(node.key, port.key, by)} />
+          <button
+            type='button'
+            aria-label={`remove item ${label}`}
+            title='take this item out'
+            className='px-0.5 hover:text-red-600 coarse:px-2'
+            onClick={() => actions.removeItem(node.key, port.key)}
+          >
+            ×
+          </button>
+        </span>
       )}
     </div>
   );
@@ -241,6 +363,7 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
         if (p && Math.hypot(event.clientX - p.x, event.clientY - p.y) > 8) cancel();
       }}
       onPointerUp={cancel}
+      onPointerLeave={cancel}
       onPointerCancel={cancel}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -271,11 +394,14 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
                 <option key={t}>{t}</option>
               ))}
             </select>
+            <span className='ml-auto' title='the order of the params (a list form passes its values in this order)'>
+              <MoveButtons label={`param ${node.name}`} onMove={(by) => actions.moveParam(node.key, by)} />
+            </span>
             <button
               type='button'
               aria-label={`remove param ${node.name}`}
               title='remove this param (its uses get a default value)'
-              className='nodrag ml-auto text-[10px] text-dg-subtle hover:text-red-600'
+              className='nodrag text-[10px] text-dg-subtle hover:text-red-600'
               onClick={() => actions.removeParam(node.key)}
             >
               ×
@@ -283,7 +409,33 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
           </>
         ) : (
           <>
-            <span className='font-mono font-semibold text-dg-ink'>{node.label}</span>
+            {node.kind === 'part' && actions && 'index' in (node.expr as object) ? (
+              <span className='inline-flex items-center gap-0.5 font-mono font-semibold text-dg-ink'>
+                [
+                <NumberField
+                  value={(node.expr as { index: number }).index}
+                  label={`${node.cell?.name ?? 'item'} index`}
+                  onChange={(index) => actions.setIndex(node.key, index)}
+                />
+                ]
+              </span>
+            ) : data.fields && actions ? (
+              <select
+                aria-label={`${node.cell?.name ?? 'node'} field`}
+                title='the field it reads'
+                className='nodrag max-w-36 rounded border border-dg-border bg-white px-0.5 font-mono text-[11px] font-semibold text-dg-ink'
+                value={(node.expr as { field: string }).field}
+                onChange={(event) => actions.setField(node.key, event.target.value)}
+              >
+                {[...new Set([(node.expr as { field: string }).field, ...data.fields])].map((field) => (
+                  <option key={field} value={field}>
+                    .{field}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className='font-mono font-semibold text-dg-ink'>{node.label}</span>
+            )}
             {(node.kind === 'input' || node.kind === 'param') && (
               <span className='font-mono text-[10px] text-dg-subtle'>: {node.type}</span>
             )}
@@ -342,6 +494,33 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
               + {rest}
             </button>
           ))}
+        {node.kind === 'list' && actions && (
+          <button
+            type='button'
+            aria-label={`add item to ${node.cell?.name ?? node.label}`}
+            className='nodrag ml-3 rounded border border-dashed border-dg-border px-1 text-[10px] text-dg-subtle hover:border-dg-steel-600 coarse:px-2 coarse:py-1'
+            onClick={() => actions.addItem(node.key)}
+          >
+            + item
+          </button>
+        )}
+        {node.kind === 'input' && actions && (
+          <div className='nodrag cursor-auto px-2 py-0.5'>
+            <InputValueEditor
+              input={{ name: node.name!, type: node.type!, value: node.expr as Input['value'] }}
+              onChange={(value) => actions.setInput(node.name!, value)}
+            />
+          </div>
+        )}
+        {node.kind === 'value' && actions && (
+          <div className='nodrag cursor-auto px-2 py-0.5'>
+            <ValueEditor
+              label={`${node.cell?.name ?? 'stored'} value`}
+              value={(node.expr as { value: Json }).value}
+              onChange={(value) => actions.setValue(node.key, { value })}
+            />
+          </div>
+        )}
         {node.kind === 'literal' && (
           <div className='px-2 py-0.5'>
             {actions ? (
@@ -349,6 +528,7 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
                 value={node.expr as PortLiteral}
                 label={`${node.cell?.name ?? 'value'} value`}
                 onChange={(v) => actions.setValue(node.key, v)}
+                onExpression={(e) => actions.setExpression(node.key, undefined, e)}
               />
             ) : (
               <span className='font-mono text-[11px] text-dg-ink'>{literalText(node.expr as PortLiteral)}</span>

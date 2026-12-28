@@ -1,7 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { BINARY, compare, logic, UNARY } from '../src/math';
+import * as lib from '../src/lib';
+import { BINARY, compare, CONSTANTS, isConstant, logic, UNARY } from '../src/math';
 
 describe('math', () => {
+  test('constants are exact', () => {
+    expect(CONSTANTS).toEqual({ pi: Math.PI, tau: Math.PI * 2, e: Math.E });
+    expect(lib.TAU).toBe(CONSTANTS.tau);
+    expect([isConstant('tau'), isConstant('Infinity'), isConstant('toString')]).toEqual([true, false, false]);
+  });
   test('unary', () => {
     expect([
       UNARY.neg(2),

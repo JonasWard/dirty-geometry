@@ -41,6 +41,17 @@ export const BINARY = {
   atan2: (y: number, x: number) => Math.atan2(y, x),
 } as const satisfies Record<string, (a: number, b: number) => number>;
 
+/** Mathematical constants by name, so expressions can store them as data and keep them exact. */
+export const CONSTANTS = {
+  pi: Math.PI,
+  /** A full turn, `2π`. */
+  tau: 2 * Math.PI,
+  e: Math.E,
+} as const satisfies Record<string, number>;
+export type Constant = keyof typeof CONSTANTS;
+export const CONSTANT_NAMES = Object.keys(CONSTANTS) as Constant[];
+export const isConstant = (name: string): name is Constant => Object.hasOwn(CONSTANTS, name);
+
 export type UnaryOp = keyof typeof UNARY;
 export type BinaryOp = keyof typeof BINARY;
 export type MathOp = UnaryOp | BinaryOp;

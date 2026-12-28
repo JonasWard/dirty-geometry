@@ -22,6 +22,7 @@ import {
   ARITHMETIC_BINARY_OPS,
   ARITHMETIC_UNARY_OPS,
   COMPARE_OPS,
+  CONSTANT_NAMES,
   LOG_OPS,
   TRIG_OPS,
 } from '../packages/fn/src/math';
@@ -244,7 +245,8 @@ export function renderDenseSchema({ numbers, types, modules }: Schema): string {
     groups.get(key)!.ops.push(op);
   }
 
-  const nonFinite = () => [enumeration('value', ['Infinity', '-Infinity', 'NaN'])];
+  // Constants come last: links written before them are read with the list cut back (`LEGACY` in schema/dense).
+  const nonFinite = () => [enumeration('value', ['Infinity', '-Infinity', 'NaN', ...CONSTANT_NAMES])];
   /** The literal shapes a value of `type` can be written as. */
   function shapes(type: any): Record<string, Field[]> {
     const n = number('value', type);

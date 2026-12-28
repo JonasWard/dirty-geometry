@@ -240,7 +240,7 @@ export function definition(radius: Length = 2): { hexagon: Polygon2 } {
     checks: [vertices(10), area(5 * 2 * 1 * Math.sin(PI / 5), 0.05)],
     reference: `
 function rim(circle: Circle2, turn: Coordinate) {
-  return circle.evaluate(turn * 6.2831853);
+  return circle.evaluate(turn * lib.TAU);
 }
 
 export function definition(outer: Length = 2, inner: Length = 1): { star: Polygon2 } {
@@ -306,7 +306,7 @@ export function definition(radius: Length = 1): { fillet: Arc2 } {
 import * as lib from '@dirty-geometry/fn/lib';
 
 function around(i: Index, previous: Vec2, n: Index, radius: Length) {
-  return new Circle2(new Vec2(0, 0), radius).evaluate(i * (6.2831853 / n));
+  return new Circle2(new Vec2(0, 0), radius).evaluate(i * (lib.TAU / n));
 }
 
 export function definition(count: Index = 8, radius: Length = 2): { points: Vec2[] } {
@@ -377,7 +377,7 @@ import * as lib from '@dirty-geometry/fn/lib';
 
 function tooth(i: Index, n: Index, size: Coordinate[]) {
   return Polygon2.fromAabb2(Aabb2.fromPoints(new Vec2(0, -size[1] / 2), new Vec2(size[0] + size[2], size[1] / 2))).transform(
-    Mat3.rotation(i * (6.2831853 / n)),
+    Mat3.rotation(i * (lib.TAU / n)),
   );
 }
 
@@ -442,7 +442,7 @@ export function definition(spacing: Length = 1.5, radius: Length = 0.4): { circl
 import * as lib from '@dirty-geometry/fn/lib';
 
 function corner(i: Index, previous: Vec2, n: Index, radius: Length) {
-  return new Circle2(new Vec2(0, 0), radius).evaluate(i * (6.2831853 / n));
+  return new Circle2(new Vec2(0, 0), radius).evaluate(i * (lib.TAU / n));
 }
 
 export function definition(sides: Index = 7, radius: Length = 2): { polygon: Polygon2 } {
@@ -489,7 +489,7 @@ export function definition(depth: Index = 3): { tree: Polygon2 } {
     checks: [vertices(14)],
     reference: `
 function rim(circle: Circle2, turn: Coordinate) {
-  return circle.evaluate(turn * 6.2832);
+  return circle.evaluate(turn * lib.TAU);
 }
 
 export function definition(radius: Length = 2, inset: Length = 1.1): { star: Polygon2; area: number } {

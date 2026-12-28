@@ -8,11 +8,10 @@
  * port goes back inside that port: the rule the migration from version 3 uses, applied when a wire is drawn.
  */
 import type { Cell, Definition, Expr, Fn } from '@dirty-geometry/vec2-recording/definition';
-import { mapExpr, setAt, walk, type ExprPath } from '@dirty-geometry/vec2-recording/expr';
+import { setAt, walk, type ExprPath } from '@dirty-geometry/vec2-recording/expr';
 import {
   assignable,
   checkDefinition,
-  nameProblem,
   parseTypeName,
   typeName,
   typer,
@@ -21,7 +20,7 @@ import {
 import type { Type } from '@dirty-geometry/vec2-recording/schema/schema';
 import { defaultLiteral } from '../defaults';
 import { canvasOf, isInline, nodeKey, toGraph, type Graph, type GraphNode, type Owner, type Port } from './graph';
-import { remapLayout, type Layout, type Point } from './layout';
+import { moveItemsLayout, remapLayout, wrapLayout, type Layout, type Point } from './layout';
 import * as ops from './ops';
 
 export type GraphDoc = { definition: Definition; layout: Layout };
@@ -44,6 +43,20 @@ const setIn = (definition: Definition, owner: Owner, path: ExprPath, value: Expr
   owner.kind === 'cell'
     ? ops.setCellExpr(definition, owner.name, path, value)
     : ops.setFunctionBody(definition, owner.name, path, value);
+/** Takes out what is at `path`: an argument becomes empty; a list closes up, its later nodes keeping their places. */
+function takeOut(doc: GraphDoc, owner: Owner, path: ExprPath): GraphDoc {
+  const index = path.at(-1);
+  const list = path.slice(0, -1);
+  const inList = typeof index === 'number' && Array.isArray(exprAt(doc.definition, owner, list));
+  return {
+    definition: setIn(doc.definition, owner, path, undefined),
+    layout: inList
+      ? moveItemsLayout(doc.layout, itemKeys(owner, list), (i) => (i === index ? undefined : i > index ? i - 1 : i))
+      : doc.layout,
+  };
+}
+/** What the keys of a list's item nodes start with; the index follows. */
+const itemKeys = (owner: Owner, list: ExprPath) => nodeKey(owner, [...list, 0]).slice(0, -1);
 const cellIndex = (definition: Definition, name: string) => definition.cells.findIndex((c) => c.name === name);
 const nodeOf = (graph: Graph, key: string): GraphNode => graph.byKey.get(key) ?? fail(`No node ${key}`);
 const portOf = (node: GraphNode, key: string): Port =>
@@ -149,7 +162,7 @@ export function connectProblem(
   }
   if (source.kind === 'input' && target.owner?.kind === 'function') return 'A cluster sees only its own params';
   const type = nodeType(doc.definition, analysis, source);
-  if (!assignable(type, port.slot))
+  if (!assignable(type, port.slot) && !ops.fittingParts(type, port.slot).length)
     return `${source.label} gives ${typeName(type)}; ${port.label} takes ${typeName(port.slot)}`;
   return undefined;
 }
@@ -168,7 +181,17 @@ function hoist(definition: Definition, name: string, before: string): Definition
   return { ...definition, cells: [...rest.slice(0, index), ...moved, ...rest.slice(index)] };
 }
 
-/** Wires `source` into `port` of `target`. What the port held before keeps its node (as a cell of its own). */
+/** Whether a port still holds what it was started with: an empty list, its type's default, or an item copied from the one before. */
+function isPlaceholder(definition: Definition, target: GraphNode, port: Port): boolean {
+  const path = [...target.path, ...port.path];
+  const held = JSON.stringify(exprAt(definition, target.owner!, path));
+  if (held === '[]' || held === JSON.stringify(defaultLiteral(port.slot))) return true;
+  const index = path.at(-1);
+  if (!port.item || typeof index !== 'number' || index === 0) return false;
+  return held === JSON.stringify(exprAt(definition, target.owner!, [...path.slice(0, -1), index - 1]));
+}
+
+/** Wires `source` into `port` of `target`, or the first field or item of it that fits. What the port held before keeps its node (as a cell of its own). */
 export function connect(doc: GraphDoc, sourceKey: string, targetKey: string, portKey: string): GraphDoc {
   const analysis = checkDefinition(doc.definition);
   let graph = toGraph(doc.definition);
@@ -178,11 +201,19 @@ export function connect(doc: GraphDoc, sourceKey: string, targetKey: string, por
   let port = portOf(target, portKey);
   // What the port holds now stays on the canvas: an anonymous node there becomes a cell.
   const held = graph.edges.find((e) => e.target === targetKey && e.port === portKey);
-  if (held && !nameOf(nodeOf(graph, held.source)) && target.owner?.kind === 'cell' && held.source !== sourceKey) {
+  if (
+    held &&
+    !nameOf(nodeOf(graph, held.source)) &&
+    target.owner?.kind === 'cell' &&
+    held.source !== sourceKey &&
+    !isPlaceholder(doc.definition, target, port)
+  ) {
     doc = promote(doc, held.source).doc;
     graph = toGraph(doc.definition);
   }
   let source = nodeOf(graph, sourceKey);
+  const type = nodeType(doc.definition, analysis, source);
+  const parts = assignable(type, port.slot) ? [] : ops.fittingParts(type, port.slot)[0]!;
   let value: Expr;
   if (nameOf(source)) value = { ref: nameOf(source)! };
   else if (source.owner?.kind === 'cell') {
@@ -202,16 +233,80 @@ export function connect(doc: GraphDoc, sourceKey: string, targetKey: string, por
     definition,
     target.owner ?? fail('That input cannot be wired'),
     [...target.path, ...port.path],
-    value,
+    ops.readParts(value, parts),
   );
-  let layout = doc.layout;
-  // A cell the viewer added that now feeds one port goes back inside it.
-  const cell = ref ? definition.cells.find((c) => c.name === ref) : undefined;
-  if (cell && !cell.output && cell.type === undefined && isAutoNamed(cell) && usesOf(definition, ref!) === 1) {
-    definition = ops.removeCell(definition, ref!);
-    layout = remapLayout(layout, `c:${ref}`, nodeKey(target.owner!, [...target.path, ...port.path]));
-  }
-  return { definition, layout };
+  return foldIn(
+    { definition, layout: doc.layout },
+    ref,
+    nodeKey(target.owner!, [...target.path, ...port.path, ...parts.map(() => 'of')]),
+  );
+}
+
+/** A cell the viewer added (`name`) that now feeds one port goes back inside it, as the node `key`. */
+function foldIn(doc: GraphDoc, name: string | undefined, key: string): GraphDoc {
+  const cell = name ? doc.definition.cells.find((c) => c.name === name) : undefined;
+  if (!cell || cell.output || cell.type !== undefined || !isAutoNamed(cell) || usesOf(doc.definition, cell.name) !== 1)
+    return doc;
+  return {
+    definition: ops.removeCell(doc.definition, cell.name),
+    layout: remapLayout(doc.layout, `c:${cell.name}`, key),
+  };
+}
+
+/** What can be read off the value of node `key`: its fields and items. */
+export function partsOfNode(definition: Definition, analysis: Analysis, graph: Graph, key: string): ops.Part[] {
+  const node = graph.byKey.get(key);
+  return node && node.kind !== 'out' ? ops.partsOf(nodeType(definition, analysis, node)) : [];
+}
+
+/**
+ * A new node at `position` that reads from node `sourceKey` (a field, an item, a method call): `make` writes it
+ * around the source. On the main canvas; in a cluster, which is one expression, a wire is read with {@link readPort}.
+ */
+export function readFrom(
+  doc: GraphDoc,
+  sourceKey: string,
+  make: (source: Expr) => Expr,
+  position: Point,
+): GraphDoc & { key: string } {
+  const source = nodeOf(toGraph(doc.definition), sourceKey);
+  if (source.canvas !== 'main') fail('In a cluster, wire it into an input first, then select the wire to read a field');
+  let name = nameOf(source);
+  if (!name) ({ doc, name } = promote(doc, sourceKey));
+  const added = addNode(doc, make({ ref: name! }), position);
+  const path = [...walk(added.definition.cells.at(-1)!.expr)].find(
+    ({ expr }) => expr && typeof expr === 'object' && 'ref' in expr && expr.ref === name,
+  )!.path;
+  const cell = added.key.slice(2);
+  return { ...foldIn(added, name, nodeKey({ kind: 'cell', name: cell }, path)), key: added.key };
+}
+
+/** Reads a field or an item off what is wired into `portKey`, between the wire's two ends. */
+export function readPort(doc: GraphDoc, targetKey: string, portKey: string, part: ops.Part): GraphDoc {
+  const target = nodeOf(toGraph(doc.definition), targetKey);
+  const port = portOf(target, portKey);
+  if (!target.owner) fail('That wire cannot be read');
+  const path = [...target.path, ...port.path];
+  const value = exprAt(doc.definition, target.owner!, path);
+  if (value === undefined) fail('Nothing is wired in there');
+  const owner = `${target.owner!.kind === 'cell' ? 'c' : 'f'}:${target.owner!.name}`;
+  return {
+    definition: setIn(doc.definition, target.owner!, path, { of: value!, ...part }),
+    layout: wrapLayout(doc.layout, owner, path.join('.')),
+  };
+}
+/** Which field a field node (`.polygons`) reads. */
+export function setField(doc: GraphDoc, key: string, field: string): GraphDoc {
+  const node = nodeOf(toGraph(doc.definition), key);
+  if (node.kind !== 'part' || !node.owner) fail(`${node.label} reads no field`);
+  return { ...doc, definition: setIn(doc.definition, node.owner!, [...node.path, 'field'], field) };
+}
+/** Which item an item node (`[0]`) reads. */
+export function setIndex(doc: GraphDoc, key: string, index: number): GraphDoc {
+  const node = nodeOf(toGraph(doc.definition), key);
+  if (node.kind !== 'part' || !node.owner) fail(`${node.label} reads no item`);
+  const at = Math.max(0, Math.round(index));
+  return { ...doc, definition: setIn(doc.definition, node.owner!, [...node.path, 'index'], at) };
 }
 
 /** Removes the wire into `port` of `target`; an anonymous node it came from stays, as a cell of its own. */
@@ -222,7 +317,7 @@ export function disconnect(doc: GraphDoc, targetKey: string, portKey: string): G
   const edge = graph.edges.find((e) => e.target === targetKey && e.port === portKey);
   if (edge && !nameOf(nodeOf(graph, edge.source)) && target.owner?.kind === 'cell') doc = promote(doc, edge.source).doc;
   if (!target.owner) return doc;
-  return { ...doc, definition: setIn(doc.definition, target.owner, [...target.path, ...port.path], undefined) };
+  return takeOut(doc, target.owner, [...target.path, ...port.path]);
 }
 
 /** Puts a literal on a port (Grasshopper's persistent data), or clears it (`undefined`). */
@@ -234,22 +329,63 @@ export function setPortLiteral(doc: GraphDoc, targetKey: string, portKey: string
     return { ...doc, definition: setIn(doc.definition, target.owner, target.path, literal ?? null) };
   return { ...doc, definition: setIn(doc.definition, target.owner!, [...target.path, ...port.path], literal) };
 }
-/** A cell's own literal (a number panel). */
+/** Puts an expression typed into a number field (`pi/2`) in the number's place: on a port, or a value node's own. */
+export function setExpression(doc: GraphDoc, key: string, portKey: string | undefined, expr: Expr): GraphDoc {
+  const node = nodeOf(toGraph(doc.definition), key);
+  if (!node.owner) fail('That number cannot be an expression');
+  const path = portKey === undefined ? node.path : [...node.path, ...portOf(node, portKey).path];
+  return { ...doc, definition: setIn(doc.definition, node.owner!, path, expr) };
+}
+/** A value node's own value: a literal (a number panel) or a stored shape. */
 export function setNodeLiteral(doc: GraphDoc, key: string, literal: Expr): GraphDoc {
   const node = nodeOf(toGraph(doc.definition), key);
-  if (node.kind !== 'literal' || !node.owner) fail('Only a value node holds a value of its own');
+  if ((node.kind !== 'literal' && node.kind !== 'value') || !node.owner)
+    fail('Only a value node holds a value of its own');
   return { ...doc, definition: setIn(doc.definition, node.owner!, node.path, literal) };
 }
 
-/** One more item for a rest parameter (`points[2]`), starting from its type's default. */
-export function addRestItem(doc: GraphDoc, targetKey: string, rest: string): GraphDoc {
+/** One more item for a list, or for a rest parameter (`points[2]`): a copy of the last, or its type's default. */
+export function addItem(doc: GraphDoc, targetKey: string, rest?: string): GraphDoc {
   const target = nodeOf(toGraph(doc.definition), targetKey);
-  const items = target.inputs.filter((p) => p.restOf === rest);
-  const slot = items[0]?.slot ?? 'unknown';
-  const value = exprAt(doc.definition, target.owner!, [...target.path, 'args', rest]);
+  if (!target.owner) fail('That node takes no more items');
+  const path = rest === undefined ? target.path : [...target.path, 'args', rest];
+  const value = exprAt(doc.definition, target.owner!, path);
   const list = Array.isArray(value) ? value : [];
-  const item = defaultLiteral(Array.isArray(slot) ? slot[0]! : slot) ?? null;
-  return { ...doc, definition: setIn(doc.definition, target.owner!, [...target.path, 'args', rest], [...list, item]) };
+  const port = target.inputs.find((p) => p.restOf === rest);
+  // An empty rest parameter's one port stands for the whole list.
+  const type = rest === undefined ? target.itemType : port?.item ? port.slot : ops.itemOf(port?.slot ?? 'unknown');
+  const item = ops.nextItem(list, type ?? 'unknown');
+  return { ...doc, definition: setIn(doc.definition, target.owner!, path, [...list, item]) };
+}
+/** Takes item `portKey` out of a list or a rest parameter, with what it holds. */
+export function removeItem(doc: GraphDoc, targetKey: string, portKey: string): GraphDoc {
+  const target = nodeOf(toGraph(doc.definition), targetKey);
+  const port = portOf(target, portKey);
+  if (!port.item || !target.owner) fail(`${port.label} is not an item`);
+  return takeOut(doc, target.owner!, [...target.path, ...port.path]);
+}
+/** Moves item `portKey` of a list or a rest parameter one place up (`by` −1) or down (1); its nodes go with it. */
+export function moveItem(doc: GraphDoc, targetKey: string, portKey: string, by: -1 | 1): GraphDoc {
+  const target = nodeOf(toGraph(doc.definition), targetKey);
+  const port = portOf(target, portKey);
+  const path = [...target.path, ...port.path];
+  const [from, list] = [path.at(-1), path.slice(0, -1)];
+  const items = target.owner && exprAt(doc.definition, target.owner, list);
+  if (!port.item || typeof from !== 'number' || !Array.isArray(items)) return fail(`${port.label} is not an item`);
+  const to = from + by;
+  if (to < 0 || to >= items.length) return doc;
+  return {
+    definition: setIn(doc.definition, target.owner!, list, ops.move(items, from, to)),
+    layout: moveItemsLayout(doc.layout, itemKeys(target.owner!, list), (i) => (i === from ? to : i === to ? from : i)),
+  };
+}
+/** Gives an empty port what its type starts with: a number, or an empty list to fill. */
+export function startPort(doc: GraphDoc, targetKey: string, portKey: string): GraphDoc {
+  const target = nodeOf(toGraph(doc.definition), targetKey);
+  const port = portOf(target, portKey);
+  const start = defaultLiteral(port.slot);
+  if (start === undefined || !target.owner) fail(`Wire a value into ${port.label}`);
+  return { ...doc, definition: setIn(doc.definition, target.owner!, [...target.path, ...port.path], start) };
 }
 
 /** A new node at `position`: on the main canvas a cell of its own. */
@@ -258,6 +394,20 @@ export function addNode(doc: GraphDoc, expr: Expr, position: Point): GraphDoc & 
   const name = definition.cells.at(-1)!.name;
   return { definition, layout: { ...doc.layout, [`c:${name}`]: position }, key: `c:${name}` };
 }
+/** A copy of node `key`, with what goes into it, a little below; a copy is a cell of its own (or an input). */
+export function duplicateNode(doc: GraphDoc, key: string): GraphDoc & { key: string } {
+  const node = nodeOf(toGraph(doc.definition), key);
+  if (node.canvas !== 'main') fail('A cluster is one expression: add to it by dragging from an input');
+  const from = doc.layout[key];
+  const position = from && { x: from.x + 40, y: from.y + 60 };
+  if (node.kind !== 'input' && !node.cell) return addNode(doc, node.expr!, position ?? { x: 0, y: 0 });
+  const name = nameOf(node)!;
+  const input = node.kind === 'input';
+  const definition = input ? ops.duplicateInput(doc.definition, name) : ops.duplicateCell(doc.definition, name);
+  const list = input ? definition.inputs : definition.cells;
+  const copy = `${input ? 'i' : 'c'}:${list[list.findIndex((b) => b.name === name) + 1]!.name}`;
+  return { definition, layout: position ? { ...doc.layout, [copy]: position } : doc.layout, key: copy };
+}
 /** A new input at `position`. */
 export function addInputNode(doc: GraphDoc, type: string, position: Point): GraphDoc & { key: string } {
   const definition = ops.addInput(doc.definition, type);
@@ -265,15 +415,16 @@ export function addInputNode(doc: GraphDoc, type: string, position: Point): Grap
   return { definition, layout: { ...doc.layout, [`i:${name}`]: position }, key: `i:${name}` };
 }
 
-/** `e` with every `{ ref: name }` taken out (an argument left out, a list item dropped). */
-function withoutRefs(e: Expr, name: string): Expr {
-  const paths = [...walk(e)]
-    .filter(({ expr }) => expr && typeof expr === 'object' && 'ref' in expr && expr.ref === name)
-    .map(({ path }) => path)
-    .reverse(); // deepest and last first, so list indices stay right
-  let out = e;
-  for (const path of paths) out = path.length ? setAt(out, path, undefined) : null;
-  return out;
+/** The document with every `{ ref: name }` in the cells taken out (an argument left out, a list item dropped). */
+function withoutRefs(doc: GraphDoc, name: string): GraphDoc {
+  for (const cell of doc.definition.cells) {
+    const paths = [...walk(cell.expr)]
+      .filter(({ expr }) => expr && typeof expr === 'object' && 'ref' in expr && expr.ref === name)
+      .map(({ path }) => path)
+      .reverse(); // deepest and last first, so list indices stay right
+    for (const path of paths) doc = takeOut(doc, { kind: 'cell', name: cell.name }, path);
+  }
+  return doc;
 }
 
 /** Deletes a node: its wires go, the ports it fed become empty. An input's value stays where it was used. */
@@ -289,13 +440,11 @@ export function deleteNode(doc: GraphDoc, key: string): GraphDoc {
     const name = node.cell.name;
     const definition = {
       ...doc.definition,
-      cells: doc.definition.cells
-        .filter((c) => c.name !== name)
-        .map((c) => ({ ...c, expr: withoutRefs(c.expr, name) })),
+      cells: doc.definition.cells.filter((c) => c.name !== name),
     };
-    return { definition, layout };
+    return withoutRefs({ definition, layout }, name);
   }
-  return { definition: setIn(doc.definition, node.owner!, node.path, undefined), layout };
+  return takeOut({ definition: doc.definition, layout }, node.owner!, node.path);
 }
 
 /** Names a node: an anonymous one becomes a cell; a cell or an input is renamed. */
@@ -329,6 +478,18 @@ export function setOutput(doc: GraphDoc, key: string, output: boolean): GraphDoc
     ),
   };
 }
+
+/** The types cell `name` can declare as an output, from what it holds (not from what it declares now). */
+export function outputTypesOf(definition: Definition, analysis: Analysis, name: string): string[] {
+  const cell = definition.cells.find((c) => c.name === name);
+  if (!cell) return [];
+  return ops.outputTypes(typer([], 'cell', name).typeOf(cell.expr, { refs: analysis.refs, fns: analysis.fns }));
+}
+/** The type an output declares: its own, or a wider one (`ops.outputTypes`). */
+export const setOutputType = (doc: GraphDoc, name: string, type: string): GraphDoc => ({
+  ...doc,
+  definition: ops.setCell(doc.definition, name, { output: true, type }),
+});
 
 export { canvasOf };
 
@@ -470,37 +631,17 @@ export function addClusterParam(doc: GraphDoc, fn: string, type = 'Coordinate'):
 export function removeClusterParam(doc: GraphDoc, fn: string, param: string): GraphDoc {
   return { ...doc, definition: ops.removeParam(doc.definition, fn, param) };
 }
+/** Moves a param one place earlier (`by` −1) or later (1). */
+export function moveClusterParam(doc: GraphDoc, fn: string, param: string, by: -1 | 1): GraphDoc {
+  const at = doc.definition.functions.find((f) => f.name === fn)?.params.findIndex((p) => p.name === param) ?? -1;
+  return at < 0 ? doc : { ...doc, definition: ops.moveParam(doc.definition, fn, param, at + by) };
+}
 export function setClusterParamType(doc: GraphDoc, fn: string, param: string, type: string): GraphDoc {
   return { ...doc, definition: ops.setParamType(doc.definition, fn, param, type) };
 }
 /** Renames a param: in the body and in every call's arguments. */
 export function renameClusterParam(doc: GraphDoc, fn: string, from: string, to: string): GraphDoc {
-  if (from === to) return doc;
-  const problem = nameProblem(to);
-  if (problem) fail(problem);
-  const f = doc.definition.functions.find((x) => x.name === fn) ?? fail(`No cluster ${fn}`);
-  if (f.params.some((p) => p.name === to)) fail(`${fn} already has a param ${to}`);
-  const swap = (e: Expr) =>
-    mapExpr(e, (x) => (x && typeof x === 'object' && 'ref' in x && x.ref === from ? { ref: to } : x));
-  const renameArgs = (e: Expr) =>
-    mapExpr(e, (x) =>
-      x && typeof x === 'object' && 'call' in x && x.call === fn && x.args && from in x.args
-        ? { ...x, args: Object.fromEntries(Object.entries(x.args).map(([k, v]) => [k === from ? to : k, v])) }
-        : x,
-    );
-  const definition: Definition = {
-    ...doc.definition,
-    functions: doc.definition.functions.map((x) =>
-      x.name === fn
-        ? {
-            ...x,
-            params: x.params.map((p) => (p.name === from ? { ...p, name: to } : p)),
-            body: renameArgs(swap(x.body)),
-          }
-        : { ...x, body: renameArgs(x.body) },
-    ),
-    cells: doc.definition.cells.map((c) => ({ ...c, expr: renameArgs(c.expr) })),
-  };
+  const definition = ops.renameParam(doc.definition, fn, from, to);
   return { definition, layout: remapLayout(doc.layout, `f:${fn}#${from}`, `f:${fn}#${to}`) };
 }
 

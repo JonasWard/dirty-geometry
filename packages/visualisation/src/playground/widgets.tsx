@@ -2,13 +2,55 @@
 
 /** Small editors for literal values: numbers that may be typed half-way, and stored vec2 values. */
 import { useEffect, useState } from 'react';
+import type { Expr } from '@dirty-geometry/vec2-recording/definition';
+import { parseConstant, parseNumber } from './model/number';
 
 const inputClass =
   'rounded border border-dg-border bg-white px-1.5 py-0.5 font-mono text-xs text-dg-ink focus:border-dg-steel-600 focus:outline-none';
 export const selectClass = `${inputClass} max-w-full`;
 export { inputClass };
 
-/** A number input that keeps what the user types until it parses (so "-", "1." and "Infinity" can be typed). */
+/**
+ * The text of a number field: it keeps what is typed until it reads as a number or as arithmetic (so "-", "1." and
+ * "2*" can be typed), and goes back to the value when the field is left. With `onExpression`, text with a constant
+ * (`pi/2`) is given there instead, once it is finished: on Enter or when the field is left.
+ */
+export function useNumberText(
+  value: number,
+  onChange: (value: number) => void,
+  {
+    format = String,
+    allowNonFinite = false,
+    onExpression,
+  }: { format?: (value: number) => string; allowNonFinite?: boolean; onExpression?: (e: Expr) => void } = {},
+) {
+  const read = (text: string) =>
+    parseNumber(text) ?? (allowNonFinite && /^[+-]?Infinity$/.test(text.trim()) ? Number(text) : undefined);
+  const [text, setText] = useState(format(value));
+  const [prev, setPrev] = useState(value);
+  if (!Object.is(prev, value)) {
+    setPrev(value);
+    if (read(text) !== value) setText(format(value));
+  }
+  const finish = () => {
+    const expression = onExpression && parseConstant(text);
+    setText(format(value));
+    if (expression !== undefined) onExpression!(expression);
+  };
+  return {
+    value: text,
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+      setText(event.target.value);
+      if (onExpression && parseConstant(event.target.value) !== undefined) return;
+      const next = read(event.target.value);
+      if (next !== undefined) onChange(next);
+    },
+    onBlur: finish,
+    onKeyDown: (event: React.KeyboardEvent) => event.key === 'Enter' && finish(),
+  };
+}
+
+/** A number input; it also takes arithmetic (`pi/2`). */
 export function NumberInput({
   value,
   onChange,
@@ -16,6 +58,7 @@ export function NumberInput({
   label,
   allowNonFinite = false,
   narrow = false,
+  onExpression,
 }: {
   value: number;
   onChange: (value: number) => void;
@@ -24,29 +67,18 @@ export function NumberInput({
   allowNonFinite?: boolean;
   /** Sized to short numbers, for inline use in expressions. */
   narrow?: boolean;
+  /** Takes text with a constant in it (`pi/2`), where an expression can stand. */
+  onExpression?: (e: Expr) => void;
 }) {
-  const [text, setText] = useState(String(value));
-  useEffect(() => {
-    if (Number(text) !== value && !(Number.isNaN(value) && text === 'NaN')) setText(String(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  const field = useNumberText(value, onChange, { allowNonFinite, ...(onExpression && { onExpression }) });
   return (
     <input
       aria-label={label}
       className={`${inputClass} ${narrow ? 'w-14 py-px text-[11px]' : 'w-20'}`}
       inputMode='decimal'
-      value={text}
+      title='a number, or arithmetic such as 2*3 or pi/2'
       step={step}
-      onChange={(event) => {
-        setText(event.target.value);
-        const parsed = Number(event.target.value);
-        if (
-          event.target.value.trim() !== '' &&
-          (Number.isFinite(parsed) || (allowNonFinite && !Number.isNaN(parsed)))
-        ) {
-          onChange(parsed);
-        }
-      }}
+      {...field}
     />
   );
 }
@@ -87,9 +119,9 @@ export function SliderInput({
   );
 }
 
-type Json = Record<string, any>;
+export type Json = Record<string, any>;
 
-function Vec2Editor({
+export function Vec2Editor({
   value,
   onChange,
   label,
@@ -126,8 +158,16 @@ function Vec2Editor({
   );
 }
 
-/** Raw codec JSON for value types without a dedicated form. */
-function JsonValueEditor({ value, onChange, label }: { value: Json; onChange: (json: Json) => void; label: string }) {
+/** Raw codec JSON of a stored value. */
+export function JsonValueEditor({
+  value,
+  onChange,
+  label,
+}: {
+  value: Json;
+  onChange: (json: Json) => void;
+  label: string;
+}) {
   const [text, setText] = useState(JSON.stringify(value));
   const [error, setError] = useState<string | null>(null);
   useEffect(() => setText(JSON.stringify(value)), [value]);
@@ -151,24 +191,5 @@ function JsonValueEditor({ value, onChange, label }: { value: Json; onChange: (j
       />
       {error && <span className='text-red-600'>{error}</span>}
     </span>
-  );
-}
-
-/** A stored vec2 value (codec JSON): a point as two numbers (two sliders over `range`), anything else as JSON. */
-export function ValueEditor({
-  value,
-  onChange,
-  label,
-  range,
-}: {
-  value: Json;
-  onChange: (json: Json) => void;
-  label: string;
-  range?: SliderRange;
-}) {
-  return value.type === 'Vec2' ? (
-    <Vec2Editor value={value} onChange={onChange} label={label} range={range} />
-  ) : (
-    <JsonValueEditor value={value} onChange={onChange} label={label} />
   );
 }

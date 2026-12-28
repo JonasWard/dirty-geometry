@@ -4,7 +4,7 @@
  */
 import { toCall } from '@dirty-geometry/fn/calls';
 import { isSharedForm } from '@dirty-geometry/fn/forms';
-import type { Definition, Expr, Fn } from '@dirty-geometry/vec2-recording/definition';
+import type { Definition, Expr, Fn, NamedNumber } from '@dirty-geometry/vec2-recording/definition';
 import { walk } from '@dirty-geometry/vec2-recording/expr';
 import { isRest, NUMBER_TYPES, operationById } from '@dirty-geometry/vec2-recording/schema/schema';
 import { callsItself, checkDefinition, members, typeName, typer } from '@dirty-geometry/vec2-recording/schema/typing';
@@ -95,6 +95,13 @@ function positional(params: { name: string; rest?: boolean }[], args: Record<str
 }
 type Fns = ReadonlyMap<string, Fn>;
 
+/** Named numbers whose code is not their name. JavaScript has no tau; `2 * Math.PI` would read back as a product. */
+export const NUMBER_CODE: Readonly<Partial<Record<NamedNumber, string>>> = {
+  pi: 'Math.PI',
+  tau: 'lib.TAU',
+  e: 'Math.E',
+};
+
 export function expr(e: Expr, fns: Fns = new Map()): Doc {
   if (e === null || typeof e === 'boolean') return leaf(String(e));
   if (typeof e === 'number') return leaf(formatNumber(e), e < 0 || Object.is(e, -0) ? UNARY : POSTFIX);
@@ -105,7 +112,7 @@ export function expr(e: Expr, fns: Fns = new Map()): Doc {
       e.map((item) => expr(item, fns)),
       ']',
     );
-  if ('number' in e) return leaf(e.number, e.number === '-Infinity' ? UNARY : POSTFIX);
+  if ('number' in e) return leaf(NUMBER_CODE[e.number] ?? e.number, e.number === '-Infinity' ? UNARY : POSTFIX);
   if ('value' in e) return prefixed('value', group('(', [json(e.value)], ')'));
   if ('object' in e)
     return group(
@@ -175,6 +182,7 @@ function imports(definition: Definition) {
     for (const { expr: x } of walk(e)) {
       if (!x || typeof x !== 'object' || Array.isArray(x)) continue;
       if (isSharedForm<Expr>(x) && toCall(x)) lib = true;
+      if ('number' in x && NUMBER_CODE[x.number]?.startsWith('lib.')) lib = true;
       if ('value' in x) values.add('value');
       if (!('op' in x)) continue;
       const [owner, member] = x.op.split('.') as [string, string];

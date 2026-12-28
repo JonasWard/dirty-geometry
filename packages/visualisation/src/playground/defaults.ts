@@ -1,10 +1,12 @@
 /** The literal forms an operand type admits, and the literal a new operand starts with. */
-import type { Expr } from '@dirty-geometry/vec2-recording/definition';
+import type { Expr, NamedNumber } from '@dirty-geometry/vec2-recording/definition';
 import {
   classJson,
   isKind,
+  isOptional,
   NUMBER_TYPES,
   resolve,
+  slotType,
   type Slot,
   type Type,
 } from '@dirty-geometry/vec2-recording/schema/schema';
@@ -22,7 +24,23 @@ export type LiteralShape = {
   object?: Record<string, Slot>;
 };
 
-const tagOf = (cls: string) => classJson[cls]!.replace(/Json$/, '');
+/** The tag a class's stored values carry (`GridCell2Collection` → `CellCollection`). */
+export const tagOf = (cls: string) => classJson[cls]!.replace(/Json$/, '');
+
+/**
+ * The fields of a union of object shapes: a field several shapes have takes any of their types
+ * (`mode: 'exact' | 'approximate'`), and one that a shape lacks may be left out.
+ */
+function mergeFields(a: Record<string, Slot>, b: Record<string, Slot>): Record<string, Slot> {
+  const optional = (slot: Slot): Slot => ({ type: slotType(slot), optional: true });
+  const merged = Object.keys({ ...a, ...b }).map((key): [string, Slot] => {
+    const [x, y] = [a[key], b[key]];
+    if (!x || !y) return [key, optional((x ?? y)!)];
+    const type: Type = { or: [slotType(x), slotType(y)] };
+    return [key, isOptional(x) || isOptional(y) ? optional(type) : type];
+  });
+  return Object.fromEntries(merged);
+}
 
 export function literalShape(type: Type, shape: LiteralShape = {}): LiteralShape {
   const t = resolve(type);
@@ -39,7 +57,7 @@ export function literalShape(type: Type, shape: LiteralShape = {}): LiteralShape
   else if (isKind(o, 'enum')) {
     if (o.enum.includes(null)) shape.null = true;
     shape.choices = [...(shape.choices ?? []), ...o.enum.filter((v: unknown) => v !== null)];
-  } else if (!isKind(o, 'record')) shape.object = { ...shape.object, ...o };
+  } else if (!isKind(o, 'record')) shape.object = shape.object ? mergeFields(shape.object, o) : o;
   return shape;
 }
 
@@ -96,12 +114,29 @@ export const DEFAULT_VALUES: Readonly<Record<string, unknown>> = {
   CellCollection: { type: 'CellCollection', cells: [{ type: 'GridCell2', i: 0, j: 0 }] },
 };
 
+/** How a number stored by name is shown. */
+export const NUMBER_SYMBOLS: Readonly<Record<NamedNumber, string>> = {
+  Infinity: '∞',
+  '-Infinity': '−∞',
+  NaN: 'NaN',
+  pi: 'π',
+  tau: 'τ',
+  e: 'e',
+};
+
 export const DEFAULT_NUMBER: Readonly<Record<string, number>> = {
   Coordinate: 1,
   Length: 1,
   Parameter: 0.5,
   Tolerance: 0.000001,
 };
+
+/** An options object with its required fields filled in. */
+export function defaultObject(fields: Record<string, Slot>): Expr {
+  const required = Object.entries(fields).filter(([, slot]) => !isOptional(slot));
+  const filled = required.map(([key, slot]) => [key, defaultLiteral(slotType(slot))] as const);
+  return { object: Object.fromEntries(filled.filter((f): f is [string, Expr] => f[1] !== undefined)) };
+}
 
 /** The literal a new operand of `type` starts with, or `undefined` when it can only be a node. */
 export function defaultLiteral(type: Type): Expr | undefined {
@@ -111,7 +146,7 @@ export function defaultLiteral(type: Type): Expr | undefined {
   if (shape.choices?.length) return shape.choices[0]!;
   if (shape.boolean) return false;
   if (shape.array) return [];
-  if (shape.object) return { object: {} };
+  if (shape.object) return defaultObject(shape.object);
   if (shape.string) return '';
   return shape.null ? null : undefined;
 }

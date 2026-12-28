@@ -37,7 +37,8 @@ export type Encoding = {
   error?: string;
   changes: readonly string[];
 };
-export type CommitOptions = { coalesce?: string };
+/** `coalesce`: edits with the same key soon after each other are one undo step; `continued`: however long after. */
+export type CommitOptions = { coalesce?: string; continued?: boolean };
 
 export type PlaygroundStore = Document & {
   /** The presets in use: chosen from the definition while `auto`, else `presets`. */
@@ -93,7 +94,8 @@ export function createPlaygroundStore(initial: Document) {
       const current = documentOf(get());
       if (same(current, next)) return;
       const now = Date.now();
-      const merge = options.coalesce !== undefined && last?.key === options.coalesce && now - last.at < COALESCE_MS;
+      const again = options.coalesce !== undefined && last?.key === options.coalesce;
+      const merge = again && (options.continued || now - last!.at < COALESCE_MS);
       last = options.coalesce === undefined ? undefined : { key: options.coalesce, at: now };
       const past = merge ? get().past : [...get().past, current].slice(-HISTORY);
       set({ ...next, ...derive(next), past, future: [] });

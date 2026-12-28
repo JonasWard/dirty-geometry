@@ -570,6 +570,20 @@ describe('the node search', () => {
     expect(searchPalette(all, 'map').some((e) => e.group === 'Lists')).toBe(true);
     expect(searchPalette(all, 'zzzz')).toEqual([]);
   });
+  test('the name of a thing finds how to make it, then what else has that name', () => {
+    const labels = (query: string) => searchPalette(all, query, 3).map((e) => e.label);
+    expect(labels('circle')[0]).toBe('new Circle2');
+    expect(labels('vec')[0]).toBe('new Vec2');
+    expect(labels('polygon')[0]).toBe('new Polygon2');
+    expect(labels('polygon')[1]).toMatch(/^Polygon2\.from/);
+    expect(labels('area').every((label) => label.endsWith('.area()'))).toBe(true);
+  });
+  test('every entry is found by its own label', () => {
+    for (const entry of all) expect(searchPalette(all, entry.label, Infinity)).toContain(entry);
+    expect(searchPalette(all, 'polygon2.fromcircle2', 1)[0]!.label).toBe('Polygon2.fromCircle2');
+    expect(searchPalette(all, 'input: length', 1)[0]!.label).toBe('input: Length');
+    expect(searchPalette(all, 'x + y', 1)[0]!.label).toBe('x + y');
+  });
   test('a new operation node starts with its number arguments set', () => {
     expect(freshOp('Circle2.new')).toEqual({ op: 'Circle2.new', args: { radius: 1 } });
   });

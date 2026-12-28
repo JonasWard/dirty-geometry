@@ -9,8 +9,8 @@
  * step each, a drag included. Double-click the canvas to add a node; drag from a result to an input to wire it
  * (only where the types fit); Delete removes the selected nodes and wires.
  *
- * The controls float on the scene: a + button and a column of small ones, and an icon bar over the selection (on a
- * touch screen it opens with a long press, so a tap only selects). Their characters are the viewer's to choose.
+ * The controls float on the scene: a + button and a column of small ones, and an icon bar for the selection, docked
+ * where it covers no node (on a touch screen it opens with a long press, so a tap only selects). Their characters are the viewer's to choose.
  */
 import {
   applyNodeChanges,
@@ -18,8 +18,6 @@ import {
   BackgroundVariant,
   Controls,
   MiniMap,
-  NodeToolbar,
-  Position,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
@@ -633,11 +631,6 @@ function Canvas({
         <MiniMap pannable zoomable className='!hidden !bg-dg-sky-100 lg:!block' position='top-right' />
         {/* Pinch zooms on a touch screen: there only "fit the view" stays, in the free top-right corner. */}
         <Controls showInteractive={false} showZoom={!touch} position={touch ? 'top-right' : 'bottom-left'} />
-        {selection.kind !== 'edge' && !touch && (
-          <NodeToolbar nodeId={keys} isVisible={menuOpen} position={Position.Top} offset={8}>
-            {selectionMenu}
-          </NodeToolbar>
-        )}
       </ReactFlow>
 
       {/* Where we are: the main canvas, or a cluster (with its own tools). */}
@@ -717,9 +710,17 @@ function Canvas({
         </div>
       )}
 
-      {/* On a touch screen the selection's bar sits at the top of the scene, where it always fits. */}
-      {touch && menuOpen && selection.kind !== 'edge' && (
-        <div className='absolute top-14 right-2 left-2 z-10 flex'>{selectionMenu}</div>
+      {/* The selection's bar has a fixed place: over the selected node it would hide the ones it is to be wired to. */}
+      {menuOpen && selection.kind !== 'edge' && (
+        <div
+          className={
+            touch
+              ? 'absolute top-14 right-2 left-2 z-10 flex'
+              : 'pointer-events-none absolute right-14 bottom-4 left-14 z-10 flex justify-center *:pointer-events-auto'
+          }
+        >
+          {selectionMenu}
+        </div>
       )}
 
       {/* The floating buttons: + (add) and the small ones above it. */}
@@ -840,7 +841,7 @@ function Canvas({
 const issueList = (issues?: { node: string[]; ports: Map<string, string[]> }) =>
   issues ? [...issues.node, ...[...issues.ports.values()].flat()] : [];
 
-/** What can be done with the selection: icons (with words on wide screens), over the selected nodes. */
+/** What can be done with the selection: icons (with words on wide screens). */
 function SelectionMenu({
   actions,
   icons,
@@ -887,7 +888,7 @@ function SelectionMenu({
     </button>
   );
   return (
-    <div className={`${card} max-w-[min(22rem,90vw)] flex-col items-start`}>
+    <div className={`${card} max-w-[min(32rem,100%)] flex-col items-start`}>
       <div className='flex flex-wrap items-center gap-1'>
         {actions.kind === 'nodes' && <span className='px-1 text-[11px] text-dg-subtle'>{count} nodes</span>}
         {actions.open && button('open', `open ${actions.open}`, onOpen)}

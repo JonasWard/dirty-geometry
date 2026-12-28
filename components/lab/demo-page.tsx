@@ -1,4 +1,5 @@
 import DemoCanvas from "@/components/lab/demo-canvas";
+import ExampleCard from "@/components/lab/example-card";
 import { getDemoPath, getLocale, getTranslations } from "@/utilities/l10n";
 import { demosFor, type DemoMeta } from "@dirty-geometry/visualisation/meta";
 import Link from "next/link";
@@ -24,6 +25,8 @@ export default function DemoPage({ locale, demo }: { locale?: string; demo: Demo
       </div>
 
       <DemoCanvas library={demo.library} id={demo.id} />
+
+      {demo.library === "vec2" && <ExampleCard locale={activeLocale} id={demo.id} />}
 
       <nav className="flex flex-wrap justify-between gap-4" aria-label={t.lab.allDemos}>
         {previous ? (

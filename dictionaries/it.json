@@ -181,6 +181,7 @@
     "playground": "Playground",
     "playgroundIntro": "Costruisci una definizione vec2 da input, funzioni tue e celle, ognuna un’espressione modificata sul posto o come codice. La geometria di ogni cella viene disegnata e l’intera definizione sta nel link come stringa densing. La scheda View lascia modificare solo i valori degli input, anch’essi conservati nel link. Oppure descrivi una forma a parole: un modello gratuito scrive il codice e il playground lo verifica prima di aprirlo.",
     "openPlayground": "Apri il playground",
+    "tryExample": "Provalo nel playground",
     "summaries": {
       "curves": "Polilinee e poligoni: punti per indice e per lunghezza lungo la curva, e punti più vicini.",
       "arcs:single": "Archi singoli: per tre punti, lungo una tangente o come raccordo in un angolo.",
@@ -206,6 +207,28 @@
       "path-search": "BFS, Dijkstra e A* attraverso un grafo pesato.",
       "edge-subgraph": "Lavorare su un sottoinsieme degli spigoli di un grafo: cicli, rami morti e componenti.",
       "half-edge": "Mesh half-edge costruite da facce poligonali."
+    },
+    "examples": {
+      "curves": "Sposta un punto lungo uno zigzag secondo la lunghezza e trova il punto più vicino a un altro.",
+      "arcs": "Un percorso ondulato di archi con il suo offset: cambia la distanza tra i due.",
+      "intersection-lines": "Due segmenti e il punto in cui si incontrano: alza o abbassa un estremo.",
+      "constrained-delaunay": "Un quadrato triangolato attorno a una diagonale fissa: sposta il punto libero.",
+      "contains2": "Un punto e una L: è dentro? Spostalo e guarda.",
+      "tri-mesh2": "Una L come mesh, con i suoi bordi: allunga un braccio.",
+      "overlap2": "Un disco e un rettangolo: fai scorrere il disco finché non si toccano più.",
+      "boolean2": "Due quadrati e la loro unione: cambia la dimensione del primo.",
+      "arc-boolean2": "La lente e l'unione di due dischi, con archi esatti: cambia il raggio.",
+      "minkowski2": "Una L percorsa da un disco: cambia il raggio del disco.",
+      "convex-decomposition2": "Una forma con intaglio in pezzi convessi: rendi l'intaglio più profondo.",
+      "distance2": "Il segmento più corto tra un disco e una L: sposta il disco.",
+      "relation2": "Un disco e una L, e la parola che descrive la loro relazione: sposta il disco.",
+      "cut2": "Un pettine tagliato in due da una retta: sposta e inclina la retta.",
+      "box-index": "Box casuali che toccano un box di ricerca. BoxIndex non è disponibile nel playground, quindi qui si prova ogni box.",
+      "aabb2": "Una L e il suo rettangolo di contenimento: ruota la L.",
+      "interval2": "Tre intervalli come barre, poi uniti, poi gli spazi tra loro: cambia uno spazio.",
+      "grid2": "Due blocchi di celle, uniti e in comune: cambia la dimensione delle celle.",
+      "grid2-rectangle-detection": "Un contorno coperto dal minor numero possibile di rettangoli: cambia la larghezza.",
+      "definitions": "La piastra registrata con il suo foro, come celle modificabili."
     },
     "groups": {
       "definitions": "Definizioni",

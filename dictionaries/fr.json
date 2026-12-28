@@ -181,6 +181,7 @@
     "playground": "Bac à sable",
     "playgroundIntro": "Construisez une définition vec2 à partir d’entrées, de vos propres fonctions et de cellules, chaque cellule étant une expression modifiée sur place ou sous forme de code. La géométrie de chaque cellule est dessinée, et toute la définition tient dans le lien sous forme de chaîne densing. L’onglet View ne laisse modifier que les valeurs des entrées, elles aussi gardées dans le lien. Ou décrivez une forme en mots : un modèle gratuit écrit le code, et le playground le vérifie avant de l’ouvrir.",
     "openPlayground": "Ouvrir le bac à sable",
+    "tryExample": "À essayer dans le bac à sable",
     "summaries": {
       "curves": "Polylignes et polygones : points par indice et par longueur le long de la courbe, et points les plus proches.",
       "arcs:single": "Arcs simples : par trois points, le long d'une tangente ou en congé dans un angle.",
@@ -206,6 +207,28 @@
       "path-search": "BFS, Dijkstra et A* à travers un graphe pondéré.",
       "edge-subgraph": "Travailler sur un sous-ensemble des arêtes d'un graphe : cycles, branches mortes et composantes.",
       "half-edge": "Des maillages en demi-arêtes construits à partir de faces polygonales."
+    },
+    "examples": {
+      "curves": "Déplacer un point le long d'un zigzag selon sa longueur et trouver le point le plus proche d'un autre.",
+      "arcs": "Un chemin ondulé fait d'arcs et son décalage : changer la distance entre les deux.",
+      "intersection-lines": "Deux segments et leur point de rencontre : relever ou abaisser une extrémité.",
+      "constrained-delaunay": "Un carré triangulé autour d'une diagonale imposée : déplacer le point libre.",
+      "contains2": "Un point et un L : est-il dedans ? Le déplacer pour voir.",
+      "tri-mesh2": "Un L sous forme de maillage, avec ses arêtes de bord : allonger un bras.",
+      "overlap2": "Un disque et une boîte : faire glisser le disque jusqu'à ce qu'ils ne se touchent plus.",
+      "boolean2": "Deux carrés et leur union : changer la taille du premier.",
+      "arc-boolean2": "La lentille et l'union de deux disques, en arcs exacts : changer le rayon.",
+      "minkowski2": "Un L balayé par un disque : changer le rayon du disque.",
+      "convex-decomposition2": "Une forme entaillée en pièces convexes : creuser l'entaille.",
+      "distance2": "Le plus court segment entre un disque et un L : déplacer le disque.",
+      "relation2": "Un disque et un L, et le mot qui décrit leur relation : déplacer le disque.",
+      "cut2": "Un peigne coupé en deux par une droite : déplacer et incliner la droite.",
+      "box-index": "Des boîtes aléatoires qui touchent une boîte de recherche. BoxIndex n'existe pas dans le bac à sable : ici, chaque boîte est testée.",
+      "aabb2": "Un L et sa boîte englobante : tourner le L.",
+      "interval2": "Trois intervalles en barres, puis fusionnés, puis les vides entre eux : changer un vide.",
+      "grid2": "Deux blocs de cellules, réunis et partagés : changer la taille des cellules.",
+      "grid2-rectangle-detection": "Un contour couvert par le moins de rectangles possible : changer sa largeur.",
+      "definitions": "La plaque enregistrée avec son trou, en cellules modifiables."
     },
     "groups": {
       "definitions": "Définitions",

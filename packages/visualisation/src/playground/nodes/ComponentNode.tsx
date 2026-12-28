@@ -13,7 +13,9 @@ import { typeName } from '@dirty-geometry/vec2-recording/schema/typing';
 import { defaultLiteral, literalShape, NUMBER_SYMBOLS } from '../defaults';
 import type { GraphNode, Port, PortLiteral } from '../model/graph';
 import { formatNumber } from '../model/print';
+import { sliderRange, type Range } from '../presets';
 import { InputValueEditor, ValueEditor } from '../ShapeEditor';
+import { usePlayground } from '../store';
 import { useNumberText, type Json } from '../widgets';
 
 /** What a node can ask of the editor. */
@@ -92,6 +94,22 @@ const literalText = (v: PortLiteral | undefined): string => {
   if (typeof v === 'object') return NUMBER_SYMBOLS[v.number];
   return String(v);
 };
+
+/** An input's value, a number with a slider: its range grows with the value and stays while the node is shown. */
+function InputSlider({ input, onChange }: { input: Input; onChange: (value: Input['value']) => void }) {
+  const options = usePlayground((s) => s.options);
+  const held = useRef<Range | undefined>(undefined);
+  const { type, value } = input;
+  if (typeof value === 'number') held.current = sliderRange(options, type, value, held.current);
+  return (
+    <InputValueEditor
+      input={input}
+      onChange={onChange}
+      // A point keeps its two number fields: four controls would not fit the node.
+      range={(of) => (of === type ? held.current : undefined)}
+    />
+  );
+}
 
 /** A number edited in place: applied while typing when it reads as a number (or as arithmetic). */
 function NumberField({
@@ -506,7 +524,8 @@ export const ComponentNode = memo(function ComponentNode({ data, selected }: Nod
         )}
         {node.kind === 'input' && actions && (
           <div className='nodrag cursor-auto px-2 py-0.5'>
-            <InputValueEditor
+            <InputSlider
+              key={node.type}
               input={{ name: node.name!, type: node.type!, value: node.expr as Input['value'] }}
               onChange={(value) => actions.setInput(node.name!, value)}
             />

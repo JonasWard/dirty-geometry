@@ -130,6 +130,8 @@ function Canvas({
     from?: string;
     /** Opened with the + button: nobody chose the point, so the new node goes where there is room. */
     anywhere?: boolean;
+    /** The node selected when it was opened: its fields are offered too. */
+    selected?: string;
   } | null>(null);
   /** The nodes selected together (a box, Shift or Ctrl), and the selected wire. */
   const [picked, setPicked] = useState<string[]>([]);
@@ -149,7 +151,7 @@ function Canvas({
   const openPalette = (
     clientX: number,
     clientY: number,
-    target: { into?: { node: string; port: string }; from?: string; anywhere?: boolean } = {},
+    target: { into?: { node: string; port: string }; from?: string; anywhere?: boolean; selected?: string } = {},
   ) => {
     const rect = box.current!.getBoundingClientRect();
     setPalette({
@@ -297,9 +299,14 @@ function Canvas({
       const { read } = entry;
       const make = (source: Expr): Expr => ('op' in read ? ops.chain(source, read.op, []) : { of: source, ...read });
       return edit((doc) => {
-        const added = edits.readFrom({ ...doc, layout: { ...positions, ...doc.layout } }, palette!.from!, make, at);
+        const added = edits.readFrom(
+          { ...doc, layout: { ...positions, ...doc.layout } },
+          (palette!.from ?? palette!.selected)!,
+          make,
+          at,
+        );
         onSelect(added.key);
-        return added;
+        return anywhere ? settle(added, added.key) : added;
       });
     }
     if ('input' in entry && canvas !== 'main') return setError('A cluster sees only its params: add one with + param');
@@ -377,7 +384,8 @@ function Canvas({
    * that goes into the selected node's first empty input.
    */
   const addAt = (clientX: number, clientY: number, node = selection.node, anywhere = false) => {
-    if (canvas === 'main') return openPalette(clientX, clientY, { anywhere });
+    if (canvas === 'main')
+      return openPalette(clientX, clientY, { anywhere, ...(anywhere && node && { selected: node.key }) });
     const port = node?.inputs.find((p) => !p.filled) ?? node?.inputs.find((p) => p.literal !== undefined);
     if (!node || !port)
       return setError('In a cluster a node goes into an input: select a node with an empty input, or drag from one');
@@ -819,6 +827,7 @@ function Canvas({
         <Palette
           definition={definition}
           {...(palette.from !== undefined && { from: typeOfNode(palette.from) })}
+          {...(palette.selected !== undefined && { selected: typeOfNode(palette.selected) })}
           at={palette.screen}
           onPick={pick}
           onClose={() => setPalette(null)}

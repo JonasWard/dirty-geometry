@@ -8,7 +8,14 @@ import * as edits from '../src/playground/model/graph-edits';
 import * as ops from '../src/playground/model/ops';
 import { isDoubleTap, selectionActions } from '../src/playground/model/selection';
 import { autoLayout, COLUMN, decodeLayout, encodeLayout, freeSpot, remapLayout } from '../src/playground/model/layout';
-import { browsePalette, freshOp, paletteEntries, readEntries, searchPalette } from '../src/playground/nodes/Palette';
+import {
+  browsePalette,
+  fieldEntries,
+  freshOp,
+  paletteEntries,
+  readEntries,
+  searchPalette,
+} from '../src/playground/nodes/Palette';
 import { previewOf } from '../src/playground/nodes/preview';
 import { STARTERS } from '../src/playground/starters';
 import { formatHash, parseHash } from '../src/playground/url';
@@ -468,6 +475,9 @@ describe('reading off a value', () => {
     expect(readEntries('Coordinate')).toEqual([]);
     expect(readEntries('Vec2').every((e) => e.group === 'Methods')).toBe(true);
     expect(readEntries('Distance2Result').map((e) => e.label)).toEqual(['.distance', '.a', '.b']);
+    // Beside everything else, for a selected node: its fields only.
+    expect(fieldEntries('Boolean2Result').map((e) => e.label)).toContain('.polygons');
+    expect(fieldEntries('Vec2')).toEqual([]);
   });
 });
 

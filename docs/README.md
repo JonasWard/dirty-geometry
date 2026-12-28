@@ -40,6 +40,8 @@ bun run dev
 | `/lab/vec2/playground/` | Build a vec2 definition as cells of expressions (edited in place, as code or as JSON) with your own functions; the state is in the URL hash: `#/<app>` (the definition as a densing string, after its custom number ranges and a `.` when it has any), or `#/<app>/<view>` for the View tab, where only the input values change (the view state holds them) |
 | `/lab/vec2/<demo>/`, `/lab/graph/<demo>/` | One demo, e.g. `/lab/vec2/curves/`, `/lab/graph/path-search/`, `/lab/vec2/definitions/` (recorded definitions) |
 
+Under a vec2 demo's overview, a card opens that demo's **playground example**. The examples are in `packages/visualisation/src/playground/lab-examples.ts`; the card's picture (`/sketches/example-<demo>.svg`) and link are made from them at build time. A new vec2 demo needs three things: its example there, with at least one input and an output that is drawn; a sentence under `lab.examples` in each dictionary; and, for an output of a new kind, a case in `components/sketches/definition.ts`. A test, or the build, says which is missing. Graph demos have none, as the playground has no graph operations.
+
 Localized copies live under `/de/`, `/fr/` and `/it/`. Old `/lab#/<demo>` links redirect to the demo's page. Scenario data comes from `@dirty-geometry/vec2/examples` and `@dirty-geometry/graph/examples`.
 
 ## Prompt

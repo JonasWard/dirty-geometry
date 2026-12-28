@@ -20,6 +20,7 @@ The react-three-fiber display layer for `@dirty-geometry/vec2` geometry. It has 
     - reading a value: drag a result into space for its fields, items and methods; drop it on an input that takes one of its fields, and the first that fits is read (the node's dropdown changes it); or click a wire and pick a field;
     - lists, options and stored shapes are filled on their nodes: `+ item`, a chip that starts an empty input, dropdowns for choices, and an input's value on its own node; Ctrl/⌘+D or ❐ duplicates a node, and an output's type is picked in the selection bar;
   - `store.ts`: the state (zustand), with undo/redo, automatic number ranges and the densing URL (`#/<app>` for the editor, `#/<app>/<view>` for the View tab, either followed by `/<layout>` for the node positions, all in `url.ts`; the editor with positions is `#/<app>//<layout>`);
+  - `lab-examples.ts`: one definition per vec2 demo, opened from the card under its overview on the site (`@dirty-geometry/visualisation/lab-examples`, for build time: it holds the parser and the schema);
   - a canvas of every input's and cell's geometry, and the encoding panel.
 
 The scenario data for the demos lives in `@dirty-geometry/vec2/examples` and `@dirty-geometry/graph/examples`. This package only fits frames and draws them.

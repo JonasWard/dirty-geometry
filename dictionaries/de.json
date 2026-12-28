@@ -181,6 +181,7 @@
     "playground": "Spielwiese",
     "playgroundIntro": "Baue eine vec2-Definition aus Eingaben, eigenen Funktionen und Zellen; jede Zelle ist ein Ausdruck, direkt oder als Code bearbeitet. Die Geometrie jeder Zelle wird gezeichnet, und die ganze Definition steckt als densing-Zeichenkette im Link. Im Tab „View“ lassen sich nur die Werte der Eingaben verändern; auch sie stehen im Link. Oder beschreiben Sie eine Form in Worten: Ein freies Modell schreibt den Code, und der Playground prüft ihn, bevor er sich öffnet.",
     "openPlayground": "Spielwiese öffnen",
+    "tryExample": "In der Spielwiese ausprobieren",
     "summaries": {
       "curves": "Polylinien und Polygone: Punkte nach Index und nach Länge entlang der Kurve, und nächste Punkte.",
       "arcs:single": "Einzelne Bögen: durch drei Punkte, entlang einer Tangente oder als Ausrundung einer Ecke.",
@@ -206,6 +207,28 @@
       "path-search": "BFS, Dijkstra und A* über einen gewichteten Graphen.",
       "edge-subgraph": "Arbeiten mit einer Teilmenge der Kanten eines Graphen: Zyklen, Ausläufer und Komponenten.",
       "half-edge": "Half-Edge-Meshes, aus n-Eck-Flächen aufgebaut."
+    },
+    "examples": {
+      "curves": "Einen Punkt der Länge nach über eine Zickzacklinie schieben und den nächsten Punkt zu einem anderen finden.",
+      "arcs": "Ein welliger Weg aus Bögen mit seinem Offset: Den Abstand dazwischen ändern.",
+      "intersection-lines": "Zwei Strecken und ihr Schnittpunkt: Ein Ende heben oder senken.",
+      "constrained-delaunay": "Ein Quadrat, um eine feste Diagonale trianguliert: Den losen Punkt verschieben.",
+      "contains2": "Ein Punkt und ein L: Liegt er darin? Verschieben und nachsehen.",
+      "tri-mesh2": "Ein L als Netz, mit seinen Randkanten: Einen Arm verlängern.",
+      "overlap2": "Eine Scheibe und ein Rechteck: Die Scheibe schieben, bis sie sich nicht mehr treffen.",
+      "boolean2": "Zwei Quadrate und ihre Vereinigung: Die Grösse des ersten ändern.",
+      "arc-boolean2": "Linse und Vereinigung zweier Scheiben mit exakten Bögen: Den Radius ändern.",
+      "minkowski2": "Ein L, von einer Scheibe umfahren: Den Radius der Scheibe ändern.",
+      "convex-decomposition2": "Eine Form mit Kerbe in konvexen Teilen: Die Kerbe vertiefen.",
+      "distance2": "Die kürzeste Strecke zwischen einer Scheibe und einem L: Die Scheibe verschieben.",
+      "relation2": "Eine Scheibe und ein L, und das Wort für ihr Verhältnis: Die Scheibe verschieben.",
+      "cut2": "Ein Kamm, von einer Geraden geteilt: Die Gerade verschieben und neigen.",
+      "box-index": "Zufällige Rechtecke, die ein Suchrechteck treffen. BoxIndex selbst gibt es in der Spielwiese nicht, darum wird hier jedes Rechteck geprüft.",
+      "aabb2": "Ein L und sein umschliessendes Rechteck: Das L drehen.",
+      "interval2": "Drei Intervalle als Balken, dann zusammengefasst, dann die Lücken dazwischen: Eine Lücke ändern.",
+      "grid2": "Zwei Blöcke aus Rasterzellen, vereint und gemeinsam: Die Zellengrösse ändern.",
+      "grid2-rectangle-detection": "Ein Umriss, von möglichst wenigen Rechtecken bedeckt: Seine Breite ändern.",
+      "definitions": "Die aufgezeichnete Platte mit ihrem Loch, als bearbeitbare Zellen."
     },
     "groups": {
       "definitions": "Definitionen",

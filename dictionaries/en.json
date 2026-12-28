@@ -181,6 +181,7 @@
     "playground": "Playground",
     "playgroundIntro": "Build a vec2 definition from inputs, your own functions and cells, each cell one expression edited in place or as code. Every cell's geometry is drawn, and the whole definition lives in the link as a densing string. Its View tab leaves only the input values to play with, kept in the link as well. Or describe a shape in words: a free model writes the code, and the playground checks it before it opens.",
     "openPlayground": "Open the playground",
+    "tryExample": "Try it in the playground",
     "summaries": {
       "curves": "Polylines and polygons: points by index and by length along them, and closest points.",
       "arcs:single": "Single arcs: through three points, leaving along a tangent, or filleting a corner.",
@@ -206,6 +207,28 @@
       "path-search": "BFS, Dijkstra and A* across a weighted graph.",
       "edge-subgraph": "Working on a subset of a graph's edges: cycles, spurs and components.",
       "half-edge": "Half-edge meshes built from n-gon faces."
+    },
+    "examples": {
+      "curves": "Move a point along a zigzag by its length, and find the closest point to another.",
+      "arcs": "A wavy path of arcs with its offset: change the distance between them.",
+      "intersection-lines": "Two segments and the point where they meet: raise or lower one end.",
+      "constrained-delaunay": "A square triangulated around a kept diagonal: move the loose point.",
+      "contains2": "A point and an L: is it inside? Move it and see.",
+      "tri-mesh2": "An L as a mesh, with its boundary edges: make one arm longer.",
+      "overlap2": "A disc and a box: slide the disc until they no longer meet.",
+      "boolean2": "Two squares and their union: change the size of the first.",
+      "arc-boolean2": "The lens and the union of two discs, with exact arcs: change the radius.",
+      "minkowski2": "An L swept by a disc: change the disc's radius.",
+      "convex-decomposition2": "A notched shape in convex pieces: make the notch deeper.",
+      "distance2": "The shortest line between a disc and an L: move the disc.",
+      "relation2": "A disc and an L, and the word for how they relate: move the disc.",
+      "cut2": "A comb cut in two by a line: move and tilt the line.",
+      "box-index": "Random boxes that meet a query box. BoxIndex itself is not in the playground, so this one tests every box.",
+      "aabb2": "An L and its bounding box: turn the L.",
+      "interval2": "Three intervals drawn as bars, then merged, then the gaps between them: change one gap.",
+      "grid2": "Two blocks of grid cells, united and shared: change the cell size.",
+      "grid2-rectangle-detection": "An outline covered by as few rectangles as possible: change its width.",
+      "definitions": "The recorded plate with its hole, as cells you can edit."
     },
     "groups": {
       "definitions": "Definitions",

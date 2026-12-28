@@ -633,6 +633,17 @@ describe('the node search', () => {
     const edited = edits.setNodeLiteral(d, to, { value: { type: 'Vec2', x: 7, y: 7 } });
     expect(edits.connect(edited, 'i:input', 'c:line2', 'args.to').definition.cells).toHaveLength(2);
   });
+  test('the values of a node keep their places when it is wired in, and when it gets a name', () => {
+    const at = { x: 0, y: 0 };
+    let d: edits.GraphDoc = edits.addNode({ definition: def({}), layout: {} }, freshOp('Circle2.new'), at);
+    d = edits.addNode(d, freshOp('Polygon2.fromCircle2'), at);
+    d = { ...d, layout: { ...d.layout, 'c:circle2@args.center': { x: -260, y: 90 } } };
+    d = edits.connect(d, 'c:circle2', 'c:fromCircle2', 'args.circle');
+    expect(d.layout['c:fromCircle2@args.circle.args.center']).toEqual({ x: -260, y: 90 });
+    d = edits.nameNode(d, 'c:fromCircle2@args.circle', 'disc');
+    expect(d.layout['c:disc@args.center']).toEqual({ x: -260, y: 90 });
+    expect(Object.keys(d.layout).sort()).toEqual(['c:disc', 'c:disc@args.center', 'c:fromCircle2']);
+  });
   test('Raw starts an operation with the same values, names in scope first', () => {
     const changed = ops.changeOp(undefined, 'Polygon2.fromCircle2', [], () => 'unknown');
     expect(changed).toEqual(freshOp('Polygon2.fromCircle2'));

@@ -99,13 +99,16 @@ export function autoLayout(graph: Graph, layout: Layout, canvas: Canvas): Record
 
 /**
  * The layout with keys starting `from` moved to start `to` instead (`c:a` → `c:b`, `c:a@args.x` → `c:b@args.x`),
- * for edits that move a node (renaming a cell, naming an anonymous node, inlining a cell).
+ * for edits that move a node (renaming a cell, naming an anonymous node, inlining a cell). The nodes inside it follow:
+ * a path starts after `@` and goes on with `.` (`c:a@args.x` inlined as `c:b@args.y` is `c:b@args.y.args.x`).
  */
 export function remapLayout(layout: Layout, from: string, to: string): Layout {
   const out: Record<string, Point> = {};
   for (const [key, point] of Object.entries(layout)) {
     const moves = key === from || key.startsWith(`${from}@`) || key.startsWith(`${from}.`);
-    out[moves ? to + key.slice(from.length) : key] = point;
+    const inside = key.slice(from.length + 1);
+    const step = to.endsWith('@') ? '' : to.includes('@') ? '.' : '@';
+    out[!moves ? key : key === from ? to : to + step + inside] = point;
   }
   return out;
 }

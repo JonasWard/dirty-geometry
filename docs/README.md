@@ -89,7 +89,7 @@ Useful flags:
 
 ## Deploy
 
-The site is a static export (`bun run build` writes `out/`, one `<route>/index.html` per page).
+The site is a static export (`bun run build` writes `out/`, one `<route>/index.html` per page). Every push to `main` that passes CI updates it in two places: Render and GitHub Pages.
 
 **Render.** `render.yaml` is a Blueprint for a free static site:
 
@@ -97,6 +97,8 @@ The site is a static export (`bun run build` writes `out/`, one `<route>/index.h
 2. Render builds `main` with a pinned Bun from npm, publishes `out/` and redeploys on every push that passes CI.
 
 The site is served at the root (https://dirty-geometry.onrender.com/). Sitemap and robots.txt use Render's `RENDER_EXTERNAL_URL`; for a custom domain, add `SITE_URL` (e.g. `https://geometry.example.com`) to the service's environment. To host under a sub-path instead, build with `NEXT_PUBLIC_BASE_PATH` (e.g. `/dirty-geometry`).
+
+**GitHub Pages.** The `pages-build` and `pages-deploy` jobs in `.github/workflows/ci.yml` build the site for https://jonasward.ch/dirty-geometry/ (`NEXT_PUBLIC_BASE_PATH=/dirty-geometry`) and publish it. The repository's Pages source has to be **GitHub Actions** (Settings → Pages).
 
 To preview the Render build locally: `bun run build`, then serve `out/` with any static server, e.g. `python3 -m http.server -d out`.
 
